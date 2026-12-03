@@ -1,0 +1,674 @@
+"""kriboard 桥接服务 —— 纯标准库实现的 HTTP + WebSocket。
+
+两条硬约束：
+1. 只用标准库，因为 Krita 内置的 Python 不能保证能 pip 装东西。
+2. 所有对 Krita 的调用都通过 Pump 甩到 GUI 线程执行，socket 线程永远不碰 Krita。
+"""
+
+import base64
+import hashlib
+import json
+import os
+import queue
+import socket
+import shutil
+import struct
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+# -- 有线连接（USB）-------------------------------------------------
+
+def _find_adb():
+    """找 adb：PATH 优先，再扫几个常见安装位置。"""
+    p = shutil.which("adb")
+    if p:
+        return p
+    exe = "adb.exe" if os.name == "nt" else "adb"
+    bases = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Android\Sdk\platform-tools"),
+        os.path.expandvars(r"%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools"),
+        r"D:\AndroidBuild\sdk\platform-tools",
+        r"C:\platform-tools",
+        "/usr/lib/android-sdk/platform-tools",
+        os.path.expanduser("~/Android/Sdk/platform-tools"),
+    ]
+    for b in bases:
+        c = os.path.join(b, exe)
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml; charset=utf-8",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
+    ".woff2": "font/woff2",
+}
+
+
+# ---------------------------------------------------------------- 模块清单
+# 手机端有哪些模块、叫什么名字、能摆成多大、默认参数是什么，全部由这里决定。
+# 前端只保留每个模块的「画法」（canvas 绘制代码，没法从后端传），
+# 清单本身只有这一个来源——加模块、改规格、换默认值都不用重打 APK。
+
+MODULE_REGISTRY = [
+    {
+        "type": "actions", "label": "动作条",
+        "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
+        "make": {"items": [
+            {"kind": "krita", "id": "edit_undo", "label": "撤销"},
+            {"kind": "krita", "id": "edit_redo", "label": "重做"},
+            {"kind": "app", "id": "layers", "label": "图层"},
+            {"kind": "app", "id": "focus", "label": "专注"},
+        ]},
+    },
+    {
+        "type": "hand", "label": "抓手",
+        "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
+        "make": {"sens": 2, "sens2": True},
+    },
+    {
+        "type": "knob", "label": "旋钮",
+        "sizes": [[2, 2]],
+        "make": {"bind": "brush.size", "label": "大小", "scale": "log", "defaultValue": 24},
+    },
+    {
+        "type": "slider", "label": "滑块",
+        "sizes": [[4, 1], [3, 1], [2, 1], [1, 4], [1, 3], [1, 2]],
+        "make": {"bind": "brush.flow", "label": "流量", "unit": "%"},
+    },
+    {
+        "type": "colorwheel", "label": "取色器",
+        "sizes": [[4, 4], [4, 3], [4, 2], [3, 3], [3, 2], [2, 2]],
+        "make": {},
+    },
+    {
+        "type": "colorbars", "label": "量化拾色器",
+        # 实际可用规格还要看几条通道，那个由前端的 sizesFor 按 opts 算
+        "sizes": [[2, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2]],
+        "defaultSize": [4, 1],
+        "make": {"model": "HSV", "depth": "U8", "link": False},
+    },
+    {
+        "type": "layerstrip", "label": "图层条",
+        "sizes": [[4, 1], [3, 1], [2, 1]],
+        "make": {},
+    },
+    {
+        "type": "palette", "label": "色板",
+        "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
+        # pal 为空表示「跟着 Krita 当前选中的色板走」，连上后自动认
+        "make": {"pal": None},
+    },
+    {
+        "type": "brushboard", "label": "笔刷板",
+        "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
+        "make": {"slots": []},
+    },
+]
+
+# ---------------------------------------------------------------- 主线程调度
+
+class Pump:
+    """把后台线程的调用转交给主线程执行。
+
+    Krita 的 API 只能在 GUI 线程碰。socket 线程里读一下 activeDocument()
+    就可能让 Krita 卡死或者随机崩，所以这里做了个队列 + 定时器抽干。
+    """
+
+    def __init__(self):
+        self._q = queue.Queue()
+        self._running = True
+
+    def stop(self):
+        self._running = False
+
+    def submit(self, fn, wait=False, timeout=0.5):
+        """wait=True 时阻塞等结果（用于读状态），否则只排队不等待。"""
+        if not wait:
+            if self._running:
+                self._q.put((fn, None))
+            return None
+        waiter = threading.Event()
+        box = {}
+        self._q.put((fn, (waiter, box)))
+        if not waiter.wait(timeout):
+            raise TimeoutError("主线程忙")
+        if "err" in box:
+            raise box["err"]
+        return box.get("ret")
+
+    def drain(self):
+        """必须在主线程周期调用。"""
+        for _ in range(256):
+            try:
+                fn, waiter = self._q.get_nowait()
+            except queue.Empty:
+                return
+            if waiter is None:
+                try:
+                    fn()
+                except Exception:
+                    pass
+                continue
+            w, box = waiter
+            try:
+                box["ret"] = fn()
+            except Exception as exc:  # noqa: BLE001
+                box["err"] = exc
+            finally:
+                w.set()
+
+
+# ---------------------------------------------------------------- WebSocket
+
+def _read_exact(fp, n):
+    buf = b""
+    while len(buf) < n:
+        chunk = fp.read(n - len(buf))
+        if not chunk:
+            raise ConnectionError("连接已关闭")
+        buf += chunk
+    return buf
+
+
+def ws_recv(fp):
+    hdr = _read_exact(fp, 2)
+    op = hdr[0] & 0x0F
+    masked = hdr[1] & 0x80
+    length = hdr[1] & 0x7F
+    if length == 126:
+        length = struct.unpack(">H", _read_exact(fp, 2))[0]
+    elif length == 127:
+        length = struct.unpack(">Q", _read_exact(fp, 8))[0]
+    mask = _read_exact(fp, 4) if masked else b"\0\0\0\0"
+    data = _read_exact(fp, length) if length else b""
+    if masked:
+        data = bytes(b ^ mask[i & 3] for i, b in enumerate(data))
+    return op, data
+
+
+def ws_send(fh, op, payload):
+    if isinstance(payload, str):
+        payload = payload.encode("utf-8")
+    n = len(payload)
+    if n < 126:
+        head = struct.pack("!BB", 0x80 | op, n)
+    elif n < 65536:
+        head = struct.pack("!BBH", 0x80 | op, 126, n)
+    else:
+        head = struct.pack("!BBQ", 0x80 | op, 127, n)
+    fh.write(head + payload)
+    fh.flush()
+
+
+class Connection:
+    def __init__(self, handler):
+        self._wf = handler.wfile
+        self._lock = threading.Lock()
+        self.alive = True
+
+    def send(self, obj):
+        if not self.alive:
+            return
+        payload = json.dumps(obj, separators=(",", ":"))
+        with self._lock:
+            try:
+                ws_send(self._wf, 0x1, payload)
+            except Exception:  # noqa: BLE001
+                self.alive = False
+
+
+# ---------------------------------------------------------------- 桥接
+
+class Bridge:
+    def __init__(self, backend, pump, web_root, port=8765, host="0.0.0.0", state_hz=12):
+        self.backend = backend
+        self.pump = pump
+        self.web_root = os.path.abspath(web_root)
+        self.port = port
+        self.host = host
+        self.interval = 1.0 / max(1, state_hz)
+        self.clients = set()
+        self._clients_lock = threading.Lock()
+        self._httpd = None
+        self._threads = []
+        self._running = False
+        self._last_layers_rev = None
+        self._ops = self._build_ops()
+        # 布局落盘在 PC 上：手机换端口/IP、清缓存、换浏览器都不会把摆好的模块弄丢
+        self._layout_path = self._pick_layout_path(backend)
+
+    @staticmethod
+    def _pick_layout_path(backend):
+        home = os.path.expanduser("~")
+        folder = os.path.join(home, ".kriboard")
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError:
+            return None
+        # devserver 的 mock 单独一份，跑测试不会把真机布局冲掉
+        name = "layout-dev.json" if backend.__class__.__name__ == "MockBackend" else "layout.json"
+        return os.path.join(folder, name)
+
+    def read_layout(self):
+        path = self._layout_path
+        if not path or not os.path.isfile(path):
+            return None
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+
+    def write_layout(self, data):
+        path = self._layout_path
+        if not path:
+            return False
+        tmp = path + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False)
+            os.replace(tmp, path)
+        except OSError:
+            return False
+        return True
+
+    # -- 生命周期 --------------------------------------------------
+
+    def start(self):
+        if self._running:
+            return self.port
+        last_err = None
+        for offset in range(12):
+            port = self.port + offset
+            try:
+                self._httpd = _Server((self.host, port), _Handler)
+                break
+            except OSError as exc:
+                last_err = exc
+                self._httpd = None
+        if self._httpd is None:
+            raise last_err or OSError("端口不可用")
+        self.port = self._httpd.server_address[1]
+        self._httpd.bridge = self
+        self._running = True
+
+        self._threads = [
+            threading.Thread(target=self._httpd.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True),
+            threading.Thread(target=self._push_loop, daemon=True),
+        ]
+        for t in self._threads:
+            t.start()
+        self._watch_usb()
+        return self.port
+
+    # -- 有线连接 --------------------------------------------------
+
+    def _watch_usb(self):
+        """手机插上就自动建端口转发，让 App 的 127.0.0.1:8765 直达电脑。"""
+        threading.Thread(target=self._usb_loop, daemon=True).start()
+
+    def _usb_loop(self):
+        adb = _find_adb()
+        if not adb:
+            return
+        want = "tcp:%d" % self.port
+        while self._running:
+            try:
+                out = subprocess.run([adb, "reverse", "--list"], capture_output=True,
+                                     text=True, timeout=5)
+                if want not in (out.stdout or ""):
+                    subprocess.run([adb, "reverse", want, want], capture_output=True,
+                                   timeout=8)
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(12)
+
+    def stop(self):
+        self._running = False
+        if self._httpd:
+            try:
+                self._httpd.shutdown()
+                self._httpd.server_close()
+            except Exception:  # noqa: BLE001
+                pass
+            self._httpd = None
+        self.pump.stop()
+
+    # -- 客户端管理 ------------------------------------------------
+
+    def add(self, conn):
+        with self._clients_lock:
+            self.clients.add(conn)
+        self._greet(conn)
+
+    def remove(self, conn):
+        with self._clients_lock:
+            self.clients.discard(conn)
+
+    def broadcast(self, obj):
+        with self._clients_lock:
+            targets = list(self.clients)
+        for c in targets:
+            if c.alive:
+                c.send(obj)
+            else:
+                self.remove(c)
+
+    def _greet(self, conn):
+        try:
+            modes = self.backend.blend_modes()
+        except Exception:  # noqa: BLE001
+            modes = []
+        try:
+            params = self.backend.params()
+        except Exception:  # noqa: BLE001
+            params = []
+        conn.send({
+            "t": "welcome",
+            "ver": 1,
+            "mock": bool(getattr(self.backend, "mock", False)),
+            "port": self.port,
+            "modes": modes,
+            "params": params,
+            "registry": MODULE_REGISTRY,
+        })
+        # 新连接必须无条件拿一次完整图层树。
+        # 之前只在 revision 变化时推，导致后连上的手机永远收到空列表。
+        self._send_layers(conn)
+        self._push_state(conn)
+
+    def _send_layers(self, conn=None):
+        try:
+            layers = self.pump.submit(self.backend.layers, wait=True, timeout=1.2)
+        except Exception:  # noqa: BLE001
+            layers = None
+        if not layers:
+            return
+        payload = {"t": "layers"}
+        payload.update(layers)
+        if conn is not None:
+            conn.send(payload)
+        else:
+            self.broadcast(payload)
+
+    # -- 状态推送 --------------------------------------------------
+
+    def _push_state(self, conn=None):
+        try:
+            snap = self.pump.submit(self.backend.snapshot, wait=True, timeout=0.6)
+        except Exception:  # noqa: BLE001
+            return
+        if snap is None:
+            return
+        rev = snap.get("layers_rev")
+        if rev != self._last_layers_rev:
+            self._last_layers_rev = rev
+            if conn is not None:
+                self._send_layers(conn)
+            else:
+                self._send_layers()
+        payload = {"t": "state"}
+        payload.update(snap)
+        if conn is not None:
+            conn.send(payload)
+        else:
+            self.broadcast(payload)
+
+    def _push_loop(self):
+        while self._running:
+            time.sleep(self.interval)
+            with self._clients_lock:
+                empty = not self.clients
+            if empty:
+                self._last_layers_rev = None
+                continue
+            self._push_state()
+
+    # -- 指令分发 --------------------------------------------------
+
+    def _build_ops(self):
+        b, p = self.backend, self.pump
+
+        def later(fn):
+            p.submit(fn)
+
+        def brush(key):
+            return lambda a: later(lambda: b.brush_set(key, a.get("v")))
+
+        def layer_set(props_from):
+            return lambda a: later(lambda: b.layer_set(a.get("id"), props_from(a)))
+
+        return {
+            "state.get": lambda a: p.submit(b.snapshot, wait=True),
+            "layers.get": lambda a: p.submit(b.layers, wait=True),
+            "actions.get": lambda a: p.submit(b.actions, wait=True),
+            "brush.size.set": brush("size"),
+            "brush.opacity.set": brush("opacity"),
+            "brush.flow.set": brush("flow"),
+            # 通用参数通道：旋钮/滑块绑什么，就走这里写什么
+            "param.set": lambda a: later(lambda: b.param_set(a.get("id"), a.get("v"))),
+            "params.get": lambda a: p.submit(b.params, wait=True),
+            "brush.step": lambda a: later(lambda: b.brush_step(a.get("k"), a.get("d", 0))),
+            "color.set": lambda a: later(lambda: b.color_set(a.get("rgb"))),
+            # 抓手：整块拖动 → 画布滚动条。高频、不等回值，走 later 只排 8ms 的队
+            "canvas.pan": lambda a: later(lambda: b.canvas_pan(a.get("dx"), a.get("dy"))),
+            "canvas.paninfo": lambda a: p.submit(b._pan_info, wait=True),
+            "layer.select": lambda a: later(lambda: b.layer_select(a.get("id"))),
+            "layer.opacity": layer_set(lambda a: {"opacity": a.get("v")}),
+            "layer.visible": layer_set(lambda a: {"visible": a.get("v")}),
+            "layer.mode": layer_set(lambda a: {"mode": a.get("v")}),
+            "layer.rename": layer_set(lambda a: {"name": a.get("v")}),
+            "layer.locked": layer_set(lambda a: {"locked": a.get("v")}),
+            "layer.alpha": layer_set(lambda a: {"alpha_locked": a.get("v")}),
+            "layer.inherit": layer_set(lambda a: {"inherit_alpha": a.get("v")}),
+            "layer.collapse": layer_set(lambda a: {"collapsed": a.get("v")}),
+            "layer.op": lambda a: later(lambda: b.layer_op(a.get("op"), a.get("id"))),
+            "layer.add": lambda a: later(lambda: b.layer_add(a.get("kind") or "paintlayer")),
+            "action.trigger": lambda a: later(lambda: b.action_trigger(a.get("id"))),
+            "focus.set": lambda a: later(lambda: b.focus(bool(a.get("on")))),
+            "sys.info": lambda a: p.submit(b.info, wait=True),
+            "sys.diag": lambda a: p.submit(b.diag, wait=True),
+            "sys.reload": lambda a: self._reload(),
+            "sys.layers": lambda a: p.submit(b.layers, wait=True),
+            "ui.icons": lambda a: p.submit((lambda: b.icons(a.get("names") or [])), wait=True),
+            "ui.docker_icons": lambda a: p.submit(b.docker_icons, wait=True),
+        }
+
+    def _reload(self):
+        """热重载后端模块，改完代码不用关 Krita（避免丢未保存的画）。"""
+        import importlib
+
+        from . import backends as mod
+
+        importlib.reload(mod)
+        self.pump.submit(lambda: None, wait=True)
+        self.backend = mod.KritaBackend()
+        self._ops = self._build_ops()
+        self._last_layers_rev = None
+        return {"reloaded": True, "version": getattr(mod, "VERSION", "?")}
+
+    def handle(self, conn, msg):
+        op = msg.get("op")
+        mid = msg.get("id")
+        args = msg.get("args") or {}
+        if op == "ping":
+            conn.send({"t": "pong", "id": mid, "ts": args.get("ts")})
+            return
+        if op == "hello":
+            self._greet(conn)
+            return
+        fn = self._ops.get(op)
+        if fn is None:
+            conn.send({"t": "ack", "id": mid, "ok": False, "err": "未知指令 %s" % op})
+            return
+        try:
+            ret = fn(args)
+        except Exception as exc:  # noqa: BLE001
+            conn.send({"t": "ack", "id": mid, "ok": False, "err": str(exc)})
+            return
+        if mid is not None:
+            conn.send({"t": "ack", "id": mid, "ok": True, "ret": ret})
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # Windows 上 SO_REUSEADDR 会允许两个进程绑同一个端口，导致请求被随机分走。
+    # 这里必须关掉，端口被占就走 8766、8767… 的正常回退。
+    allow_reuse_address = False
+
+
+class _Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "kriboard"
+
+    def log_message(self, *args):
+        pass
+
+    def do_HEAD(self):
+        self._static(head=True)
+
+    def do_GET(self):
+        try:
+            if "websocket" in (self.headers.get("Upgrade") or "").lower():
+                return self._ws()
+            if self.path.split("?")[0].split("#")[0] == "/layout":
+                return self._layout_get()
+            return self._static()
+        except (ConnectionError, OSError):
+            self.close_connection = True
+
+    def do_POST(self):
+        try:
+            if self.path.split("?")[0].split("#")[0] == "/layout":
+                return self._layout_put()
+            return self._plain(404, "找不到 %s" % self.path)
+        except (ConnectionError, OSError):
+            self.close_connection = True
+
+    # -- 布局存档 --------------------------------------------------
+
+    def _layout_get(self):
+        data = self.server.bridge.read_layout()
+        body = json.dumps(data if data else {}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _layout_put(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n <= 0 or n > 2 * 1024 * 1024:
+            return self._plain(400, "长度不对")
+        raw = self.rfile.read(n)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return self._plain(400, "不是 JSON")
+        if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+            return self._plain(400, "缺 items")
+        if not self.server.bridge.write_layout(data):
+            return self._plain(500, "写不进去")
+        self._plain(200, "ok")
+
+    # -- 静态文件 --------------------------------------------------
+
+    def _static(self, head=False):
+        bridge = self.server.bridge
+        path = self.path.split("?")[0].split("#")[0]
+        if path in ("", "/"):
+            path = "/index.html"
+        rel = os.path.normpath(path.lstrip("/")).replace("\\", "/")
+        full = os.path.abspath(os.path.join(bridge.web_root, rel))
+        if not full.startswith(bridge.web_root):
+            return self._plain(403, "禁止访问")
+        if not os.path.isfile(full):
+            return self._plain(404, "找不到 %s" % path)
+        with open(full, "rb") as fh:
+            body = fh.read()
+        ext = os.path.splitext(full)[1].lower()
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if not head:
+            self.wfile.write(body)
+
+    def _plain(self, code, text):
+        body = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    # -- WebSocket -------------------------------------------------
+
+    def _ws(self):
+        key = self.headers.get("Sec-WebSocket-Key", "")
+        accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
+        self.wfile.write((
+            "HTTP/1.1 101 Switching Protocols\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            "Sec-WebSocket-Accept: %s\r\n\r\n" % accept
+        ).encode())
+        self.wfile.flush()
+
+        bridge = self.server.bridge
+        conn = Connection(self)
+        bridge.add(conn)
+        try:
+            while conn.alive:
+                op, data = ws_recv(self.rfile)
+                if op == 0x8:
+                    break
+                if op == 0x9:
+                    ws_send(self.wfile, 0xA, data)
+                    continue
+                if op == 0xA:
+                    continue
+                if op in (0x1, 0x0) and data:
+                    try:
+                        msg = json.loads(data.decode("utf-8"))
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if isinstance(msg, dict):
+                        bridge.handle(conn, msg)
+        except (ConnectionError, OSError):
+            pass
+        finally:
+            bridge.remove(conn)
+            self.close_connection = True
+
+
+def lan_ip():
+    """猜一个局域网地址，用于提示手机该访问什么。"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except Exception:  # noqa: BLE001
+        return "127.0.0.1"
+    finally:
+        s.close()

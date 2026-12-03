@@ -1,0 +1,602 @@
+{
+"groups": [
+{
+"name": "常用",
+"items": [
+{
+"id": "divide",
+"label": "划分 = 除去"
+},
+{
+"id": "lighten",
+"label": "变亮"
+},
+{
+"id": "darken",
+"label": "变暗"
+},
+{
+"id": "overlay",
+"label": "叠加"
+},
+{
+"id": "erase",
+"label": "擦除"
+},
+{
+"id": "luminize",
+"label": "明度"
+},
+{
+"id": "soft_light_svg",
+"label": "柔光 (SVG)"
+},
+{
+"id": "normal",
+"label": "正常"
+},
+{
+"id": "multiply",
+"label": "正片叠底 = 相乘"
+},
+{
+"id": "screen",
+"label": "滤色"
+},
+{
+"id": "add",
+"label": "相加 = 线性减淡 = 添加"
+},
+{
+"id": "color",
+"label": "颜色"
+},
+{
+"id": "dodge",
+"label": "颜色减淡"
+},
+{
+"id": "burn",
+"label": "颜色加深 = 加深"
+},
+{
+"id": "saturation",
+"label": "饱和度"
+}
+]
+},
+{
+"name": "HSI 颜色调整",
+"items": [
+{
+"id": "intensity",
+"label": "亮度 (HSI)"
+},
+{
+"id": "inc_intensity",
+"label": "提高亮度 (HSI)"
+},
+{
+"id": "inc_saturation_hsi",
+"label": "提高饱和度 (HSI)"
+},
+{
+"id": "hue_hsi",
+"label": "色相 (HSI)"
+},
+{
+"id": "dec_intensity",
+"label": "降低亮度 (HSI)"
+},
+{
+"id": "dec_saturation_hsi",
+"label": "降低饱和度 (HSI)"
+},
+{
+"id": "color_hsi",
+"label": "颜色 (HSI)"
+},
+{
+"id": "saturation_hsi",
+"label": "饱和度 (HSI)"
+}
+]
+},
+{
+"name": "HSL 颜色调整",
+"items": [
+{
+"id": "lightness",
+"label": "亮度"
+},
+{
+"id": "inc_lightness",
+"label": "提高亮度 (HSL)"
+},
+{
+"id": "inc_saturation_hsl",
+"label": "提高饱和度 (HSL)"
+},
+{
+"id": "hue_hsl",
+"label": "色相 (HSL)"
+},
+{
+"id": "dec_lightness",
+"label": "降低亮度 (HSL)"
+},
+{
+"id": "dec_saturation_hsl",
+"label": "降低饱和度 (HSL)"
+},
+{
+"id": "color_hsl",
+"label": "颜色 (HSL)"
+},
+{
+"id": "saturation_hsl",
+"label": "饱和度 (HSL)"
+}
+]
+},
+{
+"name": "HSV 颜色调整",
+"items": [
+{
+"id": "inc_value",
+"label": "提高明度 (HSV)"
+},
+{
+"id": "inc_saturation_hsv",
+"label": "提高饱和度 (HSV)"
+},
+{
+"id": "value",
+"label": "明度 (HSV)"
+},
+{
+"id": "hue_hsv",
+"label": "色相 (HSV)"
+},
+{
+"id": "dec_value",
+"label": "降低明度 (HSV)"
+},
+{
+"id": "dec_saturation_hsv",
+"label": "降低饱和度 (HSV)"
+},
+{
+"id": "color_hsv",
+"label": "颜色 (HSV)"
+},
+{
+"id": "saturation_hsv",
+"label": "饱和度 (HSV)"
+}
+]
+},
+{
+"name": "HSY 颜色调整",
+"items": [
+{
+"id": "inc_luminosity",
+"label": "提高明度"
+},
+{
+"id": "inc_saturation",
+"label": "提高饱和度"
+},
+{
+"id": "hue",
+"label": "色相"
+},
+{
+"id": "dec_luminosity",
+"label": "降低明度"
+},
+{
+"id": "dec_saturation",
+"label": "降低饱和度"
+}
+]
+},
+{
+"name": "二元逻辑",
+"items": [
+{
+"id": "and",
+"label": "AND - 与"
+},
+{
+"id": "converse",
+"label": "CONVERSE - 反蕴含"
+},
+{
+"id": "implication",
+"label": "IMPLICATION - 蕴含"
+},
+{
+"id": "nand",
+"label": "NAND - 与非"
+},
+{
+"id": "nor",
+"label": "NOR - 或非"
+},
+{
+"id": "not_converse",
+"label": "NOT CONVERSE - 反非蕴含"
+},
+{
+"id": "not_implication",
+"label": "NOT IMPLICATION - 非蕴含"
+},
+{
+"id": "or",
+"label": "OR - 或"
+},
+{
+"id": "xnor",
+"label": "XNOR - 双条件"
+},
+{
+"id": "xor",
+"label": "XOR - 异或"
+}
+]
+},
+{
+"name": "二次方",
+"items": [
+{
+"id": "freeze",
+"label": "冷却"
+},
+{
+"id": "freeze_reflect",
+"label": "冷却-反射"
+},
+{
+"id": "heat",
+"label": "加热"
+},
+{
+"id": "heat_glow",
+"label": "加热-发光"
+},
+{
+"id": "heat_glow_freeze_reflect_hybrid",
+"label": "加热-发光与冷却-反射结合"
+},
+{
+"id": "reflect",
+"label": "反射"
+},
+{
+"id": "reflect_freeze",
+"label": "反射-冷却"
+},
+{
+"id": "glow",
+"label": "发光"
+},
+{
+"id": "glow_heat",
+"label": "发光-加热"
+}
+]
+},
+{
+"name": "其他​​",
+"items": [
+{
+"id": "bumpmap",
+"label": "凹凸贴图"
+},
+{
+"id": "tangent_normalmap",
+"label": "切线空间法线贴图"
+},
+{
+"id": "combine_normal",
+"label": "合并法线贴图"
+},
+{
+"id": "copy",
+"label": "复制"
+},
+{
+"id": "copy_red",
+"label": "复制红通道"
+},
+{
+"id": "copy_green",
+"label": "复制绿通道"
+},
+{
+"id": "copy_blue",
+"label": "复制蓝通道"
+},
+{
+"id": "dissolve",
+"label": "溶解"
+}
+]
+},
+{
+"name": "取模运算",
+"items": [
+{
+"id": "divisive_modulo",
+"label": "取余运算"
+},
+{
+"id": "divisive_modulo_continuous",
+"label": "取余运算 - 连续"
+},
+{
+"id": "modulo",
+"label": "取模运算"
+},
+{
+"id": "modulo_continuous",
+"label": "取模运算 - 连续"
+},
+{
+"id": "modulo_shift",
+"label": "取模运算偏移"
+},
+{
+"id": "modulo_shift_continuous",
+"label": "取模运算偏移 - 连续"
+}
+]
+},
+{
+"name": "变亮",
+"items": [
+{
+"id": "pnorm_a",
+"label": "P-范数 A"
+},
+{
+"id": "pnorm_b",
+"label": "P-范数 B"
+},
+{
+"id": "vivid_light",
+"label": "亮光"
+},
+{
+"id": "gamma_light",
+"label": "伽玛值变亮"
+},
+{
+"id": "gamma_illumination",
+"label": "伽玛值照明"
+},
+{
+"id": "luminosity_sai",
+"label": "发光 (SAI)"
+},
+{
+"id": "flat_light",
+"label": "平光"
+},
+{
+"id": "easy dodge",
+"label": "平缓减淡"
+},
+{
+"id": "hard_light",
+"label": "强光"
+},
+{
+"id": "soft_light_ifs_illusions",
+"label": "柔光 (IFS Illusions)"
+},
+{
+"id": "soft_light_pegtop_delphi",
+"label": "柔光 (Pegtop-Delphi) = 模糊光"
+},
+{
+"id": "soft_light",
+"label": "柔光 (Photoshop)"
+},
+{
+"id": "lighter color",
+"label": "浅色 = 取较浅色"
+},
+{
+"id": "pin_light",
+"label": "点光"
+},
+{
+"id": "linear light",
+"label": "线性光 = 图章"
+},
+{
+"id": "linear_dodge",
+"label": "线性减淡 = 添加 = 相加"
+},
+{
+"id": "super_light",
+"label": "超强光"
+},
+{
+"id": "fog_lighten_ifs_illusions",
+"label": "雾状变亮 (IFS Illusions)"
+},
+{
+"id": "tint_ifs_illusions",
+"label": "高光 (IFS Illusions)"
+}
+]
+},
+{
+"name": "变暗",
+"items": [
+{
+"id": "gamma_dark",
+"label": "伽玛值变暗"
+},
+{
+"id": "easy burn",
+"label": "平缓加深"
+},
+{
+"id": "darker color",
+"label": "深色 = 取较深色"
+},
+{
+"id": "linear_burn",
+"label": "线性加深"
+},
+{
+"id": "shade_ifs_illusions",
+"label": "阴影 (IFS Illusions)"
+},
+{
+"id": "fog_darken_ifs_illusions",
+"label": "雾状变暗 (IFS Illusions)"
+}
+]
+},
+{
+"name": "数学运算",
+"items": [
+{
+"id": "subtract",
+"label": "减去"
+},
+{
+"id": "inverse_subtract",
+"label": "减去反相值"
+}
+]
+},
+{
+"name": "负片",
+"items": [
+{
+"id": "additive_subtractive",
+"label": "减去平方根"
+},
+{
+"id": "arc_tangent",
+"label": "反正切值"
+},
+{
+"id": "negation",
+"label": "取反"
+},
+{
+"id": "diff",
+"label": "差值"
+},
+{
+"id": "exclusion",
+"label": "排除"
+},
+{
+"id": "equivalence",
+"label": "等效值"
+}
+]
+},
+{
+"name": "颜色混合",
+"items": [
+{
+"id": "lambert_lighting_gamma2.2",
+"label": "Lambert 光照 (伽玛值 2.2)"
+},
+{
+"id": "lambert_lighting",
+"label": "Lambert 光照 (线性)"
+},
+{
+"id": "geometric_mean",
+"label": "几何平均"
+},
+{
+"id": "penumbra a",
+"label": "半影 A = 柔和减淡"
+},
+{
+"id": "penumbra b",
+"label": "半影 B = 柔和加深"
+},
+{
+"id": "penumbra c",
+"label": "半影 C"
+},
+{
+"id": "penumbra d",
+"label": "半影 D"
+},
+{
+"id": "hard mix",
+"label": "实色混合"
+},
+{
+"id": "hard_mix_photoshop",
+"label": "实色混合 (Photoshop)"
+},
+{
+"id": "hard_mix_softer_photoshop",
+"label": "实色混合柔和 (Photoshop)"
+},
+{
+"id": "parallel",
+"label": "平行"
+},
+{
+"id": "hard overlay",
+"label": "强光叠加"
+},
+{
+"id": "interpolation",
+"label": "插值"
+},
+{
+"id": "interpolation 2x",
+"label": "插值 - 二次"
+},
+{
+"id": "destination-in",
+"label": "目标内部"
+},
+{
+"id": "destination-atop",
+"label": "目标顶部"
+},
+{
+"id": "allanon",
+"label": "相加减半"
+},
+{
+"id": "behind",
+"label": "背后"
+},
+{
+"id": "greater",
+"label": "覆盖较不透明色"
+},
+{
+"id": "alphadarken",
+"label": "透明度变暗"
+},
+{
+"id": "grain_merge",
+"label": "颗粒合并 (相加变深)"
+},
+{
+"id": "grain_extract",
+"label": "颗粒抽取 (减去变浅)"
+}
+]
+}
+]
+}

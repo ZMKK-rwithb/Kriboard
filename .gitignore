@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 开发产物
+_shots/
+_*.png
+kb_*.log
+
+# 构建产物（分发包单独归档，不入库）
+android/*.apk
+android/*.idsig
+android/keystore/
+
+# 本机配置
+.kriboard/
+Kriboard-in-PC-*.zip
+.workbuddy/

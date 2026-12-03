@@ -1,0 +1,466 @@
+package com.kriboard.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class MainActivity extends Activity {
+
+    private static final String PREFS = "kriboard";
+    private static final String KEY_ADDR = "addr";
+    private static final int BG = 0xFF121213;
+    private static final int FG = 0xFFEDEDF0;
+    private static final int MUTED = 0xFF8B8B93;
+    private static final int ACCENT = 0xFF4A9EFF;
+
+    private FrameLayout root;
+    private WebView web;
+    private View loadingView;
+    private Runnable loadTimeout;
+    private ValueCallback<Uri[]> fileCb;
+    private static final int REQ_PICK = 71;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        immersive();
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+        setContentView(root);
+
+        String saved = prefs().getString(KEY_ADDR, "");
+        if (saved.isEmpty()) {
+            showSetup(saved);
+        } else {
+            load(saved);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_PICK) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                out = new Uri[]{ data.getData() };
+            }
+            if (fileCb != null) {
+                fileCb.onReceiveValue(out);
+                fileCb = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private void immersive() {
+        View d = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 19) {
+            d.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has) immersive();
+    }
+
+    // ---------------------------------------------------------------- 设置界面
+
+    private void showSetup(final String current) {
+        clearLoading();
+        root.removeAllViews();
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(28);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(this);
+        title.setText("kriboard");
+        title.setTextColor(FG);
+        title.setTextSize(26);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("连到电脑上的 Krita");
+        sub.setTextColor(MUTED);
+        sub.setTextSize(13);
+        sub.setPadding(0, dp(6), 0, dp(22));
+        box.addView(sub);
+
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setText(current.isEmpty() ? "192.168.0.100:8765" : current);
+        input.setTextColor(FG);
+        input.setHintTextColor(MUTED);
+        input.setHint("192.168.0.100:8765");
+        input.setTextSize(16);
+        input.setPadding(dp(14), dp(14), dp(14), dp(14));
+        input.setBackgroundColor(0xFF1C1C1F);
+        box.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Button go = new Button(this);
+        go.setText("连接");
+        go.setTextSize(15);
+        go.setTextColor(0xFF0C447C);
+        go.setBackgroundColor(ACCENT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lp.topMargin = dp(16);
+        go.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String addr = normalize(input.getText().toString());
+                if (addr.isEmpty()) return;
+                prefs().edit().putString(KEY_ADDR, addr).apply();
+                load(addr);
+            }
+        });
+        box.addView(go, lp);
+
+        Button wired = new Button(this);
+        wired.setText("有线连接（USB）");
+        wired.setTextSize(15);
+        wired.setTextColor(FG);
+        wired.setBackgroundColor(0xFF1C1C1F);
+        LinearLayout.LayoutParams lpW = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        lpW.topMargin = dp(10);
+        wired.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String addr = "127.0.0.1:8765";
+                input.setText(addr);
+                prefs().edit().putString(KEY_ADDR, addr).apply();
+                load(addr);
+            }
+        });
+        box.addView(wired, lpW);
+
+        TextView tip = new TextView(this);
+        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → kriboard 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。");
+        tip.setTextColor(MUTED);
+        tip.setTextSize(12);
+        tip.setLineSpacing(dp(4), 1f);
+        tip.setPadding(0, dp(22), 0, 0);
+        box.addView(tip);
+
+        root.addView(box, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private String normalize(String raw) {
+        String s = raw == null ? "" : raw.trim();
+        if (s.startsWith("http://")) s = s.substring(7);
+        if (s.startsWith("https://")) s = s.substring(8);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        if (s.isEmpty()) return "";
+        if (s.indexOf(':') < 0) s = s + ":8765";
+        return s;
+    }
+
+    // ---------------------------------------------------------------- WebView
+
+    private void load(final String addr) {
+        open("http://" + addr + "/", addr);
+    }
+
+
+    private void open(final String url, final String addr) {
+        root.removeAllViews();
+        clearLoading();
+
+        web = new WebView(this);
+        web.setBackgroundColor(BG);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        // 页面永远从插件现取：之前改完 JS 手机上还在跑旧缓存，排查了很久
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.clearCache(true);
+        if (Build.VERSION.SDK_INT >= 21) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        }
+
+        // 默认的 WebChromeClient 不实现文件选择，<input type="file"> 点了毫无反应。
+        // 这里接上系统的图片选择器，把结果回传给页面
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb,
+                                             FileChooserParams params) {
+                if (fileCb != null) {
+                    fileCb.onReceiveValue(null);
+                    fileCb = null;
+                }
+                fileCb = cb;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "选一张图"), REQ_PICK);
+                    return true;
+                } catch (Exception e) {
+                    fileCb = null;
+                    cb.onReceiveValue(null);
+                    return false;
+                }
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            private boolean failed = false;
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (!failed) {
+                    hideLoading();
+                    immersive();
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView v, int code, String desc, String failingUrl) {
+                failed = true;
+                showError(addr, desc);
+            }
+
+            @Override
+            public void onReceivedError(WebView v, android.webkit.WebResourceRequest req,
+                                        android.webkit.WebResourceError err) {
+                if (Build.VERSION.SDK_INT >= 21 && req != null && req.isForMainFrame()) {
+                    failed = true;
+                    showError(addr, String.valueOf(err.getDescription()));
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView v, android.webkit.WebResourceRequest req,
+                                            android.webkit.WebResourceResponse res) {
+                if (Build.VERSION.SDK_INT >= 21 && req != null && req.isForMainFrame()) {
+                    failed = true;
+                    showError(addr, "HTTP " + res.getStatusCode());
+                }
+            }
+        });
+
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 页面加载本身可能卡住（地址打错、IP 变了），先盖一层能看能按的
+        loadingView = buildLoading("http://" + addr + "/", addr);
+        root.addView(loadingView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        loadTimeout = new Runnable() {
+            public void run() {
+                if (loadingView == null) return;
+                if (web != null) web.stopLoading();
+                showError(addr, "等了 12 秒没有响应");
+            }
+        };
+        root.postDelayed(loadTimeout, 12000);
+
+        web.loadUrl(url);
+    }
+
+    private View buildLoading(final String shown, final String addr) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(BG);
+        int pad = dp(28);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(this);
+        title.setText("正在连接");
+        title.setTextColor(FG);
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText(shown);
+        sub.setTextColor(MUTED);
+        sub.setTextSize(13);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(10), 0, dp(6));
+        box.addView(sub);
+
+        TextView hint = new TextView(this);
+        hint.setText("一直停在这里，多半是地址不对或 Krita 没开");
+        hint.setTextColor(MUTED);
+        hint.setTextSize(12);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, 0, 0, dp(22));
+        box.addView(hint);
+
+        Button cancel = new Button(this);
+        cancel.setText("取消");
+        cancel.setTextSize(15);
+        cancel.setTextColor(FG);
+        cancel.setBackgroundColor(0xFF242428);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(140), dp(44));
+        cancel.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { cancelLoad(addr); }
+        });
+        box.addView(cancel, lp);
+        return box;
+    }
+
+    private void hideLoading() {
+        if (loadTimeout != null) {
+            root.removeCallbacks(loadTimeout);
+            loadTimeout = null;
+        }
+        if (loadingView != null) {
+            root.removeView(loadingView);
+            loadingView = null;
+        }
+    }
+
+    private void clearLoading() {
+        hideLoading();
+        if (web != null) {
+            try { web.stopLoading(); } catch (Exception e) { /* 忽略 */ }
+            root.removeView(web);
+            web.destroy();
+            web = null;
+        }
+    }
+
+    private void cancelLoad(String addr) {
+        clearLoading();
+        showError(addr, "已取消");
+    }
+
+    private void showError(final String addr, String desc) {
+        // 这里可能是 WebView 自己的回调栈里进来的，别当场 destroy，只摘掉视图
+        hideLoading();
+        root.removeAllViews();
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(28);
+        box.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(this);
+        title.setText(addr == null ? "演示没打开" : "连不上电脑");
+        title.setTextColor(FG);
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText((addr == null ? "" : "http://" + addr + "/\n") + (desc == null ? "" : desc));
+        sub.setTextColor(MUTED);
+        sub.setTextSize(12);
+        sub.setPadding(0, dp(10), 0, dp(20));
+        box.addView(sub);
+
+        TextView hint = new TextView(this);
+        hint.setText("检查三件事：\n1. Krita 开着，并且在同一个 Wi-Fi\n2. 电脑防火墙允许了 Krita 的专用网络\n3. 地址里的 IP 没变（路由器重连会变）");
+        hint.setTextColor(MUTED);
+        hint.setTextSize(13);
+        hint.setLineSpacing(dp(5), 1f);
+        box.addView(hint);
+
+        Button retry = new Button(this);
+        retry.setText("重试");
+        retry.setTextSize(15);
+        retry.setTextColor(0xFF0C447C);
+        retry.setBackgroundColor(ACCENT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lp.topMargin = dp(22);
+        retry.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                load(addr);
+            }
+        });
+        box.addView(retry, lp);
+
+        Button change = new Button(this);
+        change.setText("换一个地址");
+        change.setTextSize(15);
+        change.setTextColor(FG);
+        change.setBackgroundColor(0xFF242428);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lp2.topMargin = dp(10);
+        change.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showSetup(addr); }
+        });
+        box.addView(change, lp2);
+
+        root.addView(box, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private int dp(float v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.getVisibility() == View.VISIBLE && web.canGoBack()) {
+            web.goBack();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (loadTimeout != null && root != null) root.removeCallbacks(loadTimeout);
+        loadTimeout = null;
+        if (web != null) {
+            root.removeView(web);
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+}

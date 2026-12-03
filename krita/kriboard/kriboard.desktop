@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=kriboard
+X-Python-2-Compatible=false
+Name=Kriboard in PC
+Name[zh_CN]=Kriboard in PC
+Comment=Drive Krita from your phone: color picker, knobs, layers, brush presets
+Comment[zh_CN]=用手机接管 Krita：取色器、旋钮、图层、笔刷预设
