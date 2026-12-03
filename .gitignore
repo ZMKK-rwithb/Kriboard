@@ -7,6 +7,8 @@ __pycache__/
 _shots/
 _*.png
 kb_*.log
+# 录屏抽帧只是排查用的临时图，别入库
+_diag/frames*/
 
 # 构建产物（分发包单独归档，不入库）
 android/*.apk

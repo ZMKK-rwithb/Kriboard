@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         box.addView(bt, lpB);
-        box.addView(hint("推荐 · 较稳定，不用路由器"));
+        box.addView(hint("推荐 · 不用路由器。先和电脑配对，手机开「蓝牙网络共享」，电脑加入后在同一个网络里才能扫到"));
 
         // ---- 有线 ----
         Button wired = new Button(this);
@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
                             load(found);
                         } else {
                             Toast.makeText(MainActivity.this,
-                                "没找到。先配对电脑，手机开「蓝牙网络共享」，电脑加入这个网络，再点一次",
+                                "没找到。先配对电脑，手机开「蓝牙网络共享」，电脑加入这个网络（两边要在同一个网络里），再点一次",
                                 Toast.LENGTH_LONG).show();
                         }
                     }
