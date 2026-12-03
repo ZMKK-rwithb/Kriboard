@@ -645,7 +645,10 @@
         // 先挑目标行的话，手指刚过组的中线，目标就跳到下一行（空组后面
         // 通常紧跟一个根级图层），「进组」分支永远走不到——表现就是
         // 拖到组上没高亮、松手也没进去。
-        if (rows[i].classList.contains('grp') && rel > t + h * 0.5) {
+        // 上界一定要卡在行底：只写 rel > t + h/2 的话，组只要在列表第一行，
+        // 手指拖到列表任何位置都还落在这个组的下半段里，永远判「进组」，
+        // 拖出去就再也做不到。
+        if (rows[i].classList.contains('grp') && rel > t + h * 0.5 && rel < t + h) {
           return { above: null, parent: rows[i]._lid, at: rows[i], after: true, into: true };
         }
         if (rel < t + h * 0.5) {
