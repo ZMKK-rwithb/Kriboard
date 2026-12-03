@@ -2733,22 +2733,30 @@ class KritaBackend(BaseBackend):
         if node is None or parent is None:
             self._undo_move = None
             return
-        # 第一步 undo 撤的是「插入」时，node 已经从 parent 上摘掉了；
-        # 如果 node 还挂在 parent 下，说明撤销还没落地，或者这次撤的是别的操作。
+        # 判定用完整子节点序列，比「node 在不在」严格得多：
+        #   cur == after            → 撤销还没落地，再等一拍
+        #   cur == after 去掉 node   → 正是撤掉了这次移动的「插入」，补第二刀
+        #   其他                     → 撤的是别的操作（画笔、删除、移组…），直接放弃
+        full = snap.get("after") or []
+        if not full:
+            self._undo_move = None
+            return
         try:
-            still = False
-            for n in parent.childNodes():
-                if self._uid(n) == self._uid(node):
-                    still = True
-                    break
+            cur = [self._uid(n) for n in parent.childNodes()]
         except Exception:  # noqa: BLE001
-            still = True
-        if still:
+            self._undo_move = None
+            return
+        uid = self._uid(node)
+        want = [x for x in full if x != uid]
+        if cur == full:
             # 还没落地就再等一拍；等三次还没有，就认为这次撤的不是图层移动
             if tries < 3 and QTimer is not None:
                 QTimer.singleShot(16, lambda: self._undo_follow(tries + 1))
             else:
                 self._undo_move = None
+            return
+        if cur != want:
+            self._undo_move = None
             return
         self._undo_move = None
         # 两步撤销都做完了，这时栈顶正好停在「移动前」。
@@ -2756,7 +2764,14 @@ class KritaBackend(BaseBackend):
         old = snap.get("old")
         newp = snap.get("parent")
         if old is not None:
-            self._redo_move = {"node": node, "parent": old, "new": newp, "at": time.time()}
+            self._redo_move = {
+                "node": node,
+                "parent": old,
+                "new": newp,
+                "before": snap.get("before") or [],
+                "after": full,
+                "at": time.time(),
+            }
         self._undo_guard = True
         try:
             act = Krita.instance().action("edit_undo")
@@ -2792,28 +2807,43 @@ class KritaBackend(BaseBackend):
         if node is None or old is None:
             self._redo_move = None
             return
-        # 重做第一步撤的是「移除」时，node 已经不在原父节点下了；
-        # 还挂着说明重做还没落地，或者这次重做的不是图层移动。
+        # 同样用完整序列判定：
+        #   cur == before            → 重做还没落地，再等一拍
+        #   cur == before 去掉 node   → 正是重做掉了这次移动的「移除」，补第二刀
+        #   其他                     → 重做的不是这次移动，放弃
+        base = snap.get("before") or []
+        if not base:
+            self._redo_move = None
+            return
         try:
-            still = False
-            for n in old.childNodes():
-                if self._uid(n) == self._uid(node):
-                    still = True
-                    break
+            cur = [self._uid(n) for n in old.childNodes()]
         except Exception:  # noqa: BLE001
-            still = True
-        if still:
+            self._redo_move = None
+            return
+        uid = self._uid(node)
+        want = [x for x in base if x != uid]
+        if cur == base:
             if tries < 3 and QTimer is not None:
                 QTimer.singleShot(16, lambda: self._redo_follow(tries + 1))
             else:
                 self._redo_move = None
+            return
+        if cur != want:
+            self._redo_move = None
             return
         self._redo_move = None
         # 重做两步都做完了，状态又回到「刚移动完」，
         # 重新记一张撤销快照，这样用户能一直一键来回。
         newp = snap.get("new")
         if newp is not None:
-            self._undo_move = {"node": node, "parent": newp, "old": old, "at": time.time()}
+            self._undo_move = {
+                "node": node,
+                "parent": newp,
+                "old": old,
+                "before": base,
+                "after": snap.get("after") or [],
+                "at": time.time(),
+            }
         self._redo_guard = True
         try:
             act = Krita.instance().action("edit_redo")
@@ -2847,17 +2877,9 @@ class KritaBackend(BaseBackend):
             elif self._uid(above) == self._uid(node):
                 above = None
 
-        # ---- 特殊处理：记下这次移动，供 _on_edit_undo 判断 ----
-        # 只需要节点、它落到的父节点、原父节点、时间：
-        # 撤销后靠 node 是否还挂在新父节点上，判断第一步 undo 撤的是不是这次移动的「插入」；
-        # 重做后靠 node 是否还挂在原父节点上，判断第一步 redo 撤的是不是这次移动的「移除」。
+        # ---- 特殊处理：快照在真正移动成功之后才记（见下面 if not bottom）----
         # 「拖到最底」那条路径是 2N 步，补一刀也回不去，所以不记快照。
-        self._undo_move = None if bottom else {
-            "node": node,
-            "parent": parent,
-            "old": node.parentNode(),
-            "at": time.time(),
-        }
+        self._undo_move = None
         self._redo_move = None
 
         # 单步移动：先把 node 从原处摘下来，再插到 above 上面。
@@ -2871,6 +2893,7 @@ class KritaBackend(BaseBackend):
         # 显式 remove 之后再 add，above 就是有效的兄弟节点，整件事只要 2 步撤销。
         if not bottom:
             old = node.parentNode()
+            before = [self._uid(n) for n in old.childNodes()] if old is not None else []
             if old is not None:
                 try:
                     old.removeChildNode(node)
@@ -2881,6 +2904,19 @@ class KritaBackend(BaseBackend):
             except Exception:  # noqa: BLE001
                 self._note_err("layer_move")
                 return False
+            # ---- 特殊处理：记下移动前后的完整子节点序列 ----
+            # 只记「node 在不在父节点下」不够稳：删除、移组、合并都会让 node 离开，
+            # 和「撤销第一步」长得一模一样。所以这里记整串 uid，
+            # 只有当前序列精确等于「移动后去掉 node」时，才认定这次撤销撤的是这次移动。
+            self._undo_move = {
+                "node": node,
+                "parent": parent,
+                "old": old,
+                "before": before,
+                "after": [self._uid(n) for n in parent.childNodes()],
+                "at": time.time(),
+            }
+            self._cache_at = 0.0
             return True
 
         # 拖到最底没有对应 API（addChildNode(node, None) 一律到最顶），
@@ -2897,6 +2933,7 @@ class KritaBackend(BaseBackend):
             if cur is not None:
                 cur.removeChildNode(n)
             parent.addChildNode(n, None)
+        self._cache_at = 0.0
         return True
 
     def _layer_merge(self, doc, ids):
