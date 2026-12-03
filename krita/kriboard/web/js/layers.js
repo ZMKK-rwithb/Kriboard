@@ -650,8 +650,9 @@
         return { above: null, bottom: true, parent: parentOf(last), at: last, after: true };
       }
       var top = target.offsetTop, h = target.offsetHeight;
-      // 拖到组的后半段 = 放进这个组里（和天生会画一致）
-      if (target.classList.contains('grp') && !isCollapsed(target) && rel > top + h * 0.5) {
+      // 拖到组的后半段 = 放进这个组里（和天生会画一致）。
+      // 折叠的组也要认：用户想往里放的时候不该被「先展开」卡一手。
+      if (target.classList.contains('grp') && rel > top + h * 0.5) {
         return { above: null, parent: target._lid, at: target, after: true, into: true };
       }
       return { above: target._lid, parent: parentOf(target), at: target, after: false };
@@ -666,11 +667,13 @@
         if (kids[i]._intoOn) {
           kids[i]._intoOn = false;
           kids[i].style.boxShadow = '';
+          kids[i].classList.remove('into-hint');
         }
       }
       if (s && s.into && s.at) {
         s.at._intoOn = true;
         s.at.style.boxShadow = 'inset 0 0 0 2px var(--acc, #4aa3ff)';
+        s.at.classList.add('into-hint');
       }
       if (!s || !s.at) { el.classList.remove('on'); return; }
       var top = s.after ? (s.at.offsetTop + s.at.offsetHeight) : s.at.offsetTop;
@@ -754,6 +757,8 @@
     }
 
     this.listEl.addEventListener('pointerdown', onDown);
+    // 长按用来起拖，不能让系统再弹「复制/粘贴」菜单把它顶掉
+    this.listEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     // move/up 必须挂在 window 上：手指拖出列表边界再松手时，pointerup 的
     // target 不在 listEl 里，事件根本不冒泡过来，拖动状态就卡死在那儿，
     // 下一帧 render 复位 —— 看起来就是「长按完自己弹回去」。
