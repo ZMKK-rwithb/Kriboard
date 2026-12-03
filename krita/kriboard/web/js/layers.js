@@ -646,6 +646,19 @@
 
     function paintLine(s) {
       var el = lineEl();
+      // 拖到组的下半段时整行描边，明确告诉用户「松手会放进这个组」，
+      // 只画一条横线的话看不出来是插到组前面还是塞进组里。
+      var kids = self.listEl.children;
+      for (var i = 0; i < kids.length; i++) {
+        if (kids[i]._intoOn) {
+          kids[i]._intoOn = false;
+          kids[i].style.boxShadow = '';
+        }
+      }
+      if (s && s.into && s.at) {
+        s.at._intoOn = true;
+        s.at.style.boxShadow = 'inset 0 0 0 2px var(--acc, #4aa3ff)';
+      }
       if (!s || !s.at) { el.classList.remove('on'); return; }
       var top = s.after ? (s.at.offsetTop + s.at.offsetHeight) : s.at.offsetTop;
       el.style.top = top + 'px';
@@ -716,6 +729,7 @@
 
       var at = spot;
       spot = null;
+      paintLine(null);   // 顺手清掉组高亮，免得残留到新列表上
       if (cancelled || !at) { self.render(); return; }
       self._localMove(dragId, at);
       self.render(true);
