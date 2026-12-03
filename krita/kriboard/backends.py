@@ -2754,8 +2754,9 @@ class KritaBackend(BaseBackend):
         # 两步撤销都做完了，这时栈顶正好停在「移动前」。
         # 记一张重做快照：重做的第一步会把 node 从原父节点上摘掉，靠这个判断要不要补第二刀。
         old = snap.get("old")
+        newp = snap.get("parent")
         if old is not None:
-            self._redo_move = {"node": node, "parent": old, "at": time.time()}
+            self._redo_move = {"node": node, "parent": old, "new": newp, "at": time.time()}
         self._undo_guard = True
         try:
             act = Krita.instance().action("edit_undo")
@@ -2810,6 +2811,11 @@ class KritaBackend(BaseBackend):
                 self._redo_move = None
             return
         self._redo_move = None
+        # 重做两步都做完了，状态又回到「刚移动完」，
+        # 重新记一张撤销快照，这样用户能一直一键来回。
+        newp = snap.get("new")
+        if newp is not None:
+            self._undo_move = {"node": node, "parent": newp, "old": old, "at": time.time()}
         self._redo_guard = True
         try:
             act = Krita.instance().action("edit_redo")
