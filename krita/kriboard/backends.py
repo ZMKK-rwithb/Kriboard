@@ -2679,24 +2679,33 @@ class KritaBackend(BaseBackend):
             elif self._uid(above) == self._uid(node):
                 above = None
 
-        # 实测（2026-12-02，真机 11、3.kra）：
-        #   addChildNode(node, above) 的 above 在真实文档上被**完全忽略**，
-        #   节点一律塞到最顶（临时文档上是准的，真文档不准）。
-        #   setChildNodes 更糟：它会重排整棵树，第一个元素跑最顶，其余顺序也乱。
-        # 唯一确定的行为是 addChildNode(node, None) = 放到最顶。
-        # 所以按目标顺序从底到顶，逐个 remove + 加到最顶，重摞一遍。
+        # 单步移动：先把 node 从原处摘下来，再插到 above 上面。
+        #
+        # 以前这里是「把父节点下所有兄弟全部摘下，再按目标顺序逐个 addChildNode(n, None)
+        # 摞回最顶」——因为 addChildNode 的 above 参数在真实文档上会被忽略。
+        # 代价是每移动一个图层产生 2N 步撤销（N = 兄弟数），拖一次要按十几下 Ctrl+Z。
+        #
+        # above 被忽略的真正原因是 node 还在原处：Krita 内部会先 remove 再 insert，
+        # 传进去的 above 引用在插入那一刻已经不在 childNodes 里了。
+        # 显式 remove 之后再 add，above 就是有效的兄弟节点，整件事只要 2 步撤销。
+        if not bottom:
+            old = node.parentNode()
+            if old is not None:
+                try:
+                    old.removeChildNode(node)
+                except Exception:  # noqa: BLE001
+                    return False
+            try:
+                parent.addChildNode(node, above)
+            except Exception:  # noqa: BLE001
+                self._note_err("layer_move")
+                return False
+            return True
+
+        # 拖到最底没有对应 API（addChildNode(node, None) 一律到最顶），
+        # 只能重摞一遍。这条路径仍然是 2N 步撤销，但只有「拖到最底」会走到。
         kids = [n for n in parent.childNodes() if self._uid(n) != self._uid(node)]
-        if bottom:
-            kids.insert(0, node)
-        elif above is None:
-            kids.append(node)
-        else:
-            idx = len(kids)
-            for i, n in enumerate(kids):
-                if self._uid(n) == self._uid(above):
-                    idx = i + 1
-                    break
-            kids.insert(idx, node)
+        kids.insert(0, node)
         # kids 现在是目标「底 -> 顶」的顺序
         for n in kids:
             cur = n.parentNode()
