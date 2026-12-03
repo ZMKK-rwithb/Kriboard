@@ -8,10 +8,19 @@
   'use strict';
 
   var KEY = 'kriboard.sfx.v1';
+  var VOL_KEY = 'kriboard.sfx.vol';
   var on = true;
   try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* 隐私模式 */ }
 
+  var vol = 85;
+  try {
+    var sv = localStorage.getItem(VOL_KEY);
+    if (sv != null) vol = Math.max(0, Math.min(100, parseInt(sv, 10) || 0));
+  } catch (e) { /* 忽略 */ }
+
   var actx = null, master = null;
+
+  function gainValue() { return Math.max(0, Math.min(100, vol)) / 100 * 1.6; }
 
   function ensure() {
     if (!on) return null;
@@ -21,7 +30,7 @@
       try {
         actx = new AC();
         master = actx.createGain();
-        master.gain.value = 0.45;
+        master.gain.value = gainValue();
         master.connect(actx.destination);
       } catch (e) {
         // 某些 WebView 不给创建，静默降级，别影响操作
@@ -78,16 +87,16 @@
 
   /* 九种控件各一种音色，参数 p 用来做音高变化 */
   var MAP = {
-    actions:    function () { blip('square', 760, 0.035, 0.10); },
-    hand:       function () { blip('sine', 200, 0.055, 0.07); },
-    knob:       function (p) { blip('triangle', 1250 + (p || 0) * 600, 0.012, 0.07); },
-    slider:     function () { noise(0.018, 0.045, 1900); },
-    colorwheel: function (p) { blip('sine', 320 + (p || 0) * 560, 0.03, 0.09); },
-    colorbars:  function (p) { blip('triangle', 380 + (p || 0) * 95, 0.025, 0.08); },
-    layerstrip: function () { blip('square', 520, 0.03, 0.08); },
-    palette:    function () { blip('sine', 700, 0.045, 0.09, 1.5); },
-    brushboard: function () { blip('triangle', 940, 0.03, 0.09); },
-    ui:         function () { blip('square', 900, 0.02, 0.055); }
+    actions:    function () { blip('square', 760, 0.035, 0.15); },
+    hand:       function () { blip('sine', 200, 0.055, 0.11); },
+    knob:       function (p) { blip('triangle', 1250 + (p || 0) * 600, 0.012, 0.11); },
+    slider:     function () { noise(0.018, 0.07, 1900); },
+    colorwheel: function (p) { blip('sine', 320 + (p || 0) * 560, 0.03, 0.14); },
+    colorbars:  function (p) { blip('triangle', 380 + (p || 0) * 95, 0.025, 0.12); },
+    layerstrip: function () { blip('square', 520, 0.03, 0.12); },
+    palette:    function () { blip('sine', 700, 0.045, 0.14, 1.5); },
+    brushboard: function () { blip('triangle', 940, 0.03, 0.13); },
+    ui:         function () { blip('square', 900, 0.02, 0.085); }
   };
 
   var last = 0;
@@ -110,6 +119,13 @@
       on = !!v;
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* 忽略 */ }
       if (on) ensure();
+    },
+    volume: function () { return vol; },
+    setVolume: function (v) {
+      vol = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+      try { localStorage.setItem(VOL_KEY, String(vol)); } catch (e) { /* 忽略 */ }
+      if (master) master.gain.value = gainValue();
+      else if (vol > 0) ensure();
     }
   };
 })();

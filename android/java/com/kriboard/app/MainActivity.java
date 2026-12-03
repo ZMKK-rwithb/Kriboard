@@ -330,6 +330,19 @@ public class MainActivity extends Activity {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
 
+        // 设置页「断开连接」要能退回连接页：清掉记住的地址，重建 setup 界面
+        web.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void openSetup() {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        prefs().edit().remove(KEY_ADDR).apply();
+                        showSetup("");
+                    }
+                });
+            }
+        }, "KBNative");
+
         // 默认的 WebChromeClient 不实现文件选择，<input type="file"> 点了毫无反应。
         // 这里接上系统的图片选择器，把结果回传给页面
         web.setWebChromeClient(new WebChromeClient() {

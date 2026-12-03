@@ -605,17 +605,54 @@
     var sec6 = H('div', 'setsec');
     sec6.appendChild(H('div', 'sh', '反馈'));
     var sfxBtn = H('button', 'setbtn', '音效：' + (KB.sfx && KB.sfx.isOn() ? '开' : '关'));
+
+    var volRow = H('div', 'volrow');
+    var volLab = H('div', 'vollab', '音量 ' + (KB.sfx ? KB.sfx.volume() : 85) + '%');
+    var vol = document.createElement('input');
+    vol.type = 'range';
+    vol.className = 'volrange';
+    vol.min = '0'; vol.max = '100'; vol.step = '5';
+    vol.value = String(KB.sfx ? KB.sfx.volume() : 85);
+    vol.addEventListener('input', function () {
+      var v = parseInt(vol.value, 10) || 0;
+      if (KB.sfx) KB.sfx.setVolume(v);
+      volLab.textContent = '音量 ' + v + '%';
+    });
+    vol.addEventListener('change', function () {
+      if (KB.sfx) KB.sfx.play('ui');
+    });
+    volRow.appendChild(volLab);
+    volRow.appendChild(vol);
+    if (!(KB.sfx && KB.sfx.isOn())) volRow.style.display = 'none';
+
     sfxBtn.addEventListener('click', function () {
       var v = !(KB.sfx && KB.sfx.isOn());
       if (KB.sfx) KB.sfx.set(v);
       sfxBtn.textContent = '音效：' + (v ? '开' : '关');
+      volRow.style.display = v ? '' : 'none';
       if (v && KB.sfx) KB.sfx.play('ui');
       toast(v ? '音效已开' : '音效已关');
     });
     sec6.appendChild(sfxBtn);
+    sec6.appendChild(volRow);
     sec6.appendChild(H('div', 'setempty',
-      '每个控件一种音色：按钮咔哒、旋钮齿轮、滑块沙沙、色轮音高随色相。关掉后只剩震动。'));
+      '每个控件一种音色：按钮咔哒、旋钮齿轮、滑块沙沙、色轮音高随色相。'));
     body.appendChild(sec6);
+
+    var sec7 = H('div', 'setsec');
+    sec7.appendChild(H('div', 'sh', '连接'));
+    var dc = H('button', 'setbtn', '断开连接');
+    dc.addEventListener('click', function () {
+      askConfirm('断开后回到连接页，可以换 Wi-Fi、USB 或蓝牙。', '断开', function () {
+        if (window.KBNative && KBNative.openSetup) {
+          try { KBNative.openSetup(); return; } catch (e) { /* 降级到刷新 */ }
+        }
+        location.reload();
+      });
+    });
+    sec7.appendChild(dc);
+    sec7.appendChild(H('div', 'setempty', '断开只是离开当前地址，电脑上的 Krita 不受影响。'));
+    body.appendChild(sec7);
   }
 
   $('btnSet').addEventListener('click', openSettings);
