@@ -1,4 +1,7 @@
-# kriboard
+# Kriboard
+
+> 说明站 / Docs site：<https://zmkk-rwithb.github.io/Kriboard/>
+> 下载 / Downloads：<https://github.com/ZMKK-rwithb/Kriboard/releases>
 
 把 Krita 的面板搬到手机上，让电脑屏幕只剩画布。
 
