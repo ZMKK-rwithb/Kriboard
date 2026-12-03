@@ -639,23 +639,22 @@
       if (!rows.length) return null;
       var listTop = self.listEl.getBoundingClientRect().top - self.listEl.scrollTop;
       var rel = y - listTop;
-      var target = null;
       for (var i = 0; i < rows.length; i++) {
-        var t = rows[i].offsetTop;
-        if (rel < t + rows[i].offsetHeight / 2) { target = rows[i]; break; }
+        var t = rows[i].offsetTop, h = rows[i].offsetHeight;
+        // 组的下半段必须当场判成「进组」，不能先按中线挑一个目标行再判断。
+        // 先挑目标行的话，手指刚过组的中线，目标就跳到下一行（空组后面
+        // 通常紧跟一个根级图层），「进组」分支永远走不到——表现就是
+        // 拖到组上没高亮、松手也没进去。
+        if (rows[i].classList.contains('grp') && rel > t + h * 0.5) {
+          return { above: null, parent: rows[i]._lid, at: rows[i], after: true, into: true };
+        }
+        if (rel < t + h * 0.5) {
+          return { above: rows[i]._lid, parent: parentOf(rows[i]), at: rows[i], after: false };
+        }
       }
-      if (!target) {
-        // 落到最下面 = 真的最底（后端用「从底往上重新摞」实现，能表达最底）
-        var last = rows[rows.length - 1];
-        return { above: null, bottom: true, parent: parentOf(last), at: last, after: true };
-      }
-      var top = target.offsetTop, h = target.offsetHeight;
-      // 拖到组的后半段 = 放进这个组里（和天生会画一致）。
-      // 折叠的组也要认：用户想往里放的时候不该被「先展开」卡一手。
-      if (target.classList.contains('grp') && rel > top + h * 0.5) {
-        return { above: null, parent: target._lid, at: target, after: true, into: true };
-      }
-      return { above: target._lid, parent: parentOf(target), at: target, after: false };
+      // 落到最下面 = 真的最底（后端用「从底往上重新摞」实现，能表达最底）
+      var last = rows[rows.length - 1];
+      return { above: null, bottom: true, parent: parentOf(last), at: last, after: true };
     }
 
     function paintLine(s) {
