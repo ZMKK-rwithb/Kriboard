@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
         sub.setText("连到电脑上的 Krita");
         sub.setTextColor(MUTED);
         sub.setTextSize(13);
-        sub.setPadding(0, dp(6), 0, dp(22));
+        sub.setPadding(0, dp(6), 0, dp(20));
         box.addView(sub);
 
         final EditText input = new EditText(this);
@@ -148,35 +148,32 @@ public class MainActivity extends Activity {
         input.setTextSize(16);
         input.setPadding(dp(14), dp(14), dp(14), dp(14));
         input.setBackgroundColor(0xFF1C1C1F);
-        box.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        Button go = new Button(this);
-        go.setText("连接");
-        go.setTextSize(15);
-        go.setTextColor(0xFF0C447C);
-        go.setBackgroundColor(ACCENT);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        lp.topMargin = dp(16);
-        go.setOnClickListener(new View.OnClickListener() {
+        // ---- 蓝牙（放第一：不依赖路由器，最稳）----
+        final Button bt = new Button(this);
+        bt.setText("蓝牙连接");
+        bt.setTextSize(16);
+        bt.setTextColor(0xFF0C447C);
+        bt.setBackgroundColor(ACCENT);
+        LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        bt.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                String addr = normalize(input.getText().toString());
-                if (addr.isEmpty()) return;
-                prefs().edit().putString(KEY_ADDR, addr).apply();
-                load(addr);
+                scanAndConnect(input, bt);
             }
         });
-        box.addView(go, lp);
+        box.addView(bt, lpB);
+        box.addView(hint("推荐 · 较稳定，不用路由器"));
 
+        // ---- 有线 ----
         Button wired = new Button(this);
         wired.setText("有线连接（USB）");
         wired.setTextSize(15);
         wired.setTextColor(FG);
         wired.setBackgroundColor(0xFF1C1C1F);
         LinearLayout.LayoutParams lpW = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        lpW.topMargin = dp(10);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lpW.topMargin = dp(14);
         wired.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 String addr = "127.0.0.1:8765";
@@ -186,33 +183,57 @@ public class MainActivity extends Activity {
             }
         });
         box.addView(wired, lpW);
+        box.addView(hint("最稳定 · 最快，要插线"));
 
-        Button bt = new Button(this);
-        bt.setText("蓝牙连接");
-        bt.setTextSize(15);
-        bt.setTextColor(FG);
-        bt.setBackgroundColor(0xFF1C1C1F);
-        LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(
+        // ---- 无线 ----
+        TextView wl = new TextView(this);
+        wl.setText("无线连接");
+        wl.setTextColor(FG);
+        wl.setTextSize(15);
+        wl.setPadding(0, dp(16), 0, dp(8));
+        box.addView(wl);
+
+        box.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Button go = new Button(this);
+        go.setText("连接");
+        go.setTextSize(15);
+        go.setTextColor(FG);
+        go.setBackgroundColor(0xFF1C1C1F);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        lpB.topMargin = dp(10);
-        final Button btRef = bt;
-        bt.setOnClickListener(new View.OnClickListener() {
+        lp.topMargin = dp(8);
+        go.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                scanAndConnect(input, btRef);
+                String addr = normalize(input.getText().toString());
+                if (addr.isEmpty()) return;
+                prefs().edit().putString(KEY_ADDR, addr).apply();
+                load(addr);
             }
         });
-        box.addView(bt, lpB);
+        box.addView(go, lp);
+        box.addView(hint("网络好则推荐，要先填上面这行地址"));
 
         TextView tip = new TextView(this);
-        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。\n蓝牙：手机和电脑先配对，手机开「蓝牙网络共享」，\n电脑在蓝牙设置里「加入个人区域网」，再点「蓝牙连接」自动找。");
+        tip.setText("地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址");
         tip.setTextColor(MUTED);
         tip.setTextSize(12);
         tip.setLineSpacing(dp(4), 1f);
-        tip.setPadding(0, dp(22), 0, 0);
+        tip.setPadding(0, dp(20), 0, 0);
         box.addView(tip);
 
         root.addView(box, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private TextView hint(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(MUTED);
+        t.setTextSize(12);
+        t.setPadding(dp(4), dp(5), 0, 0);
+        return t;
     }
 
     /* 蓝牙连接：蓝牙网络共享下电脑的 IP 是对方 DHCP 现分的，用户不可能知道。
