@@ -56,7 +56,7 @@
 
   /* 色度 = max - min = s × v。低于这个值时 RGB 反解出的色相已经不可信：
      8 位量化下 d 只有两三个数，差 1 就能让 h 转几十度。 */
-  var CHROMA_MIN = 0.09;
+  var CHROMA_MIN = 0.18;
 
   function chromaOf(hsv) { return hsv[1] * hsv[2]; }
 
@@ -112,7 +112,7 @@
     return 0;
   }
 
-  function applyCh(st, name, val) {
+  function applyCh(st, name, val, keepHue) {
     val = clamp01(val);
     switch (name) {
       case 'H': st.h = val * 360; return;
@@ -136,9 +136,11 @@
     else if (name === 'M') g = (1 - val) * 255;
     else if (name === 'Y') b = (1 - val) * 255;
     var hsv = rgb2hsv(r, g, b);
-    // 这里必须精确反解：平面逐像素算 RGB 时，h 只是中间量，
-    // 保留旧 h 会让重新合成的 rgb 对不上刚写进去的通道。
-    st.h = hsv[0]; st.s = hsv[1]; st.v = hsv[2];
+    // keepHue：手指在 RGB / CMYK 平面上拖动时，只该改通道，色相不能被
+    // 反解误差带跑（暗部尤其明显）。平面逐像素绘制不传这个，
+    // 否则重新合成的 RGB 对不上刚写进去的通道。
+    if (!keepHue || chromaOf(hsv) >= 0.12) st.h = hsv[0];
+    st.s = hsv[1]; st.v = hsv[2];
   }
 
   /* ---------------- 3 种布局 ---------------- */
@@ -654,8 +656,10 @@
       } else {
         t = clamp01((p.y - s.y) / s.h);
       }
+      var sch = self._chans()[2];
       var st = self._stOf();
-      applyCh(st, self._chans()[2], t);
+      applyCh(st, sch, t);
+      if (sch === 'H') self._hTouchedAt = Date.now();
       self._syncFromSt();
       self._planeDirty = true;
     }
@@ -672,11 +676,14 @@
         var gg = wA * pure[1] + wC * 255;
         var bb = wA * pure[2] + wC * 255;
         var hsv = rgb2hsv(r, gg, bb);
-        // 靠近白角、黑角时色度太低，色相没有意义，只在色度够时认
+        // 三角底边（黑角和白角之间）色度极低，那里的色相是算出来的噪声。
+        // 只有明确离开底边、并且颜色本身够纯时才改色相；
+        // 只是淡一点的话，要求新色相跟原来差得不多。
         if (chromaOf(hsv) >= CHROMA_MIN) {
           var dh = Math.abs(hueDiff(hsv[0], self.h));
-          if (chromaOf(hsv) >= 0.26 || dh <= 22) {
+          if (chromaOf(hsv) >= 0.40 || dh <= 12) {
             self.h = hsv[0];
+            self._hTouchedAt = Date.now();
             self._planeDirty = true;
           }
         }
@@ -686,8 +693,8 @@
       }
       var ch = self._chans();
       var st = self._stOf();
-      applyCh(st, ch[0], uv[0]);
-      applyCh(st, ch[1], uv[1]);
+      applyCh(st, ch[0], uv[0], true);
+      applyCh(st, ch[1], uv[1], true);
       self._syncFromSt();
     }
 
@@ -808,23 +815,42 @@
 
   Picker.prototype.setRGB = function (rgb) {
     if (this._dragging || !rgb) return;
+    var now = Date.now();
     // 刚推上去的颜色回传会有色彩空间的细微差异，短时间内不理，
     // 免得手指还没抬起来就被服务器纠正。900ms 覆盖抬手后那几帧回传。
-    if (this._localAt && Date.now() - this._localAt < 900) return;
+    if (this._localAt && now - this._localAt < 900) return;
     var last = this._lastRGB;
     if (last && last[0] === rgb[0] && last[1] === rgb[1] && last[2] === rgb[2]) return;
     this._lastRGB = [rgb[0], rgb[1], rgb[2]];
+
     var hsv = rgb2hsv(rgb[0], rgb[1], rgb[2]);
-    // 色相只在色度够大时才认。右下角、左下角、黑边这些地方色度接近 0，
-    // 回传的 RGB 差一个数就能反解出完全不同的色相，认了色环标记就乱跳。
-    if (chromaOf(hsv) >= CHROMA_MIN) {
-      var dh = Math.abs(hueDiff(hsv[0], this.h));
-      // 颜色够纯 → 直接认（换色相的场景）；只是淡色 → 要求跟原来差得不多，
-      // 避免一两个量化台阶把整个色相拽走
-      if (chromaOf(hsv) >= 0.26 || dh <= 22) this.h = hsv[0];
+    var cur = this.rgb();
+    var delta = Math.max(
+      Math.abs(rgb[0] - cur[0]),
+      Math.abs(rgb[1] - cur[1]),
+      Math.abs(rgb[2] - cur[2])
+    );
+    var hLocked = this._hTouchedAt && now - this._hTouchedAt < 3000;
+    var oldH = this.h, oldS = this.s, oldV = this.v;
+
+    // 色相只认「电脑那边确实换了颜色」这一种情况。
+    // 同一个颜色经 Krita 色彩管理往返，通道值能差三四十；在暗部、灰部
+    // 用这种回传反解色相，结果就是随机数。所以要同时满足：
+    // 跟面板当前颜色差得够远（70/255），且新颜色本身有明确色彩倾向。
+    if (!hLocked && delta >= 70 && chromaOf(hsv) >= 0.22) this.h = hsv[0];
+
+    // s / v 同样只在大幅变化时同步。色彩管理往返那一两个数的差，
+    // 在暗部会被放大成肉眼可见的明度跳变，整块平面跟着重画就是「闪」。
+    // 48 这个线高于同一颜色的往返误差，低于真正换色的幅度。
+    if (delta >= 48) {
+      this.s = hsv[1];
+      this.v = hsv[2];
     }
-    if (hsv[2] > 0.02) this.s = hsv[1];
-    this.v = hsv[2];
+
+    // 三个通道都没动就到此为止。后端 12Hz 一直推，色彩管理带来的
+    // 一两个数值差会每帧触发整块平面重算，看起来就是一直闪。
+    if (this.h === oldH && this.s === oldS && this.v === oldV) return;
+
     this._planeDirty = true;
     this._paintPlane();
     this.draw();
