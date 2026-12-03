@@ -495,6 +495,7 @@
       self.setActive(layer.id);
       ctx.link.send('layer.select', { id: layer.id });
       if (KB.buzz) KB.buzz(6);
+      if (KB.sfx) KB.sfx.play('layerstrip');
     });
 
     return row;

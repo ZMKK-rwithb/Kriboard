@@ -710,6 +710,13 @@
       if (e.pointerId != null && self._pointerId != null && e.pointerId !== self._pointerId) return;
       self._lastPointerAt = now();
       applyPoint(e.clientX, e.clientY, true);
+      if (KB.sfx) {
+        var t = now();
+        if (t - (self._sfxAt || 0) > 60) {
+          self._sfxAt = t;
+          KB.sfx.play('colorwheel', (self.h || 0) / 360);
+        }
+      }
       if (e.cancelable) e.preventDefault();
     }
 
@@ -730,6 +737,7 @@
       self._pointerId = null;
       detachWindow();
       self._fire(true);
+      if (KB.sfx) KB.sfx.play('colorwheel', (self.h || 0) / 360);
     }
 
     function attachWindow() {

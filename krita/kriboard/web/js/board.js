@@ -492,6 +492,7 @@
         // 模块自己能吃这一下就先给它（笔刷板：点格子开选笔刷的目录）
         // 注意 setPointerCapture 之后 e.target 已经变成 el，模块得自己记按在哪个子格
         var mm = self.mounts.get(item.id);
+        if (window.KB && KB.sfx) KB.sfx.play(item.type);
         if (mm && mm.mod && mm.mod.tap && mm.mod.tap()) return;
         if (self.ctx.onModuleTap) self.ctx.onModuleTap(item);
         return;

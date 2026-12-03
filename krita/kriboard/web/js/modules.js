@@ -79,6 +79,7 @@
     function run(entry) {
       if (!entry) return;
       if (KB.buzz) KB.buzz(12);
+      if (KB.sfx) KB.sfx.play('actions');
       if (entry.kind === 'app') {
         if (entry.id === 'focus') ctx.toggleFocus();
         else if (entry.id === 'layers') ctx.openLayers();
@@ -260,6 +261,7 @@
     var vertical = (item.w || 1) === 1;
     // 和旋钮同一套刻度：笔刷大小这种量程 1~2000 的必须是 log，否则前 90% 都在 200px 以下
     var logScale = (opt.scale || def.scale || 'linear') === 'log';
+    var lastSfx = 0;
 
     el.setAttribute('data-drag', '1');
     var wrap = h('div', 'sld' + (vertical ? ' v' : ''));
@@ -369,6 +371,11 @@
       cur = fromT(f);
       paint();
       sender.push(Math.round(cur));
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - lastSfx > 45) {
+        lastSfx = now;
+        if (KB.sfx) KB.sfx.play('slider');
+      }
       e.preventDefault();
     });
 
@@ -378,6 +385,7 @@
       if (!moved) seekTo(e);     // 没拖动 = 点击，跳到点上
       sender.flush();
       if (KB.buzz) KB.buzz(8);
+      if (KB.sfx) KB.sfx.play('slider');
     }
     wrap.addEventListener('pointerup', end);
     wrap.addEventListener('pointercancel', function () { dragging = false; });
@@ -478,6 +486,7 @@
       gly.style.transform = '';
       fire();                          // 最后不到 8ms 的那点位移补发掉
       if (KB.buzz) KB.buzz(6);
+      if (KB.sfx) KB.sfx.play('hand');
     }
 
     // 和取色器同一个老毛病：capture 被系统手势打断，move 就彻底没有，
@@ -735,6 +744,7 @@
         // 已有颜色：直接当前景色用，顺手记进历史
         ctx.link.send('param.set', { id: 'pal.use', v: arr[idx] });
         if (KB.buzz) KB.buzz(8);
+        if (KB.sfx) KB.sfx.play('palette');
         return;
       }
       // 空白格：把画布当前的色收进这个色板
@@ -746,6 +756,7 @@
       if (!cur) return;
       ctx.link.send('param.set', { id: 'pal.add', v: [cur[0], cur[1], cur[2]] });
       if (KB.buzz) KB.buzz(12);
+      if (KB.sfx) KB.sfx.play('palette');
       if (ctx.toast) ctx.toast('已加入「' + (p.name || '色板') + '」');
     }
 
@@ -913,6 +924,7 @@
       if (last) last.preset = nm;
       paint();
       if (KB.buzz) KB.buzz(10);
+      if (KB.sfx) KB.sfx.play('brushboard');
     }
 
     build();

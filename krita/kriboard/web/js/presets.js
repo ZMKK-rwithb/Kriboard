@@ -153,6 +153,7 @@
     this.close();
     if (cb) cb(it.name);
     if (KB.buzz) KB.buzz(14);
+    if (KB.sfx) KB.sfx.play('brushboard');
   };
 
   KB.PresetPicker = PresetPicker;

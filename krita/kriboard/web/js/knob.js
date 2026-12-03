@@ -127,6 +127,7 @@
         if (bucket !== self._lastBucket) {
           self._lastBucket = bucket;
           if (window.KB && KB.buzz) KB.buzz(6);
+          if (window.KB && KB.sfx) KB.sfx.play('knob', self.t);
         }
         self._emit(false);
       }

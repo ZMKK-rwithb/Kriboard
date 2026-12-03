@@ -434,16 +434,25 @@
     this._sender.push([
       Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255),
     ]);
+    if (KB.sfx) {
+      var t = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (t - (this._sfxAt || 0) > 60) {
+        this._sfxAt = t;
+        KB.sfx.play('colorbars', i);
+      }
+    }
   };
 
   Bars.prototype._end = function () {
     if (!this._drag) return;
+    var i = this._drag.i;
     this._drag = null;
     window.removeEventListener('pointermove', this._winMove, { capture: true });
     window.removeEventListener('pointerup', this._winUp, { capture: true });
     window.removeEventListener('pointercancel', this._winUp, { capture: true });
     this._winMove = null;
     this._sender.flush();
+    if (KB.sfx) KB.sfx.play('colorbars', i);
   };
 
   window.KB = window.KB || {};

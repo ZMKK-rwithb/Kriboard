@@ -180,8 +180,13 @@
      模块内部各交互有自己的 buzz，这里只兜底没单独处理过的按钮 */
   document.addEventListener('pointerdown', function (e) {
     if (!e.target || !e.target.closest) return;
+    // 第一次触摸就把音频上下文唤醒，否则后面所有音都哑着响不出来
+    if (window.KB && KB.sfx) KB.sfx.unlock();
     if (e.target.closest('.mod')) return;
-    if (e.target.closest('button,.act,.chip,.bbs,.pcw,.tray-item,.themebtn')) KB.buzz(5);
+    if (e.target.closest('button,.act,.chip,.bbs,.pcw,.tray-item,.themebtn')) {
+      KB.buzz(5);
+      if (window.KB && KB.sfx) KB.sfx.play('ui');
+    }
   }, { passive: true });
   /* ---------- 确认层 ---------- */
 
@@ -595,7 +600,23 @@
     upl.addEventListener('click', function () { fi.click(); });
     sec5.appendChild(upl);
     sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。'));
-    body.appendChild(sec5);  }
+    body.appendChild(sec5);
+
+    var sec6 = H('div', 'setsec');
+    sec6.appendChild(H('div', 'sh', '反馈'));
+    var sfxBtn = H('button', 'setbtn', '音效：' + (KB.sfx && KB.sfx.isOn() ? '开' : '关'));
+    sfxBtn.addEventListener('click', function () {
+      var v = !(KB.sfx && KB.sfx.isOn());
+      if (KB.sfx) KB.sfx.set(v);
+      sfxBtn.textContent = '音效：' + (v ? '开' : '关');
+      if (v && KB.sfx) KB.sfx.play('ui');
+      toast(v ? '音效已开' : '音效已关');
+    });
+    sec6.appendChild(sfxBtn);
+    sec6.appendChild(H('div', 'setempty',
+      '每个控件一种音色：按钮咔哒、旋钮齿轮、滑块沙沙、色轮音高随色相。关掉后只剩震动。'));
+    body.appendChild(sec6);
+  }
 
   $('btnSet').addEventListener('click', openSettings);
   $('btnSetClose').addEventListener('click', closeSettings);
