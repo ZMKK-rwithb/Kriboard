@@ -127,10 +127,10 @@ public class MainActivity extends Activity {
         final EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setText(current.isEmpty() ? "192.168.0.100:8765" : current);
+        input.setText(current);
         input.setTextColor(FG);
         input.setHintTextColor(MUTED);
-        input.setHint("192.168.0.100:8765");
+        input.setHint("192.168.1.100:8765");
         input.setTextSize(16);
         input.setPadding(dp(14), dp(14), dp(14), dp(14));
         input.setBackgroundColor(0xFF1C1C1F);
@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
         box.addView(wired, lpW);
 
         TextView tip = new TextView(this);
-        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → kriboard 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。");
+        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。");
         tip.setTextColor(MUTED);
         tip.setTextSize(12);
         tip.setLineSpacing(dp(4), 1f);

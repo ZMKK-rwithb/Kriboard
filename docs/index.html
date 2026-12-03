@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kriboard — 把手机变成 Krita 的遥控面板</title>
+<meta name="description" content="Kriboard 让你用手机远程操控 Krita：色轮、旋钮、图层、笔刷，铺在可自由拖拽的 4×8 网格里。支持 Wi-Fi 与 USB 有线双通道。">
+<link rel="icon" type="image/jpeg" href="assets/icon.jpg">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg:#08080A;
+    --bg2:#0D0D11;
+    --card:rgba(255,255,255,.035);
+    --card2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.09);
+    --line2:rgba(255,255,255,.16);
+    --fg:#EDEDF0;
+    --muted:#8B8B94;
+    --accent:#2E7DF7;
+    --accent2:#5B9BFF;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:74px}
+  body{
+    background:var(--bg);color:var(--fg);
+    font-family:'Inter','Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+
+  /* ---------- 导航 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    background:rgba(8,8,10,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .navin{
+    max-width:1080px;margin:0 auto;padding:0 22px;height:64px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .navlogo{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2)}
+  .navname{font-weight:700;font-size:16px;letter-spacing:.2px}
+  .navlinks{display:flex;gap:22px;margin-left:auto;align-items:center}
+  .navlinks a{font-size:13.5px;color:var(--muted);transition:color .2s}
+  .navlinks a:hover{color:var(--fg)}
+  .langbtn{
+    border:1px solid var(--line2);background:var(--card2);color:var(--fg);
+    font-size:12px;padding:6px 12px;border-radius:99px;cursor:pointer;
+    font-family:inherit;letter-spacing:.3px;transition:all .2s;
+  }
+  .langbtn:hover{border-color:var(--accent);color:var(--accent2)}
+  @media(max-width:720px){.navlinks a{display:none}}
+
+  /* ---------- 语言可见性 ---------- */
+  html[data-lang="zh"] .en{display:none!important}
+  html[data-lang="en"] .zh{display:none!important}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;padding:86px 22px 70px;text-align:center;overflow:hidden}
+  .glow{
+    position:absolute;left:50%;top:-160px;width:780px;height:780px;transform:translateX(-50%);
+    border-radius:50%;filter:blur(90px);opacity:.16;pointer-events:none;
+    background:conic-gradient(from 0deg,#ff3b3b,#ffd23b,#4dff88,#3bd7ff,#3b6bff,#c43bff,#ff3b3b);
+  }
+  .heroinner{position:relative;max-width:820px;margin:0 auto}
+  .appicon{
+    width:104px;height:104px;border-radius:24px;margin:0 auto 26px;
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 8px rgba(255,255,255,.02);
+  }
+  h1{font-size:clamp(34px,6vw,54px);font-weight:900;letter-spacing:-1.2px;line-height:1.1}
+  .tag{
+    display:inline-block;margin-bottom:18px;font-size:12px;letter-spacing:1.2px;
+    color:var(--accent2);border:1px solid rgba(46,125,247,.4);border-radius:99px;
+    padding:5px 13px;background:rgba(46,125,247,.08);
+  }
+  .lead{
+    margin:18px auto 0;max-width:620px;font-size:clamp(15px,2.2vw,18px);
+    color:#C3C3CB;font-weight:300;
+  }
+  .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 24px;border-radius:12px;font-size:14.5px;font-weight:600;
+    transition:transform .18s,box-shadow .18s,background .18s;border:1px solid transparent;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn.primary{
+    background:linear-gradient(180deg,#3E89FF,#2468DA);color:#fff;
+    box-shadow:0 8px 24px rgba(46,125,247,.32);
+  }
+  .btn.primary:hover{box-shadow:0 12px 30px rgba(46,125,247,.44)}
+  .btn.ghost{background:var(--card2);border-color:var(--line2);color:var(--fg)}
+  .btn.ghost:hover{background:rgba(255,255,255,.1)}
+  .meta{margin-top:22px;font-size:12.5px;color:var(--muted);letter-spacing:.2px}
+
+  /* ---------- 通用段落 ---------- */
+  section{padding:74px 22px}
+  .wrap{max-width:1080px;margin:0 auto}
+  .kicker{
+    font-size:12px;letter-spacing:1.6px;color:var(--accent2);
+    text-transform:uppercase;font-weight:600;margin-bottom:10px;
+  }
+  h2{font-size:clamp(24px,3.6vw,34px);font-weight:800;letter-spacing:-.6px;line-height:1.2}
+  .sub{margin-top:12px;color:var(--muted);font-size:15px;max-width:640px}
+
+  /* ---------- 特性 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:38px}
+  @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .feat{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 20px;transition:border-color .25s,background .25s,transform .25s;
+  }
+  .feat:hover{border-color:rgba(46,125,247,.42);background:rgba(46,125,247,.055);transform:translateY(-2px)}
+  .fi{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(46,125,247,.13);border:1px solid rgba(46,125,247,.28);
+    margin-bottom:14px;font-size:16px;
+  }
+  .feat h3{font-size:15.5px;font-weight:650;margin-bottom:7px;letter-spacing:-.2px}
+  .feat p{font-size:13.6px;color:var(--muted);line-height:1.65}
+
+  /* ---------- 截图 ---------- */
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:40px;align-items:start}
+  .shots.one{grid-template-columns:minmax(0,330px);justify-content:center}
+  @media(max-width:760px){.shots{grid-template-columns:1fr;gap:20px}}
+  .shot{
+    border-radius:22px;overflow:hidden;border:1px solid var(--line2);
+    background:#101014;box-shadow:0 26px 60px rgba(0,0,0,.55);
+  }
+  .shot img{width:100%;height:auto}
+  .cap{margin-top:14px;font-size:12.5px;color:var(--muted);text-align:center}
+
+  /* ---------- 安装 ---------- */
+  .steps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:38px}
+  @media(max-width:820px){.steps{grid-template-columns:1fr}}
+  .step{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 24px;
+  }
+  .step h3{font-size:17px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:9px}
+  .pill{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(46,125,247,.14);color:var(--accent2);border:1px solid rgba(46,125,247,.3);font-weight:600}
+  .step .where{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  ol{margin:0;padding-left:19px}
+  ol li{font-size:14px;color:#CFCFD6;margin-bottom:11px;line-height:1.6}
+  ol li:last-child{margin-bottom:0}
+  code{
+    font-family:'SF Mono',Consolas,Menlo,monospace;font-size:12.5px;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);
+    padding:2px 6px;border-radius:5px;color:#BFD4FF;word-break:break-word;overflow-wrap:anywhere;
+  }
+  .note{
+    margin-top:16px;font-size:12.5px;color:#E0B96B;background:rgba(224,185,107,.07);
+    border-left:2px solid rgba(224,185,107,.5);padding:10px 13px;border-radius:0 8px 8px 0;
+  }
+
+  /* ---------- 使用 ---------- */
+  .uses{margin-top:36px;border-top:1px solid var(--line)}
+  .use{
+    display:grid;grid-template-columns:150px 1fr;gap:24px;
+    padding:22px 0;border-bottom:1px solid var(--line);align-items:baseline;
+  }
+  @media(max-width:640px){.use{grid-template-columns:1fr;gap:6px}}
+  .use h4{font-size:14px;font-weight:650;color:var(--accent2);letter-spacing:.2px}
+  .use p{font-size:14px;color:#B9B9C2;line-height:1.7}
+
+  /* ---------- FAQ ---------- */
+  .faqs{margin-top:34px;display:flex;flex-direction:column;gap:10px}
+  details{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 20px;transition:border-color .2s;
+  }
+  details[open]{border-color:rgba(46,125,247,.35)}
+  summary{
+    cursor:pointer;font-size:14.5px;font-weight:600;list-style:none;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'+';color:var(--muted);font-size:18px;font-weight:400;transition:transform .2s}
+  details[open] summary::after{content:'−'}
+  details p{margin-top:12px;font-size:13.8px;color:var(--muted);line-height:1.75}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    border-top:1px solid var(--line);padding:38px 22px 54px;
+    text-align:center;color:var(--muted);font-size:12.5px;
+  }
+  .flinks{display:flex;gap:20px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+  .flinks a{color:#A8A8B2;transition:color .2s}
+  .flinks a:hover{color:var(--accent2)}
+
+  /* ---------- 入场 ---------- */
+  .rise{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.3,1)}
+  .rise.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    .rise{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <img class="navlogo" src="assets/icon.jpg" alt="Kriboard">
+    <span class="navname">Kriboard</span>
+    <div class="navlinks">
+      <a href="#features"><span class="zh">特性</span><span class="en">Features</span></a>
+      <a href="#shots"><span class="zh">界面</span><span class="en">Screens</span></a>
+      <a href="#install"><span class="zh">安装</span><span class="en">Install</span></a>
+      <a href="#usage"><span class="zh">使用</span><span class="en">Usage</span></a>
+      <a href="#faq"><span class="zh">问答</span><span class="en">FAQ</span></a>
+    </div>
+    <button class="langbtn" id="langbtn" type="button">EN</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="glow"></div>
+  <div class="heroinner">
+    <img class="appicon" src="assets/icon.jpg" alt="Kriboard icon">
+    <div class="tag">v0.0.1-beta2</div>
+    <h1>Kriboard</h1>
+    <p class="lead">
+      <span class="zh">把手机变成 Krita 的遥控面板。色轮、旋钮、图层、笔刷，铺在可以随手拖动的 4×8 网格里。</span>
+      <span class="en">Turn your phone into a Krita control panel. Color wheel, knobs, layers and brush board, arranged on a 4×8 grid you can rearrange freely.</span>
+    </p>
+    <div class="btnrow">
+      <a class="btn primary" href="https://github.com/ZMKK-rwithb/Kriboard/releases">
+        <span class="zh">下载 APK</span><span class="en">Download APK</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/ZMKK-rwithb/Kriboard/releases">
+        <span class="zh">下载 Krita 插件</span><span class="en">Get Krita plugin</span>
+      </a>
+    </div>
+    <p class="meta">
+      <span class="zh">Android 5.0+ · Krita 5.x · 160 KB 左右 · Unlicense 公共领域</span>
+      <span class="en">Android 5.0+ · Krita 5.x · ~160 KB · Unlicense public domain</span>
+    </p>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="kicker rise"><span class="zh">核心</span><span class="en">Core</span></div>
+    <h2 class="rise"><span class="zh">该有的都在手边</span><span class="en">Everything within thumb reach</span></h2>
+    <p class="sub rise">
+      <span class="zh">不替代键盘快捷键，替代的是你为了改一个数值，把右手从数位板挪到鼠标上的那一下。</span>
+      <span class="en">It doesn't replace your keyboard shortcuts. It replaces the moment you lift your pen hand off the tablet just to nudge a value.</span>
+    </p>
+
+    <div class="grid">
+      <div class="feat rise">
+        <div class="fi">◧</div>
+        <h3><span class="zh">9 种模块，自由拼</span><span class="en">9 module types, freely arranged</span></h3>
+        <p><span class="zh">动作条、旋钮、滑块、色轮、色板、量化拾色、图层条、笔刷板、抓手。4×8 网格里想放哪放哪。</span><span class="en">Action pads, knobs, sliders, color wheel, swatches, quantized picker, layer strip, brush board, pan handle — placed anywhere on a 4×8 grid.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">⇄</div>
+        <h3><span class="zh">双通道，有线 6ms</span><span class="en">Two transports, 6 ms wired</span></h3>
+        <p><span class="zh">Wi-Fi 走局域网 WebSocket；插上数据线走 adb reverse，实测延迟 6ms，比无线低一个数量级。</span><span class="en">Wi-Fi over LAN WebSocket, or USB via adb reverse — measured 6 ms, an order of magnitude below wireless.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">◐</div>
+        <h3><span class="zh">材质可以换</span><span class="en">Switchable materials</span></h3>
+        <p><span class="zh">简洁、磨砂玻璃、液态玻璃、阳极氧化铝，四档随手切，布局和按钮位置不跟着动。</span><span class="en">Four material presets — flat, frosted, liquid glass, anodized — swap without moving a single control.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">◎</div>
+        <h3><span class="zh">量程听 Krita 的</span><span class="en">Range follows Krita</span></h3>
+        <p><span class="zh">笔刷上限直接读 Krita 的 maximumBrushSize。你在设置里改成多少，旋钮下一帧就跟到多少。</span><span class="en">The brush ceiling reads Krita's own maximumBrushSize. Change it in settings and the knob follows on the next frame.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">▤</div>
+        <h3><span class="zh">图层能多选能排序</span><span class="en">Multi-select and reorder</span></h3>
+        <p><span class="zh">长按进多选，拖动排序，批量开关可见性和锁定，不用一层一层点。</span><span class="en">Long-press to multi-select, drag to reorder, batch toggle visibility and locks.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">⛶</div>
+        <h3><span class="zh">专注模式</span><span class="en">Focus mode</span></h3>
+        <p><span class="zh">一键藏掉 Krita 所有面板、全屏、连 Windows 任务栏一起收起，退出时原样恢复。</span><span class="en">Hides every docker, goes fullscreen and tucks the Windows taskbar away — restores exactly what it found.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="shots" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="kicker rise"><span class="zh">界面</span><span class="en">Screens</span></div>
+    <h2 class="rise"><span class="zh">长这样</span><span class="en">This is what it looks like</span></h2>
+    <p class="sub rise"><span class="zh">左边是连上之后的主面板，右边是连接页——有 Wi-Fi 地址，也有一个「有线连接」按钮。</span><span class="en">Left: the panel once connected. Right: the connect screen, with both a Wi-Fi address field and a wired button.</span></p>
+    <div class="shots one">
+      <div class="rise">
+        <div class="shot"><img src="assets/panel.jpg" alt="Kriboard main panel" loading="lazy"></div>
+        <p class="cap"><span class="zh">11 模块默认布局 · 4×8 网格 · 有线连接时 6ms</span><span class="en">Default 11-module layout · 4×8 grid · 6 ms over USB</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="kicker rise"><span class="zh">安装</span><span class="en">Install</span></div>
+    <h2 class="rise"><span class="zh">两步，五分钟</span><span class="en">Two parts, five minutes</span></h2>
+    <p class="sub rise"><span class="zh">插件装在电脑上，APK 装在手机上。两个都要装，少一个连不起来。</span><span class="en">The plugin goes on the PC, the APK on the phone. You need both — either one alone won't connect.</span></p>
+
+    <div class="steps">
+      <div class="step rise">
+        <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
+        <p class="where"><span class="zh">Kriboard-in-PC-0.0.1-beta.zip · 约 155 KB</span><span class="en">Kriboard-in-PC-0.0.1-beta.zip · ~155 KB</span></p>
+        <ol>
+          <li><span class="zh">从 Releases 下载并解压，得到 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code>。</span><span class="en">Download and unzip from Releases — you get a <code>kriboard</code> folder and <code>kriboard.desktop</code>.</span></li>
+          <li><span class="zh">两个一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Put both into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
+          <li><span class="zh">重启 Krita，在「设置 → 配置 Krita → Python 插件管理器」里勾选它。</span><span class="en">Restart Krita, then enable it in Settings → Configure Krita → Python Plugin Manager.</span></li>
+          <li><span class="zh">菜单「工具 → 脚本 → Kriboard in PC 面板地址」，画面里会浮出手机要填的地址。</span><span class="en">Tools → Scripts → Kriboard in PC 面板地址 shows the address to type on your phone.</span></li>
+        </ol>
+        <p class="note"><span class="zh">Windows 第一次会弹防火墙，必须允许「专用网络」，否则手机永远连不上。</span><span class="en">Windows will ask about the firewall on first run. You must allow private networks, or the phone will never connect.</span></p>
+      </div>
+
+      <div class="step rise">
+        <h3><span class="zh">② 手机：APK</span><span class="en">2. Phone: the APK</span> <span class="pill">Android 5.0+</span></h3>
+        <p class="where"><span class="zh">kriboard-0.0.1-beta2.apk · 约 121 KB</span><span class="en">kriboard-0.0.1-beta2.apk · ~121 KB</span></p>
+        <ol>
+          <li><span class="zh">把 APK 传到手机装好，遇到「未知来源」允许一次。</span><span class="en">Copy the APK over and install it, allowing "unknown sources" once.</span></li>
+          <li><span class="zh">无线：手机和电脑连同一个 Wi-Fi，填 <code>192.168.x.x:8765</code>，点「连接」。</span><span class="en">Wireless: same Wi-Fi as the PC, enter <code>192.168.x.x:8765</code>, tap Connect.</span></li>
+          <li><span class="zh">有线：数据线连电脑，手机开「USB 调试」，点「有线连接（USB）」即可。</span><span class="en">Wired: plug in USB, enable USB debugging, tap "有线连接（USB）" — done.</span></li>
+        </ol>
+        <p class="note"><span class="zh">有线模式需要电脑能执行 <code>adb</code>。插件检测到设备会自动建端口转发，不用你敲命令。</span><span class="en">Wired mode needs <code>adb</code> available on the PC. The plugin sets up port forwarding automatically — no commands to type.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="usage" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="kicker rise"><span class="zh">上手</span><span class="en">Usage</span></div>
+    <h2 class="rise"><span class="zh">连上之后怎么用</span><span class="en">Once you're connected</span></h2>
+
+    <div class="uses">
+      <div class="use rise">
+        <h4><span class="zh">编辑布局</span><span class="en">Edit the layout</span></h4>
+        <p><span class="zh">点右上角「编辑」进编辑模式：拖模块换位置，从右下角手柄缩放，模块自己的菜单里能删除或复制。改完点「完成」自动存盘。</span><span class="en">Tap 编辑 top-right to enter edit mode: drag modules to move, resize from the bottom-right handle, delete or duplicate from each module's own menu. Tap 完成 to save.</span></p>
+      </div>
+      <div class="use rise">
+        <h4><span class="zh">换材质和配色</span><span class="en">Materials and accent</span></h4>
+        <p><span class="zh">齿轮进设置页：模块组预设、四档材质、七个强调色加自定义、七张内置壁纸或从相册选一张。选完立刻生效，不用重连。</span><span class="en">The gear opens settings: layout presets, four materials, seven accent colors plus custom, seven wallpapers or one from your gallery. All applied live, no reconnect.</span></p>
+      </div>
+      <div class="use rise">
+        <h4><span class="zh">旋钮的双击</span><span class="en">Double-tap a knob</span></h4>
+        <p><span class="zh">默认双击切橡皮擦预设，只换预设、不改笔刷本身，再双击切回来。这个行为可以在模块设置里改绑到任意 Krita 动作。</span><span class="en">Out of the box a double-tap toggles the eraser preset — it swaps the preset, not the brush. Double-tap again to switch back. Rebinding it to any Krita action is one setting away.</span></p>
+      </div>
+      <div class="use rise">
+        <h4><span class="zh">笔刷上限</span><span class="en">Brush ceiling</span></h4>
+        <p><span class="zh">手机上的最大值读的是 Krita 自己的 <code>maximumBrushSize</code>。你在 Krita 设置里改成 2000，旋钮最多就到 2000，不会自己跑过头。</span><span class="en">The maximum on the phone mirrors Krita's <code>maximumBrushSize</code>. Set it to 2000 in Krita and the knob tops out there — it won't overshoot.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="kicker rise"><span class="zh">问答</span><span class="en">FAQ</span></div>
+    <h2 class="rise"><span class="zh">可能会卡住的地方</span><span class="en">Where people get stuck</span></h2>
+
+    <div class="faqs">
+      <details class="rise">
+        <summary><span class="zh">手机一直连不上，转圈</span><span class="en">The phone keeps spinning, never connects</span></summary>
+        <p><span class="zh">先看三处：① 插件是否在插件管理器里勾选并重启过 Krita；② Windows 防火墙有没有允许「专用网络」；③ 手机和电脑是不是同一个 Wi-Fi（有些路由器开了 AP 隔离，设备之间互相看不见）。都不行就用有线，插上数据线点「有线连接」，绕过网络问题。</span><span class="en">Check three things: the plugin is enabled and Krita restarted; Windows Firewall allows private networks; phone and PC are on the same Wi-Fi (some routers enable AP isolation, hiding devices from each other). If all three fail, go wired — one cable skips the network entirely.</span></p>
+      </details>
+      <details class="rise">
+        <summary><span class="zh">有线模式点了没反应</span><span class="en">Wired mode does nothing</span></summary>
+        <p><span class="zh">需要手机开「开发者选项 → USB 调试」，并且电脑上能跑 <code>adb devices</code> 看到这台机器。插件每 12 秒检查一次转发，插上后等十几秒再点。如果电脑压根没装 adb，就只能用无线。</span><span class="en">You need USB debugging enabled and <code>adb devices</code> on the PC must list the phone. The plugin re-checks forwarding every 12 seconds, so give it a moment after plugging in. No adb on the PC means wireless only.</span></p>
+      </details>
+      <details class="rise">
+        <summary><span class="zh">笔刷最大只能到 2000，想更大</span><span class="en">Brush maxes out at 2000, I want more</span></summary>
+        <p><span class="zh">去 Krita 的「设置 → 配置 Krita → 笔刷」把「最大笔刷大小」调大，手机端下一帧自动跟上，不用重启也不用改代码。</span><span class="en">Raise "maximum brush size" in Krita's Settings → Configure Krita → Brush. The phone picks it up on the next frame — no restart, no code change.</span></p>
+      </details>
+      <details class="rise">
+        <summary><span class="zh">手机上看不到画布</span><span class="en">No canvas preview on the phone</span></summary>
+        <p><span class="zh">这是设计取舍，不是 bug。推整张画布的图流会让延迟和耗电都失控。图层缩略图是有的，跟着图层树一起推。</span><span class="en">That's a deliberate trade-off, not a bug. Streaming the full canvas would wreck latency and battery. Layer thumbnails are there, sent along with the layer tree.</span></p>
+      </details>
+      <details class="rise">
+        <summary><span class="zh">能控制 Photoshop / SAI 吗</span><span class="en">Does it work with Photoshop or SAI?</span></summary>
+        <p><span class="zh">不能。整个后端是 PyKrita 插件，直接调 Krita 的 Python API，换软件等于重写。前端那套网格和模块是通用的，理论上可以移植，但目前没有计划。</span><span class="en">No. The backend is a PyKrita plugin calling Krita's Python API directly; another app would mean a rewrite. The front-end grid and modules are generic enough to port in theory, but there's no plan to.</span></p>
+      </details>
+      <details class="rise">
+        <summary><span class="zh">可以商用吗，要署名吗</span><span class="en">Can I use it commercially? Do I need to credit you?</span></summary>
+        <p><span class="zh">随便用，不用署名，不用问。项目是 Unlicense，公共领域，作者放弃一切权利。唯一要留意的是插件调用了 Krita 的 API，那部分接口本身仍受 Krita 的 GPL-3.0 约束。</span><span class="en">Go ahead — no credit, no permission needed. The project is Unlicense, public domain, all rights waived. The one caveat: the plugin calls Krita's API, and that interface itself remains under Krita's GPL-3.0.</span></p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="flinks">
+    <a href="https://github.com/ZMKK-rwithb/Kriboard">GitHub</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard/releases">Releases</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/README.md">README</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/LICENSE">Unlicense</a>
+  </div>
+  <p><span class="zh">Kriboard 0.0.1-beta2 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.0.1-beta2 · public domain · drawn in Krita, for Krita</span></p>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('langbtn');
+
+  function setLang(lang){
+    root.setAttribute('data-lang', lang);
+    root.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+    btn.textContent = lang === 'zh' ? 'EN' : '中文';
+    try { localStorage.setItem('kb.site.lang', lang); } catch(e){}
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem('kb.site.lang'); } catch(e){}
+  if(saved === 'en' || saved === 'zh'){ setLang(saved); }
+  else { setLang(navigator.language && navigator.language.indexOf('zh') === 0 ? 'zh' : 'en'); }
+
+  btn.addEventListener('click', function(){
+    setLang(root.getAttribute('data-lang') === 'zh' ? 'en' : 'zh');
+  });
+
+  // 入场
+  var items = document.querySelectorAll('.rise');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { rootMargin:'0px 0px -8% 0px', threshold:.08 });
+    items.forEach(function(el){ io.observe(el); });
+  } else {
+    items.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>
