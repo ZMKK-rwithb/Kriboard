@@ -426,6 +426,12 @@ class Bridge:
                 self._send_layers()
         payload = {"t": "state"}
         payload.update(snap)
+        # 前端 js 的时间戳当版本号：手机装的是 WebView，切后台再回来不会重新
+        # 拉文件，改完界面等于没生效。前端比对到数字变了就自己 reload 一次。
+        try:
+            payload["ui"] = int(os.path.getmtime(os.path.join(self.web_root, "js", "layers.js")))
+        except Exception:  # noqa: BLE001
+            pass
         if conn is not None:
             conn.send(payload)
         else:

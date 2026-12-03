@@ -1648,6 +1648,13 @@
   link.on('rtt', function (ms) { rttEl.textContent = ms + 'ms'; });
 
   link.on('state', function (msg) {
+    // 前端 js 改过就自己刷新一次：手机是 WebView，切后台再回来不会重新拉
+    // 文件，不主动 reload 的话改完界面永远停在旧版。版本号是 PC 那边给的
+    // 前端文件时间戳，第一次收到只记下，之后对不上才刷。
+    if (msg.ui) {
+      if (KB.UI_VER && msg.ui !== KB.UI_VER) { location.reload(); return; }
+      KB.UI_VER = msg.ui;
+    }
     if (msg.brush) state.brush = msg.brush;
     if (msg.params) state.params = msg.params;
     // 量程是后端每帧按当前笔刷算的：用户在 Krita 里把笔刷设到 3000，
