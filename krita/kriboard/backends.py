@@ -10,6 +10,14 @@ import re
 import sys
 import time
 
+try:  # Krita 5.2 是 Qt5，5.3 起是 Qt6
+    from PyQt5.QtCore import QTimer
+except Exception:  # noqa: BLE001
+    try:
+        from PyQt6.QtCore import QTimer
+    except Exception:  # noqa: BLE001
+        QTimer = None
+
 try:
     from krita import Krita, ManagedColor
     from PyQt5.QtCore import QBuffer, QByteArray, QIODevice
@@ -2698,15 +2706,29 @@ class KritaBackend(BaseBackend):
         snap = self._undo_move
         if not snap:
             return
-        self._undo_move = None
         if (time.time() - snap.get("at", 0.0)) >= 6.0:
+            self._undo_move = None
+            return
+        # Krita 自己的撤销是延后执行的：triggered 信号发出时它还没真正撤完，
+        # 所以这里不能立刻判断，排到下一拍再看（_undo_follow）。
+        if QTimer is not None:
+            QTimer.singleShot(0, self._undo_follow)
+        else:
+            self._undo_follow()
+
+    def _undo_follow(self, tries=0):
+        if self._undo_guard:
+            return
+        snap = self._undo_move
+        if not snap:
             return
         node = snap.get("node")
         parent = snap.get("parent")
         if node is None or parent is None:
+            self._undo_move = None
             return
         # 第一步 undo 撤的是「插入」时，node 已经从 parent 上摘掉了；
-        # 如果 node 还挂在 parent 下，说明这次撤的是别的操作（比如画笔），不补刀。
+        # 如果 node 还挂在 parent 下，说明撤销还没落地，或者这次撤的是别的操作。
         try:
             still = False
             for n in parent.childNodes():
@@ -2716,15 +2738,18 @@ class KritaBackend(BaseBackend):
         except Exception:  # noqa: BLE001
             still = True
         if still:
+            # 还没落地就再等一拍；等三次还没有，就认为这次撤的不是图层移动
+            if tries < 3 and QTimer is not None:
+                QTimer.singleShot(16, lambda: self._undo_follow(tries + 1))
+            else:
+                self._undo_move = None
             return
+        self._undo_move = None
         self._undo_guard = True
         try:
             act = Krita.instance().action("edit_undo")
             if act is not None:
                 act.trigger()
-            doc = Krita.instance().activeDocument()
-            if doc is not None:
-                doc.waitForDone()
         except Exception:  # noqa: BLE001
             pass
         finally:
