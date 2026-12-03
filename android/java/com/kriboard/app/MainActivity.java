@@ -24,6 +24,20 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
 
@@ -173,8 +187,24 @@ public class MainActivity extends Activity {
         });
         box.addView(wired, lpW);
 
+        Button bt = new Button(this);
+        bt.setText("蓝牙连接");
+        bt.setTextSize(15);
+        bt.setTextColor(FG);
+        bt.setBackgroundColor(0xFF1C1C1F);
+        LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        lpB.topMargin = dp(10);
+        final Button btRef = bt;
+        bt.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                scanAndConnect(input, btRef);
+            }
+        });
+        box.addView(bt, lpB);
+
         TextView tip = new TextView(this);
-        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。");
+        tip.setText("这个地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址\n\n无线：手机和电脑同一个 Wi-Fi。\n有线：数据线连电脑 + 开 USB 调试，再点「有线连接」。\n蓝牙：手机和电脑先配对，手机开「蓝牙网络共享」，\n电脑在蓝牙设置里「加入个人区域网」，再点「蓝牙连接」自动找。");
         tip.setTextColor(MUTED);
         tip.setTextSize(12);
         tip.setLineSpacing(dp(4), 1f);
@@ -183,6 +213,82 @@ public class MainActivity extends Activity {
 
         root.addView(box, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /* 蓝牙连接：蓝牙网络共享下电脑的 IP 是对方 DHCP 现分的，用户不可能知道。
+       所以扫本机所在的 192.168 网段，谁开着 8765 就连谁——Wi-Fi 和蓝牙都适用。 */
+    private void scanAndConnect(final EditText input, final Button btn) {
+        btn.setEnabled(false);
+        btn.setText("正在找电脑…");
+        new Thread(new Runnable() {
+            public void run() {
+                final String found = scanLan();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        btn.setEnabled(true);
+                        btn.setText("蓝牙连接");
+                        if (found != null) {
+                            input.setText(found);
+                            prefs().edit().putString(KEY_ADDR, found).apply();
+                            load(found);
+                        } else {
+                            Toast.makeText(MainActivity.this,
+                                "没找到。先配对电脑，手机开「蓝牙网络共享」，电脑加入这个网络，再点一次",
+                                Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private String scanLan() {
+        List<String> prefixes = new ArrayList<String>();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    InetAddress a = ia.getAddress();
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) {
+                        String ip = a.getHostAddress();
+                        if (ip != null && ip.startsWith("192.168.")) {
+                            String p = ip.substring(0, ip.lastIndexOf('.') + 1);
+                            if (!prefixes.contains(p)) prefixes.add(p);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return null;
+        }
+        if (prefixes.isEmpty()) return null;
+
+        final String[] hit = {null};
+        ExecutorService pool = Executors.newFixedThreadPool(32);
+        for (final String p : prefixes) {
+            for (int i = 1; i < 255; i++) {
+                final int n = i;
+                pool.submit(new Runnable() {
+                    public void run() {
+                        if (hit[0] != null) return;
+                        Socket s = new Socket();
+                        try {
+                            s.connect(new InetSocketAddress(p + n, 8765), 400);
+                            synchronized (hit) {
+                                if (hit[0] == null) hit[0] = p + n + ":8765";
+                            }
+                        } catch (Exception ignored) {
+                            // 没开就是没开
+                        } finally {
+                            try { s.close(); } catch (Exception ignored) {}
+                        }
+                    }
+                });
+            }
+        }
+        pool.shutdown();
+        try { pool.awaitTermination(12, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+        return hit[0];
     }
 
     private String normalize(String raw) {
