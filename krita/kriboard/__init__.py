@@ -18,7 +18,7 @@ except ImportError:  # 允许在 Krita 外被 import（开发/测试用）
     QIcon = None
     AVAILABLE = False
 
-PLUGIN_VERSION = "0.0.1-beta"
+PLUGIN_VERSION = "0.0.1-beta2"
 
 
 class KriboardExtension(Extension):
@@ -59,7 +59,7 @@ class KriboardExtension(Extension):
         try:
             port = self.bridge.start()
             self._booted = True
-            self._announce()
+            # 不自动浮出提示，免得每次开 Krita 都弹；需要地址时点菜单
             print("[kriboard] http://%s:%d" % (self._local_ip(), port))
         except Exception:  # noqa: BLE001
             traceback.print_exc()

@@ -327,13 +327,15 @@ class Bridge:
         if not adb:
             return
         want = "tcp:%d" % self.port
+        # Windows 上每次 spawn adb 都会弹一个控制台窗口，必须隐藏
+        flags = 0x08000000 if os.name == "nt" else 0
         while self._running:
             try:
                 out = subprocess.run([adb, "reverse", "--list"], capture_output=True,
-                                     text=True, timeout=5)
+                                     text=True, timeout=5, creationflags=flags)
                 if want not in (out.stdout or ""):
                     subprocess.run([adb, "reverse", want, want], capture_output=True,
-                                   timeout=8)
+                                   timeout=8, creationflags=flags)
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(12)
