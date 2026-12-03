@@ -2712,7 +2712,7 @@ class KritaBackend(BaseBackend):
         snap = self._undo_move
         if not snap:
             return
-        if (time.time() - snap.get("at", 0.0)) >= 6.0:
+        if (time.time() - snap.get("at", 0.0)) >= 300.0:
             self._undo_move = None
             return
         # Krita 自己的撤销是延后执行的：triggered 信号发出时它还没真正撤完，
@@ -2774,7 +2774,7 @@ class KritaBackend(BaseBackend):
         snap = self._redo_move
         if not snap:
             return
-        if (time.time() - snap.get("at", 0.0)) >= 6.0:
+        if (time.time() - snap.get("at", 0.0)) >= 300.0:
             self._redo_move = None
             return
         # 跟撤销一样，Krita 的重做也是延后执行，排到下一拍再判断。
