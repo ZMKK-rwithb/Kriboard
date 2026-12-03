@@ -174,14 +174,12 @@ body.editing #ver,body.editing #rtt{display:none}
   width:44%;height:9px;border-radius:5px;background:rgba(255,255,255,.3);touch-action:none;
 }
 .mod-size{
-  /* 尺寸标签放模块内侧顶部居中。放外面会被 board 的 overflow 裁掉
-     （顶部那一行的模块只露出一半），所以收进来，且不吃点击 */
-  position:absolute;left:50%;top:2px;transform:translateX(-50%);z-index:11;padding:1px 5px;border-radius:3px;
-  background:rgba(0,0,0,.78);color:#cfe4ff;font-size:10px;font-variant-numeric:tabular-nums;
-  white-space:nowrap;pointer-events:none;
+  /* 跨在模块上边框上：一半在外一半在内，完全不占内容高度。
+     顶部那一行会被 board 裁掉上半截，但至少槽位是完整的 */
+  position:absolute;left:50%;top:-13px;transform:translateX(-50%);z-index:11;padding:0 5px;border-radius:3px;
+  background:rgba(0,0,0,.82);color:#cfe4ff;font-size:10px;line-height:13px;height:13px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;
 }
-/* 笔刷板编辑态给顶部标签让出 14px，不然第一行两个格子还是被压着 */
-body.editing .mod.sel.mod-brushboard .bb{padding-top:16px}
 body.editing .mod.sel .mod-del,body.editing .mod.sel .mod-rz,body.editing .mod.sel .mod-grip{display:flex}
 body.editing .mod.sel .mod-size{display:block}
 /* 这几个在编辑态必须还能按：手柄自己 + 动作条按钮（点了就是换动作） */

@@ -900,9 +900,14 @@
     ['pointerup', 'pointercancel'].forEach(function (ev) {
       wrap.addEventListener(ev, function () {
         if (downIdx < 0) return;
+        // 编辑态不能在这里清 downIdx：基座（.mod）的 pointerup 在冒泡后
+        // 才调 tap()，这里清了它就读到 -1，右下那格永远开不出选笔目录
+        if (ctx.editing) {
+          if (ev === 'pointercancel') downIdx = -1;
+          return;
+        }
         var i = downIdx;
         downIdx = -1;
-        if (ctx.editing) return;
         if (ev !== 'pointerup' || moved > 10) return;
         useSlot(i);
       });

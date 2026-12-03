@@ -443,10 +443,13 @@
       // 手柄和动作条按钮各有各的活，别被整块拖动抢走
       if (e.target.closest('.mod-del') || e.target.closest('.mod-rz')) return;
       if (e.target.closest('.act')) return;
-      // 右下角一块 34×34 的热区：按下去就是改规格，不用先点一下选中，
-      // 再去够那个 20px 的小方块——以前大多按到边框上，变成了拖动整块
+      // 右下角一块热区：按下去就是改规格，不用先点一下选中，
+      // 再去够那个小方块。但笔刷板的格子必须例外——
+      // 右下那格「+」正好落在这块里，以前点它永远变成拖尺寸。
       var rb = el.getBoundingClientRect();
-      if (e.pointerType !== 'mouse' && e.clientX > rb.right - 34 && e.clientY > rb.bottom - 34) {
+      var onCell = e.target.closest ? e.target.closest('.bbs') : null;
+      if (!onCell && e.pointerType !== 'mouse' &&
+          e.clientX > rb.right - 30 && e.clientY > rb.bottom - 30) {
         self.select(item.id);
         self._startResize(item, el, e);
         return;
