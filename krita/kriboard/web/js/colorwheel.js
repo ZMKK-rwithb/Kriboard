@@ -54,6 +54,17 @@
     return [h, max === 0 ? 0 : d / max, max];
   }
 
+  /* 色度 = max - min = s × v。低于这个值时 RGB 反解出的色相已经不可信：
+     8 位量化下 d 只有两三个数，差 1 就能让 h 转几十度。 */
+  var CHROMA_MIN = 0.09;
+
+  function chromaOf(hsv) { return hsv[1] * hsv[2]; }
+
+  // 两个角度之间的最短差，带符号，范围 (-180, 180]
+  function hueDiff(a, b) {
+    return (((a - b + 540) % 360) + 360) % 360 - 180;
+  }
+
   function rgb2hsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -125,6 +136,8 @@
     else if (name === 'M') g = (1 - val) * 255;
     else if (name === 'Y') b = (1 - val) * 255;
     var hsv = rgb2hsv(r, g, b);
+    // 这里必须精确反解：平面逐像素算 RGB 时，h 只是中间量，
+    // 保留旧 h 会让重新合成的 rgb 对不上刚写进去的通道。
     st.h = hsv[0]; st.s = hsv[1]; st.v = hsv[2];
   }
 
@@ -659,10 +672,13 @@
         var gg = wA * pure[1] + wC * 255;
         var bb = wA * pure[2] + wC * 255;
         var hsv = rgb2hsv(r, gg, bb);
-        // 靠近白角时色相会乱跳，只在有明确色相时才认
-        if (hsv[1] > 0.03 && Math.abs(hsv[0] - self.h) > 0.6) {
-          self.h = hsv[0];
-          self._planeDirty = true;
+        // 靠近白角、黑角时色度太低，色相没有意义，只在色度够时认
+        if (chromaOf(hsv) >= CHROMA_MIN) {
+          var dh = Math.abs(hueDiff(hsv[0], self.h));
+          if (chromaOf(hsv) >= 0.26 || dh <= 22) {
+            self.h = hsv[0];
+            self._planeDirty = true;
+          }
         }
         self.s = clamp01(hsv[1]);
         self.v = clamp01(hsv[2]);
@@ -793,14 +809,21 @@
   Picker.prototype.setRGB = function (rgb) {
     if (this._dragging || !rgb) return;
     // 刚推上去的颜色回传会有色彩空间的细微差异，短时间内不理，
-    // 免得手指还没抬起来就被服务器纠正
-    if (this._localAt && Date.now() - this._localAt < 400) return;
+    // 免得手指还没抬起来就被服务器纠正。900ms 覆盖抬手后那几帧回传。
+    if (this._localAt && Date.now() - this._localAt < 900) return;
     var last = this._lastRGB;
     if (last && last[0] === rgb[0] && last[1] === rgb[1] && last[2] === rgb[2]) return;
     this._lastRGB = [rgb[0], rgb[1], rgb[2]];
     var hsv = rgb2hsv(rgb[0], rgb[1], rgb[2]);
-    if (hsv[1] > 0.02) this.h = hsv[0];
-    this.s = hsv[1];
+    // 色相只在色度够大时才认。右下角、左下角、黑边这些地方色度接近 0，
+    // 回传的 RGB 差一个数就能反解出完全不同的色相，认了色环标记就乱跳。
+    if (chromaOf(hsv) >= CHROMA_MIN) {
+      var dh = Math.abs(hueDiff(hsv[0], this.h));
+      // 颜色够纯 → 直接认（换色相的场景）；只是淡色 → 要求跟原来差得不多，
+      // 避免一两个量化台阶把整个色相拽走
+      if (chromaOf(hsv) >= 0.26 || dh <= 22) this.h = hsv[0];
+    }
+    if (hsv[2] > 0.02) this.s = hsv[1];
     this.v = hsv[2];
     this._planeDirty = true;
     this._paintPlane();
