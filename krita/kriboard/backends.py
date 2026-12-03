@@ -787,7 +787,12 @@ class KritaBackend(BaseBackend):
             except Exception:  # noqa: BLE001
                 item["mode"] = "normal"
             try:
-                item["group"] = bool(kid.childNodes())
+                # 用类型判断，别用「有没有子节点」：刚建的组是空的，
+                # childNodes() 返回空就会被当成普通图层，前端连展开箭头都不给。
+                is_grp = str(kid.type()) == "grouplayer"
+                if not is_grp:
+                    is_grp = bool(kid.childNodes())
+                item["group"] = is_grp
             except Exception:  # noqa: BLE001
                 item["group"] = False
             for key, meth in (

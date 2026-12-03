@@ -282,7 +282,12 @@
       return;
     }
 
-    var sig = vis.map(function (l) { return l.id; }).join('|');
+    // 签名里必须带 depth 和 group：把图层拖进/拖出组时顺序没变，
+    // 只有缩进和「是不是组」变了。只按 id 判断的话会走 _sync 复用旧行，
+    // 缩进停在旧值、组的展开箭头也长不出来。
+    var sig = vis.map(function (l) {
+      return l.id + ':' + (l.depth || 0) + (l.group ? 'g' : '');
+    }).join('|');
     // 结构没变就不要重建 DOM —— 整块替换会让缩略图重新解码，
     // 每次状态推送都闪一下，这就是「操作时页面一闪一闪」的原因。
     if (sig === this._sig && this.listEl.children.length === vis.length) {
