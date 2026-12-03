@@ -67,10 +67,23 @@
     this.drawer.classList.add('on');
     this.scrim.classList.add('on');
     if (KB.buzz) KB.buzz(10);
+    // 抽屉打开期间自己拉列表，不依赖服务器的 layers 推送。
+    // 在 Krita 桌面端把图层拖进组，走的是 Krita 自己的操作，推送链路
+    // 不一定能立刻把新树送到手机上；自己轮询就完全绕开这条链路，
+    // 拖完最多一秒多就能看到缩进和组的展开箭头。
+    var self = this;
+    if (this._poll) clearInterval(this._poll);
+    this._poll = setInterval(function () {
+      if (!self.open_) return;
+      // 正在拖的时候不能拉：列表一重建，手里的行就没了
+      if (self.listEl.querySelector('.layer.dragging')) return;
+      if (self.ctx && self.ctx.link) self.ctx.link.cmd('layers.get').catch(function () {});
+    }, 1200);
   };
 
   LayersPanel.prototype.close = function () {
     this.open_ = false;
+    if (this._poll) { clearInterval(this._poll); this._poll = null; }
     this.drawer.classList.remove('on');
     this.scrim.classList.remove('on');
   };
