@@ -2712,9 +2712,9 @@ class KritaBackend(BaseBackend):
         snap = self._undo_move
         if not snap:
             return
-        if (time.time() - snap.get("at", 0.0)) >= 300.0:
-            self._undo_move = None
-            return
+        # 不设时间窗：快照在第一次撤销后就会被消耗掉（见 _undo_follow），
+        # 不会长期残留。判定本身也足够安全——撤销删除 / 移组 / 合并时，
+        # 图层都会被放回父节点，_undo_follow 读到的是「还在」，不会误补刀。
         # Krita 自己的撤销是延后执行的：triggered 信号发出时它还没真正撤完，
         # 所以这里不能立刻判断，排到下一拍再看（_undo_follow）。
         if QTimer is not None:
@@ -2774,9 +2774,7 @@ class KritaBackend(BaseBackend):
         snap = self._redo_move
         if not snap:
             return
-        if (time.time() - snap.get("at", 0.0)) >= 300.0:
-            self._redo_move = None
-            return
+        # 同样不设时间窗，理由见 _on_edit_undo。
         # 跟撤销一样，Krita 的重做也是延后执行，排到下一拍再判断。
         if QTimer is not None:
             QTimer.singleShot(0, self._redo_follow)
