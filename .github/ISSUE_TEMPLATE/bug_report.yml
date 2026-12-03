@@ -1,0 +1,51 @@
+name: Bug 报告
+description: 面板不动、连不上、显示错位、Krita 出问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        填得越具体，修得越快。能截图就截图。
+  - type: textarea
+    id: what
+    attributes:
+      label: 出了什么问题
+      description: 你做了什么、期望是什么、实际发生了什么
+      placeholder: 例如：手机点旋钮调笔刷大小，Krita 里的数值不动，面板显示 24
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 连接方式
+      options:
+        - 无线（Wi-Fi）
+        - 有线（USB）
+        - 还没连上
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 插件和 APK 的版本，在插件 zip 名和 APK 安装页能看到
+      placeholder: 0.0.1-beta2
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: Krita 版本、Windows/macOS/Linux、手机型号和系统
+      placeholder: Krita 5.2.6 / Windows 11 / 红米 Note 12 / Android 14
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志或截图
+      description: Krita 菜单「工具 → 脚本 → 从 Python 控制台」里的报错，或手机截图
+      render: shell
+    validations:
+      required: false

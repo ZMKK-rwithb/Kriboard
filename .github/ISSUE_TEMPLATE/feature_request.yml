@@ -1,0 +1,31 @@
+name: 功能建议
+description: 想要的新模块、新交互或改动
+title: "[FR] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        说清楚「你想拿它干嘛」比「加个按钮」有用得多。
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想解决什么问题
+      description: 现在哪一步别扭、慢、或者做不到
+      placeholder: 例如：画细节时想快速缩放画布，现在得放下笔去按 Ctrl+滚轮
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你设想的做法
+      description: 有想法就写，没有也行
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: 当前版本
+      placeholder: 0.0.1-beta2
+    validations:
+      required: false
