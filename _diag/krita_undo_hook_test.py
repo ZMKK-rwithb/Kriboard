@@ -1,5 +1,5 @@
 from krita import Krita
-from PyQt5.QtCore import QTimer
+from PyQt5.QtCore import QCoreApplication, QTimer
 import time
 
 app = Krita.instance()
@@ -33,68 +33,113 @@ d.refreshProjection()
 base = names(d)
 out("[0] base:", base)
 
-state = {"snap": None, "guard": False}
+st = {"undo": None, "ug": False, "redo": None, "rg": False}
 
 
-def follow(tries=0):
-    if state["guard"]:
-        return
-    snap = state["snap"]
-    if not snap:
-        return
-    nd, pr = snap["node"], snap["parent"]
-    still = False
+def in_parent(pr, nd):
     try:
         for n in pr.childNodes():
             if n.uniqueId() == nd.uniqueId():
-                still = True
-                break
+                return True
     except Exception:
-        still = True
-    out("    [follow] tries=%d 还挂着=%s" % (tries, still))
+        return True
+    return False
+
+
+def undo_follow(tries=0):
+    if st["ug"]:
+        return
+    snap = st["undo"]
+    if not snap:
+        return
+    nd, pr = snap["node"], snap["parent"]
+    still = in_parent(pr, nd)
+    out("    [undo_follow] tries=%d 还挂着=%s" % (tries, still))
     if still:
         if tries < 3:
-            QTimer.singleShot(0, lambda: follow(tries + 1))
+            QTimer.singleShot(0, lambda: undo_follow(tries + 1))
         else:
-            state["snap"] = None
+            st["undo"] = None
         return
-    state["snap"] = None
-    state["guard"] = True
+    st["undo"] = None
+    old = snap.get("old")
+    if old is not None:
+        st["redo"] = {"node": nd, "parent": old, "at": time.time()}
+    st["ug"] = True
     try:
         app.action("edit_undo").trigger()
     finally:
-        state["guard"] = False
-    out("    [follow] 补了第二刀")
+        st["ug"] = False
+    out("    [undo_follow] 补了第二刀")
 
 
 def on_undo():
-    if state["guard"]:
+    if st["ug"] or not st["undo"]:
         return
-    if not state["snap"]:
-        return
-    out("    [hook] 触发，排到下一拍")
-    QTimer.singleShot(0, follow)
+    out("    [hook-undo] 排到下一拍")
+    QTimer.singleShot(0, undo_follow)
 
 
-act = app.action("edit_undo")
-act.triggered.connect(on_undo)
-out("[0] hook 已挂")
+def redo_follow(tries=0):
+    if st["rg"]:
+        return
+    snap = st["redo"]
+    if not snap:
+        return
+    nd, old = snap["node"], snap["parent"]
+    still = in_parent(old, nd)
+    out("    [redo_follow] tries=%d 还在原父节点=%s" % (tries, still))
+    if still:
+        if tries < 3:
+            QTimer.singleShot(0, lambda: redo_follow(tries + 1))
+        else:
+            st["redo"] = None
+        return
+    st["redo"] = None
+    st["rg"] = True
+    try:
+        app.action("edit_redo").trigger()
+    finally:
+        st["rg"] = False
+    out("    [redo_follow] 补了第二刀")
+
+
+def on_redo():
+    if st["rg"] or not st["redo"]:
+        return
+    out("    [hook-redo] 排到下一拍")
+    QTimer.singleShot(0, redo_follow)
+
+
+app.action("edit_undo").triggered.connect(on_undo)
+app.action("edit_redo").triggered.connect(on_redo)
+out("[0] hook 已挂 undo+redo")
 
 node = find(root, "L4")
 above = find(root, "L0")
+oldp = node.parentNode()
 node.parentNode().removeChildNode(node)
 root.addChildNode(node, above)
 d.refreshProjection()
-out("[1] moved :", names(d))
-state["snap"] = {"node": node, "parent": root, "at": time.time()}
+moved = names(d)
+out("[1] moved :", moved)
+st["undo"] = {"node": node, "parent": root, "old": oldp, "at": time.time()}
 
 out("[2] 按一次撤销 ...")
-act.trigger()
-for _ in range(8):
-    app.processEvents()
+app.action("edit_undo").trigger()
+for _ in range(12):
+    QCoreApplication.processEvents()
 d.waitForDone()
 out("[2] after :", names(d))
 out("[2] 一步回位:", names(d) == base)
+
+out("[3] 按一次重做 ...")
+app.action("edit_redo").trigger()
+for _ in range(12):
+    QCoreApplication.processEvents()
+d.waitForDone()
+out("[3] after :", names(d))
+out("[3] 一步重做:", names(d) == moved)
 
 d.setModified(False)
 d.close()

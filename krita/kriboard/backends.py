@@ -679,10 +679,12 @@ class KritaBackend(BaseBackend):
         self._pal_cache = {}
         self._pal_hist_val = []
         self._pal_hist_at = 0.0
-        # 图层拖动后「一次撤销回位」用到的状态（见 _on_edit_undo）
+        # 图层拖动后「一次撤销 / 一次重做」用到的状态（见 _on_edit_undo / _on_edit_redo）
         self._undo_move = None
         self._undo_hook = False
         self._undo_guard = False
+        self._redo_move = None
+        self._redo_guard = False
 
     # -- 小工具 ----------------------------------------------------
 
@@ -2689,13 +2691,17 @@ class KritaBackend(BaseBackend):
         if self._undo_hook:
             return
         try:
-            act = Krita.instance().action("edit_undo")
+            app = Krita.instance()
+            act = app.action("edit_undo")
+            red = app.action("edit_redo")
         except Exception:  # noqa: BLE001
             return
         if act is None:
             return
         try:
             act.triggered.connect(self._on_edit_undo)
+            if red is not None:
+                red.triggered.connect(self._on_edit_redo)
             self._undo_hook = True
         except Exception:  # noqa: BLE001
             pass
@@ -2745,6 +2751,11 @@ class KritaBackend(BaseBackend):
                 self._undo_move = None
             return
         self._undo_move = None
+        # 两步撤销都做完了，这时栈顶正好停在「移动前」。
+        # 记一张重做快照：重做的第一步会把 node 从原父节点上摘掉，靠这个判断要不要补第二刀。
+        old = snap.get("old")
+        if old is not None:
+            self._redo_move = {"node": node, "parent": old, "at": time.time()}
         self._undo_guard = True
         try:
             act = Krita.instance().action("edit_undo")
@@ -2754,6 +2765,60 @@ class KritaBackend(BaseBackend):
             pass
         finally:
             self._undo_guard = False
+        self._cache_at = 0.0
+
+    def _on_edit_redo(self):
+        if self._redo_guard:
+            return
+        snap = self._redo_move
+        if not snap:
+            return
+        if (time.time() - snap.get("at", 0.0)) >= 6.0:
+            self._redo_move = None
+            return
+        # 跟撤销一样，Krita 的重做也是延后执行，排到下一拍再判断。
+        if QTimer is not None:
+            QTimer.singleShot(0, self._redo_follow)
+        else:
+            self._redo_follow()
+
+    def _redo_follow(self, tries=0):
+        if self._redo_guard:
+            return
+        snap = self._redo_move
+        if not snap:
+            return
+        node = snap.get("node")
+        old = snap.get("parent")
+        if node is None or old is None:
+            self._redo_move = None
+            return
+        # 重做第一步撤的是「移除」时，node 已经不在原父节点下了；
+        # 还挂着说明重做还没落地，或者这次重做的不是图层移动。
+        try:
+            still = False
+            for n in old.childNodes():
+                if self._uid(n) == self._uid(node):
+                    still = True
+                    break
+        except Exception:  # noqa: BLE001
+            still = True
+        if still:
+            if tries < 3 and QTimer is not None:
+                QTimer.singleShot(16, lambda: self._redo_follow(tries + 1))
+            else:
+                self._redo_move = None
+            return
+        self._redo_move = None
+        self._redo_guard = True
+        try:
+            act = Krita.instance().action("edit_redo")
+            if act is not None:
+                act.trigger()
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            self._redo_guard = False
         self._cache_at = 0.0
 
     def _layer_move(self, doc, lid, above_id=None, parent_id=None, bottom=False):
@@ -2779,10 +2844,17 @@ class KritaBackend(BaseBackend):
                 above = None
 
         # ---- 特殊处理：记下这次移动，供 _on_edit_undo 判断 ----
-        # 只需要节点、它落到的父节点、时间：撤销后靠 node 是否还挂在这个父节点上，
-        # 判断第一步 undo 撤的是不是这次移动的「插入」。
+        # 只需要节点、它落到的父节点、原父节点、时间：
+        # 撤销后靠 node 是否还挂在新父节点上，判断第一步 undo 撤的是不是这次移动的「插入」；
+        # 重做后靠 node 是否还挂在原父节点上，判断第一步 redo 撤的是不是这次移动的「移除」。
         # 「拖到最底」那条路径是 2N 步，补一刀也回不去，所以不记快照。
-        self._undo_move = None if bottom else {"node": node, "parent": parent, "at": time.time()}
+        self._undo_move = None if bottom else {
+            "node": node,
+            "parent": parent,
+            "old": node.parentNode(),
+            "at": time.time(),
+        }
+        self._redo_move = None
 
         # 单步移动：先把 node 从原处摘下来，再插到 above 上面。
         #
