@@ -1845,10 +1845,12 @@ class KritaBackend(BaseBackend):
                 active_id = item["id"]
             # 界面显示得出来的东西都要进签名，否则「锁定」这类改动在服务器看来
             # 什么都没变，就不会推新的图层树，手机端也就永远看不到反馈。
+            # depth 必须进来：把图层拖进/拖出组时，id、名字、可见性全都没变，
+            # 只有缩进层级变了，签名不变的话手机端会认为图层树没动，列表不刷新。
             sig = (sig * 131 + hash((
                 item["id"], item["name"], item["visible"], item["opacity"], item["mode"],
                 item.get("locked"), item.get("alpha_locked"), item.get("inherit_alpha"),
-                item.get("collapsed"), item.get("group"),
+                item.get("collapsed"), item.get("group"), item.get("depth"),
             ))) & 0xFFFFFFFF
         sig = (sig * 131 + hash(active_id)) & 0xFFFFFFFF
         self._cache_layers = layers
@@ -1906,6 +1908,15 @@ class KritaBackend(BaseBackend):
                 active = row["id"]
             row.pop("active", None)
             items.append(row)
+        # 诊断用：把这一版图层树落到临时文件（缩略图之前，避免 base64 撑爆）。
+        # 手机端抽屉每拉一次列表就覆盖一次，方便外面直接读结构确认层级。
+        try:
+            import json as _json
+            _dump = os.path.join(os.environ.get("TEMP", "."), "kriboard_layers_dump.json")
+            with open(_dump, "w", encoding="utf-8") as _f:
+                _json.dump(items, _f, ensure_ascii=False, indent=1)
+        except Exception:  # noqa: BLE001
+            pass
         return {"revision": self._cache_rev, "list": self._attach_thumbs(items), "active": active}
 
     def _attach_thumbs(self, items):
