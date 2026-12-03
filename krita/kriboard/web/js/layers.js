@@ -899,7 +899,14 @@
       for (var n = 0; n < block.length; n++) block[n].depth = (block[n].depth || 0) + delta;
     }
     var ins = list.length;
-    if (spot.bottom) {
+    if (spot.into && spot.parent) {
+      // 进组：本地预览要插在组行正下方第一格。落到列表末尾的话，
+      // 松手那一瞬间会看到「图层跑到最底、缩进还特别深」，要等服务器
+      // 回读才纠正——看起来就像归属关系错了。
+      var gi = -1;
+      for (var q3 = 0; q3 < list.length; q3++) if (list[q3].id === spot.parent) { gi = q3; break; }
+      ins = gi >= 0 ? gi + 1 : list.length;
+    } else if (spot.bottom) {
       ins = list.length;
       if (spot.parent) {
         var pi = -1;
