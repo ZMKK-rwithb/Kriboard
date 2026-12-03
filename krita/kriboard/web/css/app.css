@@ -139,16 +139,18 @@ body.editing #ver,body.editing #rtt{display:none}
    所以只有**选中的那一个**带手柄，同时把它提到最上层。 */
 .mod-del,.mod-rz,.mod-grip,.mod-size{display:none}
 .mod-del{
-  position:absolute;top:-6px;right:-6px;z-index:12;width:16px;height:16px;border-radius:50%;
+  /* 整体挂在角外：以前探进 6px，右上那格笔刷正好被咬掉一口 */
+  position:absolute;top:-12px;right:-12px;z-index:12;width:16px;height:16px;border-radius:50%;
   background:rgba(196,64,64,.96);color:#fff;font-size:12px;line-height:1;
   align-items:center;justify-content:center;touch-action:none;
   box-shadow:0 2px 6px rgba(0,0,0,.55);
 }
-/* 视觉 18px，手指按得到 30px */
-.mod-del::before{content:'';position:absolute;inset:-6px;border-radius:50%}
+/* 视觉 18px，手指按得到 30px；命中圈也不许再伸回模块里 */
+.mod-del::before{content:'';position:absolute;inset:-5px;border-radius:50%}
 .mod-rz{
-  /* 中心正压在模块的角点上：向内只探 9px，不再啃掉半格内容 */
-  position:absolute;right:-9px;bottom:-9px;z-index:12;width:18px;height:18px;border-radius:6px;
+  /* 推到角外面去。之前 right/bottom 是 -9px，加上 14px 的命中圈，
+     右下角那格几乎整块被它盖住，点「+」变成拖尺寸 */
+  position:absolute;right:-20px;bottom:-20px;z-index:12;width:18px;height:18px;border-radius:6px;
   background:rgba(22,34,48,.82);border:1px solid rgba(120,190,255,.85);
   align-items:center;justify-content:center;
   touch-action:none;
@@ -159,22 +161,27 @@ body.editing #ver,body.editing #rtt{display:none}
   content:'';width:7px;height:7px;border-right:1.5px solid #cfe4ff;border-bottom:1.5px solid #cfe4ff;
   transform:translate(-1px,-1px);
 }
-/* 视觉 20px，实际命中范围 48×48——手指按的是这块，不是那个小方块 */
-.mod-rz::before{content:'';position:absolute;inset:-14px;border-radius:16px}
+/* 视觉 18px，实际命中 30×30——够手指按，又不越界 */
+.mod-rz::before{content:'';position:absolute;inset:-6px;border-radius:12px}
 /* 一按下去就变实心，明确告诉手指「抓住了」 */
 .mod-rz.on{background:var(--ac);border-color:#fff;box-shadow:0 0 0 3px rgba(74,158,255,.30),0 3px 10px rgba(0,0,0,.55)}
 .mod-rz.on::after{border-color:#fff}
-/* 模块贴住屏幕右边/下边时把手内收，别跑出可视区 */
-.mod.edge-r .mod-rz{right:1px}
-.mod.edge-b .mod-rz{bottom:1px}
+/* 贴住屏幕右边/下边时只收一半，别整块压回内容上 */
+.mod.edge-r .mod-rz{right:-8px}
+.mod.edge-b .mod-rz{bottom:-8px}
 .mod-grip{
   position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:8;
   width:44%;height:9px;border-radius:5px;background:rgba(255,255,255,.3);touch-action:none;
 }
 .mod-size{
-  position:absolute;left:4px;top:3px;z-index:8;padding:1px 5px;border-radius:3px;
-  background:rgba(0,0,0,.7);color:#cfe4ff;font-size:10px;font-variant-numeric:tabular-nums;
+  /* 尺寸标签放模块内侧顶部居中。放外面会被 board 的 overflow 裁掉
+     （顶部那一行的模块只露出一半），所以收进来，且不吃点击 */
+  position:absolute;left:50%;top:2px;transform:translateX(-50%);z-index:11;padding:1px 5px;border-radius:3px;
+  background:rgba(0,0,0,.78);color:#cfe4ff;font-size:10px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;pointer-events:none;
 }
+/* 笔刷板编辑态给顶部标签让出 14px，不然第一行两个格子还是被压着 */
+body.editing .mod.sel.mod-brushboard .bb{padding-top:16px}
 body.editing .mod.sel .mod-del,body.editing .mod.sel .mod-rz,body.editing .mod.sel .mod-grip{display:flex}
 body.editing .mod.sel .mod-size{display:block}
 /* 这几个在编辑态必须还能按：手柄自己 + 动作条按钮（点了就是换动作） */
