@@ -2679,6 +2679,27 @@ class KritaBackend(BaseBackend):
             elif self._uid(above) == self._uid(node):
                 above = None
 
+        # ---- 特殊处理：移动前留一张「一步回位」的快照 ----
+        # Krita 的 Node API 里没有「把节点重排到指定位置」的单步命令，
+        # removeChildNode + addChildNode 最少也是 2 步撤销，而且中间那一步
+        # 图层看起来是凭空消失的（先撤销「插入」再撤销「移除」）。
+        # 这里在动手之前把 node 原来的父节点、上邻、是否在最底记下来，
+        # 手机端按一次撤销时直接按快照放回去，不走 Krita 那两步。
+        old_parent = node.parentNode()
+        old_kids = list(old_parent.childNodes()) if old_parent is not None else []
+        old_idx = -1
+        for i, n in enumerate(old_kids):
+            if self._uid(n) == self._uid(node):
+                old_idx = i
+                break
+        self._undo_move = {
+            "node": node,
+            "parent": old_parent if old_parent is not None else parent,
+            "above": old_kids[old_idx + 1] if 0 <= old_idx < len(old_kids) - 1 else None,
+            "bottom": old_idx == 0,
+            "at": time.time(),
+        }
+
         # 单步移动：先把 node 从原处摘下来，再插到 above 上面。
         #
         # 以前这里是「把父节点下所有兄弟全部摘下，再按目标顺序逐个 addChildNode(n, None)
@@ -2717,6 +2738,45 @@ class KritaBackend(BaseBackend):
                 cur.removeChildNode(n)
             parent.addChildNode(n, None)
         return True
+
+    def _layer_restore(self, snap):
+        """按快照把图层放回原位。
+
+        专门为「拖完一次就想撤销」准备：手机端点一次撤销，直接一步回位，
+        不用让 Krita 的撤销栈去走「移除 / 插入」两步。
+        """
+        if not snap:
+            return False
+        node = snap.get("node")
+        parent = snap.get("parent")
+        if node is None or parent is None:
+            return False
+        above = snap.get("above")
+        # above 已经被删掉或挪到别的组里，退化成放到最顶，至少不丢节点
+        if above is not None:
+            apro = above.parentNode()
+            if apro is None or self._uid(apro) != self._uid(parent):
+                above = None
+        try:
+            cur = node.parentNode()
+            if cur is not None:
+                cur.removeChildNode(node)
+            if not snap.get("bottom"):
+                parent.addChildNode(node, above)
+                return True
+            # 回最底同样没有 API，只能重摞
+            kids = [n for n in parent.childNodes() if self._uid(n) != self._uid(node)]
+            kids.insert(0, node)
+            for n in kids:
+                c = n.parentNode()
+                if c is not None:
+                    c.removeChildNode(n)
+            for n in kids:
+                parent.addChildNode(n, None)
+            return True
+        except Exception:  # noqa: BLE001
+            self._note_err("layer_restore")
+            return False
 
     def _layer_merge(self, doc, ids):
         order = self._order_of()
@@ -3025,6 +3085,20 @@ class KritaBackend(BaseBackend):
     def action_trigger(self, aid):
         if not aid:
             return
+        # ---- 特殊处理：图层拖动后的一次撤销 ----
+        # Krita 自己的撤销栈对一次图层移动会留 2 步（先撤插入、再撤移除），
+        # 中间那一步图层是「消失」状态，手感很怪。
+        # 这里拦住紧接着的第一次 edit_undo：如果上一次操作是 layer_move，
+        # 就按移动前的快照直接放回去，一步到位。
+        # 只在 6 秒内认，超过就认为用户早就不想撤这个了，走正常撤销，
+        # 免得「移动图层 → 画了两笔 → 按撤销」结果把图层挪回去。
+        if aid == "edit_undo":
+            snap = getattr(self, "_undo_move", None)
+            self._undo_move = None
+            if snap and (time.time() - snap.get("at", 0.0)) < 6.0:
+                if self._layer_restore(snap):
+                    self._cache_at = 0.0
+                    return
         try:
             act = Krita.instance().action(str(aid))
             if act is not None:
