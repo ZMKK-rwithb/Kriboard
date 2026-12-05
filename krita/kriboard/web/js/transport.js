@@ -71,12 +71,14 @@
     var url = proto + '//' + location.host + '/ws';
     clearTimeout(this.retryTimer);
     clearTimeout(this.openTimer);
+    var ws;
     try {
-      this.ws = new WebSocket(url);
+      ws = new WebSocket(url);
     } catch (e) {
       this._retry();
       return;
     }
+    this.ws = ws;
     // 6 秒还没握手就主动关掉：地址不对时浏览器可能一直挂在 CONNECTING，
     // 不主动断的话调用方永远等不到 close，用户只能干瞪眼
     this.openTimer = setTimeout(function () {
@@ -84,7 +86,8 @@
         try { self.ws.close(); } catch (e) { /* 忽略 */ }
       }
     }, 6000);
-    this.ws.onopen = function () {
+    ws.onopen = function () {
+      if (self.ws !== ws) return;      // 上一轮遗留的连接，晚到的 open 不算数
       clearTimeout(self.openTimer);
       self.connected = true;
       self.retry = 0;
@@ -92,14 +95,18 @@
       self.emit('open', {});
       self._pingLoop();
     };
-    this.ws.onclose = function () {
+    ws.onclose = function () {
+      if (self.ws !== ws) return;      // 同上，别让旧连接的 close 把新连接的状态打掉
       clearTimeout(self.openTimer);
+      // 只有「刚才还连着」这一下才算掉线。重连失败的每一次 onclose 都不算 ——
+      // 否则 Krita 一关，每隔 0.4~3 秒就报一次掉线，声音会一直响下去。
+      var was = self.connected;
       self.connected = false;
-      self.emit('close', { manual: self.manualClose });
+      self.emit('close', { manual: self.manualClose, wasConnected: was });
       if (!self.manualClose) self._retry();
     };
-    this.ws.onerror = function () { /* onclose 会接手 */ };
-    this.ws.onmessage = function (ev) {
+    ws.onerror = function () { /* onclose 会接手 */ };
+    ws.onmessage = function (ev) {
       var msg;
       try { msg = JSON.parse(ev.data); } catch (e) { return; }
       if (!msg || !msg.t) return;
@@ -143,7 +150,7 @@
     this.ws = null;
     this.connected = false;
     if (ws) { try { ws.close(); } catch (e) { /* 忽略 */ } }
-    this.emit('close', { manual: true });
+    this.emit('close', { manual: true, wasConnected: false });
   };
 
   Link.prototype.resume = function () {

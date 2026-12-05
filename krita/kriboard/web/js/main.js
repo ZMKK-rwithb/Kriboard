@@ -1615,21 +1615,26 @@
     link.resume();
   });
 
+  // 连上声做 1.2 秒去重：弱网下可能连断连开，不然「叮咚叮咚」会连成一串
+  var lastConnSfx = 0;
   link.on('open', function () {
     ctx.connected = true;
     dot.className = 'dot on';
     connTxt.textContent = '已连接';
     // 连上 / 掉线各给一声：手机放在桌上不用看屏幕也知道链路变了
     // （第一次连接时音频上下文还没被手势唤醒，这一声会哑掉，不影响）
-    if (KB.sfx) KB.sfx.play('connect');
+    var now = Date.now();
+    if (KB.sfx && now - lastConnSfx > 1200) { lastConnSfx = now; KB.sfx.play('connect'); }
   });
 
-  link.on('close', function () {
+  link.on('close', function (e) {
     ctx.connected = false;
     dot.className = 'dot off';
-    connTxt.textContent = '重连中';
+    connTxt.textContent = (e && e.manual) ? '未连接' : '重连中';
     rttEl.textContent = '—';
-    if (KB.sfx) KB.sfx.play('lost');
+    // 只在「刚才还连着」这一下响。重连失败、初次连不上都不响 ——
+    // 否则关掉 Krita 之后每次重试都报一声掉线，声音会一直响到关掉页面。
+    if (KB.sfx && e && e.wasConnected && !e.manual) KB.sfx.play('lost');
   });
 
   link.on('welcome', function (msg) {
