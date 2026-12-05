@@ -1,5 +1,8 @@
-/* 旋钮：垂直拖动 + 对数刻度 + 刻度震动。
-   为什么不用旋转手势——画圈在盲操时既难对准又难控精度，上下滑是手指最擅长的动作。 */
+/* 旋钮：转圈拧 + 对数刻度 + 刻度震动。
+   手势按旋钮的样子来：按住盘面绕圆心转，顺时针变大、逆时针变小，一圈走完整个量程。
+   用的是「转过的角度」而不是「手指指到几度就是几度」——后者一碰盘面就跳值，
+   想从 24px 调到 26px 会先被甩到 200px。 */
+
 
 (function () {
   'use strict';
@@ -13,7 +16,7 @@
     this.o = Object.assign({
       min: 0, max: 100, scale: 'linear', label: '',
       unit: '', decimals: 0, defaultValue: null,
-      sensitivity: 240, bargraph: true,
+      sensitivity: 360, bargraph: true,   // 走完整个量程要转多少度
     }, opts || {});
     this.value = this.o.min;
     this.t = 0;
@@ -44,8 +47,22 @@
 
   Knob.prototype._build = function () {
     this.host.classList.add('knob');
+    /* 刻度：21 根短线铺满 270°，从 135° 起每 13.5° 一根。
+       纯装饰，不参与任何计算——改它不会影响取值。
+       拟物档靠它把「一圈弧线」变成「一个带刻度的旋钮」。
+       半径卡在盘面（r33）和轨道槽内沿（r37.5）之间，不压任何一边。 */
+    var ticks = '';
+    for (var i = 0; i <= 20; i++) {
+      var a = (135 + i * 13.5) * Math.PI / 180;
+      var major = i % 5 === 0;
+      var r1 = major ? 33.8 : 34.6, r2 = 36.6;
+      ticks += '<line class="tick' + (major ? ' major' : '') + '" ' +
+        'x1="' + (50 + Math.cos(a) * r1).toFixed(2) + '" y1="' + (50 + Math.sin(a) * r1).toFixed(2) + '" ' +
+        'x2="' + (50 + Math.cos(a) * r2).toFixed(2) + '" y2="' + (50 + Math.sin(a) * r2).toFixed(2) + '"/>';
+    }
     this.host.innerHTML =
       '<svg viewBox="0 0 100 100">' +
+      '<g class="ticks">' + ticks + '</g>' +
       '<circle class="trk" cx="50" cy="50" r="' + R + '" fill="none" stroke-width="7" ' +
       'stroke-linecap="round" stroke-dasharray="' + ARC.toFixed(1) + ' ' + CIRC.toFixed(1) + '" ' +
       'transform="rotate(135 50 50)"/>' +
@@ -62,6 +79,10 @@
     var f = this.t;
     var len = Math.max(ARC * f, f > 0.002 ? 1.2 : 0);
     this._prg.setAttribute('stroke-dasharray', len.toFixed(1) + ' ' + CIRC.toFixed(1));
+    /* 盘面指针的角度交给 CSS（--rot），JS 只写变量、不画图。
+       SVG 的 0° 在 3 点钟、顺时针为正；CSS 的 0° 在 12 点钟、也是顺时针为正。
+       所以 CSS 角度 = SVG 角度 + 90：弧线起点 SVG 135°（7 点半）对应 CSS 225°。 */
+    this.host.style.setProperty('--rot', (225 + 270 * f).toFixed(1) + 'deg');
     var o = this.o;
     var txt = o.decimals ? this.value.toFixed(o.decimals) : String(Math.round(this.value));
     this._num.textContent = txt + (o.unit ? o.unit : '');
@@ -88,18 +109,30 @@
 
   Knob.prototype._bind = function () {
     var self = this;
-    var startY = 0, startT = 0, lastTap = 0;
+    var pid = null;             // 正在跟的手指；别的手指一概不理
+    var cx = 0, cy = 0, dead = 0;  // 圆心与盘心死区半径
+    var lastA = 0;              // 上一个角度
+    var acc = 0;                // 累计转过的角度（可超过一圈，正负都有）
+    var startT = 0;             // 按下时的位置
+    var active = false;         // 是否已经「对上表」——从盘心起手时先不对
+    var lastTap = 0;
+    var tapMoved = false;       // 上一把是不是真拧过：拧过就不算双击的第一下
+    var downX = 0, downY = 0;
+
+    function polar(e) {
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      return { d: Math.sqrt(dx * dx + dy * dy), a: Math.atan2(dy, dx) * 180 / Math.PI };
+    }
 
     function down(e) {
       if (e.button != null && e.button !== 0) return;
-      self._dragging = true;
-      startY = e.clientY;
-      startT = self.t;
-      self.host.classList.add('drag');
-      try { self.host.setPointerCapture(e.pointerId); } catch (err) {}
-      e.preventDefault();
+      if (pid !== null) return;
       var now = Date.now();
-      if (now - lastTap < 300) {
+      var dbl = now - lastTap < 300 && !tapMoved;
+      lastTap = now;
+      tapMoved = false;
+      e.preventDefault();
+      if (dbl) {
         // 双击：这次按下不算拖动，否则手一抖就把值带跑了
         self._dragging = false;
         self.host.classList.remove('drag');
@@ -110,24 +143,55 @@
           self.set(self.o.defaultValue);
           self._emit(true);
         }
+        return;
       }
-      lastTap = now;
+      var r = self.host.getBoundingClientRect();
+      cx = r.left + r.width / 2;
+      cy = r.top + r.height / 2;
+      // 死区：指尖压在盘心的数字上时半径太小，1px 抖动就是几十度，先不认角度
+      dead = Math.max(10, Math.min(r.width, r.height) * 0.16);
+      pid = e.pointerId;
+      self._dragging = true;
+      startT = self.t;
+      acc = 0;
+      downX = e.clientX;
+      downY = e.clientY;
+      self.host.classList.add('drag');
+      try { self.host.setPointerCapture(e.pointerId); } catch (err) {}
+      var p = polar(e);
+      active = p.d >= dead;
+      if (active) lastA = p.a;
     }
 
     function move(e) {
-      if (!self._dragging) return;
-      var dy = startY - e.clientY;
-      var t = startT + dy / self.o.sensitivity;
+      if (!self._dragging || e.pointerId !== pid) return;
+      // 手指挪过 4px 就算拧过——不然值已经顶到上限时，acc 一直是 0，
+      // 紧接着再按一下就会被当成双击
+      if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 4) tapMoved = true;
+      var p = polar(e);
+      if (p.d < dead) { active = false; return; }   // 手指扫过盘心，停一下再重新对表
+      if (!active) { lastA = p.a; active = true; return; }
+      var d = p.a - lastA;
+      if (d > 180) d -= 360; else if (d < -180) d += 360;
+      // 单帧转 90° 只有两种可能：报点丢了，或者手指从盘心穿过去。都不是真在拧。
+      if (d > 90) d = 90; else if (d < -90) d = -90;
+      lastA = p.a;
+      acc += d;
+      if (Math.abs(acc) > 6) tapMoved = true;
+
+      var raw = startT + acc / self.o.sensitivity;
+      if (raw > 1) { raw = 1; acc = (1 - startT) * self.o.sensitivity; }
+      else if (raw < 0) { raw = 0; acc = (0 - startT) * self.o.sensitivity; }
       var before = self.t;
-      self.t = Math.min(1, Math.max(0, t));
-      self.value = self._fromT(self.t);
+      self.t = raw;
+      self.value = self._fromT(raw);
       self._paint();
-      if (Math.abs(self.t - before) > 0.0005) {
-        var bucket = Math.round(self.t * 20);
+      if (Math.abs(raw - before) > 0.0005) {
+        var bucket = Math.round(raw * 20);
         if (bucket !== self._lastBucket) {
           self._lastBucket = bucket;
           if (window.KB && KB.buzz) KB.buzz(6);
-          if (window.KB && KB.sfx) KB.sfx.play('knob', self.t);
+          if (window.KB && KB.sfx) KB.sfx.play('knob', raw);
         }
         self._emit(false);
       }
@@ -136,7 +200,10 @@
 
     function up(e) {
       if (!self._dragging) return;
+      if (e.pointerId != null && e.pointerId !== pid) return;
       self._dragging = false;
+      pid = null;
+      active = false;
       self.host.classList.remove('drag');
       self._emit(true);
     }
@@ -145,6 +212,7 @@
     this.host.addEventListener('pointermove', move);
     this.host.addEventListener('pointerup', up);
     this.host.addEventListener('pointercancel', up);
+    this.host.addEventListener('lostpointercapture', up);
   };
 
   Knob.prototype._emit = function (final) {

@@ -213,7 +213,12 @@
     this.render();
   };
 
-  /* ---------------- 尺寸计算：4×8 必须整块可见 ---------------- */
+  /* ---------------- 尺寸计算：4×8 固定，装不下就纵向滚动 ---------------- */
+
+  /* 触控格的最小边长。低于这个值，旋钮/色轮里手指根本落不准，
+     而且 4×8 硬塞进横屏会得到 26px 的格子，点什么都点不中。
+     装不下时不再继续缩，交给 #board 纵向滚动（见 app.css）。 */
+  var MIN_CELL = 40;
 
   Board.prototype.measure = function () {
     var host = this.root.parentElement;
@@ -225,9 +230,16 @@
     var cellW = Math.floor((w - GAP * (COLS - 1)) / COLS);
     var cellH = Math.floor((h - GAP * (ROWS - 1)) / ROWS);
     // 宽高两边都得装得下，取小的那个；这是唯一决定格子大小的地方
-    this.cell = Math.max(26, Math.min(cellW, cellH));
+    this.cell = Math.max(MIN_CELL, Math.min(cellW, cellH));
     this.root.style.width = (this.cell * COLS + GAP * (COLS - 1)) + 'px';
     this.root.style.height = (this.cell * ROWS + GAP * (ROWS - 1)) + 'px';
+    // 小屏的滑柄：22px 的金属柄塞进 46px 高的滑块模块会顶穿底边。
+    // 63px 以上保持原设计 22px，往下按比例收到 14px 下限。
+    this.root.style.setProperty('--kdot',
+      Math.min(22, Math.max(14, Math.round(this.cell * 0.35))) + 'px');
+    // 格子尺寸也给 CSS：旋钮里的数值字号要跟着格子收，不然 40px 格子
+    // 里 20px 的「24px」会压在刻度环上（横屏尤其明显）
+    this.root.style.setProperty('--cell', this.cell + 'px');
   };
 
   Board.prototype._step = function () {
@@ -248,6 +260,10 @@
   Board.prototype.relayout = function () {
     var self = this;
     this.measure();
+    // 模块清单还没到（load 还没跑过）时 layout 是 null。窗口尺寸变化、屏幕旋转、
+    // 进编辑态的下一帧都会走到这里，不挡一下就是一个 TypeError —— 实测把整个
+    // 交互打断（自检里抓到的唯一一条异常就是它）。
+    if (!this.layout) return;
     this.layout.items.forEach(function (it) {
       var m = self.mounts.get(it.id);
       if (m) self.place(m.el, it);
@@ -473,6 +489,11 @@
       var dx = e.clientX - d.sx;
       var dy = e.clientY - d.sy;
       d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy));
+      // 第一次真正动起来的那一帧给一声「拎」，之后不再响
+      if (d.moved >= 6 && !d.lifted) {
+        d.lifted = true;
+        if (window.KB && KB.sfx) KB.sfx.play('drag');
+      }
       var nx = Math.max(0, Math.min(COLS - item.w, d.ox + Math.round(dx / s)));
       var ny = Math.max(0, Math.min(ROWS - item.h, d.oy + Math.round(dy / s)));
       item.x = nx;
@@ -506,8 +527,10 @@
         item.y = d.oy;
         self.place(el, item);
         if (self.ctx.toast) self.ctx.toast('这里放不下');
+        if (window.KB && KB.sfx) KB.sfx.play('error');
         return;
       }
+      if (window.KB && KB.sfx) KB.sfx.play('drop');
       self.render();
       self.save();
     });

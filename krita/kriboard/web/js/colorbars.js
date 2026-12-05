@@ -438,7 +438,7 @@
       var t = (window.performance && performance.now) ? performance.now() : Date.now();
       if (t - (this._sfxAt || 0) > 60) {
         this._sfxAt = t;
-        KB.sfx.play('colorbars', i);
+        KB.sfx.play('colorbars', i, n);
       }
     }
   };
@@ -452,7 +452,7 @@
     window.removeEventListener('pointercancel', this._winUp, { capture: true });
     this._winMove = null;
     this._sender.flush();
-    if (KB.sfx) KB.sfx.play('colorbars', i);
+    if (KB.sfx) KB.sfx.play('colorbars', i, this.vals[i]);
   };
 
   window.KB = window.KB || {};

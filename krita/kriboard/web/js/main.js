@@ -7,11 +7,12 @@
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- 外观主题 ----------
-     不设 data-theme 就是简洁，CSS 里那套原始值一行都没改 */
-
-  var TKEY = 'kriboard.theme.v1';
+     不设 data-theme 就是简洁（CSS 里那套原始值一行都没改）。
+     键名带 v2：v1 时代默认是「简洁」，改成默认「拟物」后如果不换键，
+     老机器会一直停在旧默认上，看不到新外观。 */
+  var TKEY = 'kriboard.theme.v2';
   function curTheme() {
-    try { return localStorage.getItem(TKEY) || 'plain'; } catch (e) { return 'plain'; }
+    try { return localStorage.getItem(TKEY) || 'instr'; } catch (e) { return 'instr'; }
   }
   function applyTheme(name) {
     var root = document.documentElement;
@@ -177,12 +178,15 @@
   };
 
   /* 触点反馈：通用按钮按下给一下极轻的震动。
-     模块内部各交互有自己的 buzz，这里只兜底没单独处理过的按钮 */
+     模块内部各交互有自己的 buzz，这里只兜底没单独处理过的按钮。
+     挂了 data-nosfx 的按钮不响——它们有自己专属的音（开关、抽屉、删除），
+     再叠一层通用咔就变成两声。 */
   document.addEventListener('pointerdown', function (e) {
     if (!e.target || !e.target.closest) return;
     // 第一次触摸就把音频上下文唤醒，否则后面所有音都哑着响不出来
     if (window.KB && KB.sfx) KB.sfx.unlock();
     if (e.target.closest('.mod')) return;
+    if (e.target.closest('[data-nosfx]')) return;
     if (e.target.closest('button,.act,.chip,.bbs,.pcw,.tray-item,.themebtn')) {
       KB.buzz(5);
       if (window.KB && KB.sfx) KB.sfx.play('ui');
@@ -203,6 +207,7 @@
   cfmEl.querySelector('.cfm-yes').addEventListener('click', function () {
     cfmEl.classList.remove('on');
     var cb = cfmCb; cfmCb = null;
+    if (KB.sfx) KB.sfx.play('del');   // 确认层基本只用来删东西
     if (cb) cb();
   });
   // 点面板外面也算取消，免得卡在确认层里出不来
@@ -411,9 +416,11 @@
   function openSettings() {
     renderSettings();
     $('settingsPage').classList.add('on');
+    if (KB.sfx) KB.sfx.play('page', 0);
   }
   function closeSettings() {
     $('settingsPage').classList.remove('on');
+    if (KB.sfx) KB.sfx.play('page', 1);
   }
 
   function applyPreset(p) {
@@ -507,7 +514,7 @@
     var sec3 = H('div', 'setsec');
     sec3.appendChild(H('div', 'sh', '外观'));
     var trow = H('div', 'themerow');
-    [['plain', '简洁'], ['glass', '磨砂玻璃'], ['liquid', '液态玻璃'], ['alu', '阳极氧化铝']].forEach(function (t) {
+    [['instr', '拟物'], ['plain', '简洁'], ['glass', '磨砂'], ['liquid', '液态'], ['alu', '铝']].forEach(function (t) {
       var b = H('button', 'themebtn' + (curTheme() === t[0] ? ' on' : ''), '');
       b.dataset.t = t[0];
       b.appendChild(document.createElement('i'));
@@ -571,7 +578,7 @@
     pick.appendChild(rng);
     pick.appendChild(lab);
     sec4.appendChild(pick);
-    sec4.appendChild(H('div', 'setempty', '简洁档的按钮高亮和旋钮弧、玻璃档的背景光晕，都跟着这个色走。'));
+    sec4.appendChild(H('div', 'setempty', '按钮高亮、旋钮的弧线和指针、选中的图层行，都跟着这个色走。'));
     body.appendChild(sec4);
 
     var sec5 = H('div', 'setsec');
@@ -636,7 +643,8 @@
     sec6.appendChild(sfxBtn);
     sec6.appendChild(volRow);
     sec6.appendChild(H('div', 'setempty',
-      '每个控件一种音色：按钮咔哒、旋钮齿轮、滑块沙沙、色轮音高随色相。'));
+      '每种控件一套机械声：键帽按下有厚度，旋钮和滑块的声音跟着数值走，' +
+      '图层进组、出组、删除、连上电脑各有各的声。'));
     body.appendChild(sec6);
 
     var sec7 = H('div', 'setsec');
@@ -742,6 +750,7 @@
       placeGhost(e.clientX - 26, e.clientY - 26);
 
       function onMove(ev) {
+        if (!moved && KB.sfx) KB.sfx.play('drag');   // 第一次动起来才响
         moved = true;
         placeGhost(ev.clientX - 26, ev.clientY - 26);
         if (!board.inBoard(ev.clientX, ev.clientY)) {
@@ -781,8 +790,10 @@
         if (board.canPlace(x, y, w, h, null)) {
           board.addAt(type, w, h, x, y);
           if (KB.buzz) KB.buzz(12);
+          if (KB.sfx) KB.sfx.play('drop');
         } else {
           toast('这里放不下 ' + w + '×' + h);
+          if (KB.sfx) KB.sfx.play('error');
         }
       }
 
@@ -1608,6 +1619,9 @@
     ctx.connected = true;
     dot.className = 'dot on';
     connTxt.textContent = '已连接';
+    // 连上 / 掉线各给一声：手机放在桌上不用看屏幕也知道链路变了
+    // （第一次连接时音频上下文还没被手势唤醒，这一声会哑掉，不影响）
+    if (KB.sfx) KB.sfx.play('connect');
   });
 
   link.on('close', function () {
@@ -1615,6 +1629,7 @@
     dot.className = 'dot off';
     connTxt.textContent = '重连中';
     rttEl.textContent = '—';
+    if (KB.sfx) KB.sfx.play('lost');
   });
 
   link.on('welcome', function (msg) {

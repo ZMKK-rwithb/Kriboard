@@ -40,14 +40,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
   padding:8px 12px 6px;height:44px;
 }
-.brand{display:flex;align-items:center;gap:7px}
+.brand{display:flex;align-items:center;gap:7px;min-width:0}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--tx3);transition:background .2s}
 .dot.on{background:var(--ok)}
 .dot.mock{background:var(--warn)}
 .dot.off{background:var(--bad)}
-.conn{font-size:12px;color:var(--tx2)}
-.bar-right{display:flex;align-items:center;gap:10px}
-.rtt{font-size:11px;color:var(--tx3);min-width:34px;text-align:right}
+/* 窄屏不许换行：一换行顶栏就变两行高，底下整块面板跟着往下掉 */
+.conn{font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-right{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.rtt{font-size:11px;color:var(--tx3);min-width:34px;text-align:right;white-space:nowrap}
 .chip{
   height:28px;padding:0 11px;border-radius:2px;background:var(--s2);
   border:0.5px solid var(--line);font-size:12px;color:var(--tx);
@@ -55,6 +56,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 }
 /* 编辑态多出「重置」，把版本号和延迟让出去，按钮才不至于被挤成两行 */
 body.editing #ver,body.editing #rtt{display:none}
+/* 超窄屏（折叠屏外屏 280 / 老机器 320）：版本号先让位，顶栏必须保持一行 */
+@media (max-width:359px){
+  #ver{display:none}
+  .bar-right{gap:8px}
+  .chip{padding:0 9px}
+}
 
 /* 顶栏齿轮：只有一个字符，别按中文字宽撑开 */
 .chip.gear{width:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
@@ -89,10 +96,17 @@ body.editing #ver,body.editing #rtt{display:none}
 .chip:active{background:var(--s3)}
 .chip.on{background:var(--acd);border-color:var(--ac);color:#cfe4ff}
 
-/* 模块基：固定 4×8，永远整块可见，不滚动 */
+/* 模块基：固定 4×8。装得下时整块居中；装不下（横屏 / 极短屏 / 编辑态托盘占位）
+   时格子停在 40px 最小触控尺寸，由这里纵向滚动——绝不裁掉底下几行。
+   注意别写 overflow:hidden，那会把最后几行永久吃掉，手指也够不到。 */
 #board{
-  flex:1 1 auto;min-height:0;overflow:hidden;
-  padding:6px 8px 14px;display:flex;align-items:flex-start;justify-content:center;
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  /* 桌面浏览器会占 15px 实体滚动条，宽度一变格子就跟着变，容易「有滚动条→变窄→装下→
+     没滚动条→变宽→又装不下」抖起来。预留槽位断开这个循环；手机上滚动条是浮层，无影响 */
+  scrollbar-gutter:stable;
+  padding:6px 8px 14px;display:flex;align-items:flex-start;
 }
 .grid{position:relative;flex:0 0 auto;margin:0 auto}
 
@@ -211,6 +225,15 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .tray-item .td{font-size:10px;color:var(--tx3);line-height:1;white-space:nowrap}
 .tray-item.grabbing{opacity:.4}
 .tray-item:active{background:var(--s3)}
+/* 横屏 / 矮屏：托盘收成一行横滑，省下约 60px 留给面板，不然编辑态只剩一条缝。
+   托盘项自己 touch-action:none（要拖），空白缝隙仍可横滑。 */
+@media (max-height:560px){
+  .tray{padding-top:5px}
+  .tray-list{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;touch-action:pan-x;padding-bottom:2px}
+  .tray-item{flex:0 0 78px;height:44px}
+  .tray-item .tn,.tray-item .td{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
 
 /* 多规格选择 */
 .specgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
@@ -242,7 +265,8 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .act.add{background:transparent;border:1px dashed rgba(255,255,255,.22);color:var(--tx3);font-size:15px}
 
 /* 滑块模块 */
-.sld{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px}
+/* 上下各留 2/4：格子小到 46px 时，22px 的金属滑柄会顶出模块底边被裁掉 */
+.sld{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:3px 14px 7px}
 .sld .row{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--tx2);gap:8px}
 .sld .row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sld .row b{font-size:14px;font-weight:500;color:var(--tx);flex:0 0 auto}
@@ -278,7 +302,8 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .lstrip.small .arw{font-size:12px;padding-right:2px}
 
 /* 旋钮 */
-.knob{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;touch-action:none}
+.knob{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.knob.drag{cursor:grabbing}
 .knob svg{display:block;width:100%;height:100%}
 .knob .val{
   position:absolute;inset:0;display:flex;flex-direction:column;
@@ -706,7 +731,7 @@ button.wide.danger{color:var(--bad)}
 .layer.active .eye.on{opacity:1}
 
 /* 构建版本：手机上显示的这一串就是当前跑的代码版本，排查时先看它 */
-.ver{font-size:10px;color:var(--tx3);opacity:.7;letter-spacing:.3px}
+.ver{font-size:10px;color:var(--tx3);opacity:.7;letter-spacing:.3px;white-space:nowrap}
 
 /* ---------- 量化拾色器：只有通道调节条 ---------- */
 .csb{display:grid;gap:2px;width:100%;height:100%;padding:5px 7px;box-sizing:border-box;align-content:stretch}
@@ -862,9 +887,10 @@ button.wide.danger{color:var(--bad)}
   --line:#2a2f34;
   --tx2:#d9dfe5;
   --tx3:#aab2ba;
-  /* 金属不是「从亮到暗」，是「暗-亮-暗-亮」的反射条带 */
+  /* 金属不是「从亮到暗」，是「暗-亮-暗-亮」的反射条带。
+     原来还叠了一层 1px 的竖条纹想模拟拉丝，实测在手机屏上就是一片噪点，
+     像压缩坏了的图——去掉，只留反射带。 */
   --mat-img:linear-gradient(112deg,transparent 26%,rgba(255,255,255,.17) 38%,rgba(255,255,255,.04) 46%,transparent 58%),
-            repeating-linear-gradient(90deg,rgba(255,255,255,.075) 0 1px,rgba(0,0,0,.06) 1px 2px,transparent 2px 4px),
             linear-gradient(170deg,#767d85 0%,#5a6169 14%,#3c4248 44%,#474d55 64%,#5f666e 84%,#4a5057 100%);
   --mat-shadow:inset 0 2px 0 rgba(255,255,255,.52),
                inset 1px 0 0 rgba(255,255,255,.18),
@@ -1219,3 +1245,384 @@ html[data-hue]:not([data-theme]) .tray-item:active{
 .volrange::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;
   border-radius:50%;background:var(--ac);border:2px solid rgba(0,0,0,.35);
   box-shadow:0 2px 6px rgba(0,0,0,.4)}
+
+/* =====================================================================
+   拟物（默认档，data-theme="instr"）
+   ---------------------------------------------------------------------
+   一句话方向：把手机当成一块放在桌上的深色铝面板。
+   按键有键帽和侧壁（按下去侧壁塌掉），旋钮有盘面和指针，
+   轨道、色槽、笔刷格是凹进去的。全部靠「上沿高光 / 下沿暗边 / 投影」
+   三件套撑出厚度，不用模糊、不用半透明——所以任何壁纸下都稳。
+
+   写法约定：
+   - 只覆盖颜色 / 材质 / 圆角 / 阴影，不动任何尺寸、定位、手势。
+   - 颜色混算一律 color-mix()，旧内核不认就整条声明作废、落回上一条，
+     不会变成没样式。
+   - 需要 JS 配合的只有旋钮指针（--rot），见 knob.js。
+   ===================================================================== */
+[data-theme="instr"]{
+  --bg:#131518;
+  --s1:#22262b; --s2:#2a2f36; --s3:#17191d;
+  --line:#0b0d10;
+  --tx:#eef1f4; --tx2:#b7bec7; --tx3:#7c848e;
+
+  /* 模块 = 一块铣出来的面板：上沿一道高光、下沿一道暗缝、底下带投影 */
+  --mat-img:linear-gradient(180deg,#282d34 0%,#22262b 44%,#1e2227 100%);
+  --mat-shadow:inset 0 1px 0 rgba(255,255,255,.075),
+               inset 0 -1px 0 rgba(0,0,0,.42),
+               0 1px 0 rgba(255,255,255,.03),
+               0 10px 22px -6px rgba(0,0,0,.58);
+  --mat-blur:0px;
+
+  /* 键帽：面上亮、底下暗，外面再挂一圈侧壁 + 投影 */
+  --cap:linear-gradient(180deg,#383e47 0%,#2d323a 52%,#262b31 100%);
+  --cap-shadow:inset 0 1px 0 rgba(255,255,255,.17),
+               inset 0 -1px 0 rgba(0,0,0,.34),
+               0 2px 0 #131619,
+               0 4px 9px rgba(0,0,0,.46);
+  /* 按到底：侧壁没了，改成一道内凹的暗影 */
+  --cap-down:inset 0 1px 3px rgba(0,0,0,.60),
+             inset 0 -1px 0 rgba(255,255,255,.05);
+  /* 面板里的小按钮（混合模式、取色器形状之类）：弱一档，免得一屏都是鼓包 */
+  --cap-soft:linear-gradient(180deg,#31363d 0%,#282d33 100%);
+  --cap-soft-shadow:inset 0 1px 0 rgba(255,255,255,.11),
+                    inset 0 -1px 0 rgba(0,0,0,.30),
+                    0 1px 0 #131619,
+                    0 2px 5px rgba(0,0,0,.36);
+
+  /* 凹槽：轨道、色槽、笔刷格 */
+  --well:#14171a;
+  --well-shadow:inset 0 1px 3px rgba(0,0,0,.78),inset 0 -1px 0 rgba(255,255,255,.05);
+
+  --knob-track:#13161a;
+  --knob-arc:var(--ac);
+  --knob-glow:drop-shadow(0 0 5px color-mix(in srgb,var(--ac) 55%,transparent));
+  /* 盘面：外圈一道倒角台阶（64%~72%），里面才是受光的面 */
+  --knob-disc:radial-gradient(circle at 50% 50%,transparent 0 63%,rgba(255,255,255,.085) 64%,rgba(255,255,255,.015) 72%,transparent 73%),
+              radial-gradient(circle at 36% 28%,#4c535c 0%,#343a41 42%,#25292f 78%,#1c2025 100%);
+  --knob-disc-shadow:inset 0 1px 1px rgba(255,255,255,.24),
+                     inset 0 -3px 6px rgba(0,0,0,.55),
+                     0 0 0 1px rgba(0,0,0,.66),
+                     0 7px 16px rgba(0,0,0,.60);
+}
+
+/* 底板：顶上一点漫光，避免死黑 */
+[data-theme="instr"] body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(130% 58% at 50% 0%,rgba(255,255,255,.05),transparent 62%),
+    linear-gradient(180deg,#17191d 0%,#121417 100%);
+}
+
+[data-theme="instr"] .mod{border-radius:10px;border-color:rgba(0,0,0,.62)}
+[data-theme="instr"] .mod > canvas,
+[data-theme="instr"] .wheel canvas{border-radius:8px}
+/* 取色器：整块当成一个凹进去的表盘——外沿一道暗边 + 一圈很淡的内阴影。
+   只压最外 14px，色环本身不受影响。 */
+[data-theme="instr"] .mod-colorwheel{position:relative}
+[data-theme="instr"] .mod-colorwheel::after{
+  content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.60),inset 0 0 14px rgba(0,0,0,.30);
+}
+/* 选中 / 脉冲：描一圈本色，底下的投影照旧 */
+[data-theme="instr"] .mod.sel,
+[data-theme="instr"] .mod.pulse{box-shadow:var(--mat-shadow),0 0 0 1px var(--ac)}
+[data-theme="instr"] .mod.bad{box-shadow:var(--mat-shadow),0 0 0 1px var(--bad)}
+
+/* ---------- 键帽 ---------- */
+[data-theme="instr"] .act,
+[data-theme="instr"] .chip,
+[data-theme="instr"] .tray-item,
+[data-theme="instr"] .lfooter button,
+[data-theme="instr"] .modebtn,
+[data-theme="instr"] .setbtn,
+[data-theme="instr"] .boot-btn,
+[data-theme="instr"] .rowbtns button,
+[data-theme="instr"] button.wide,
+[data-theme="instr"] .phead,
+[data-theme="instr"] .cfm-btns button,
+[data-theme="instr"] .mbtn{
+  background-color:var(--s2);
+  background-image:var(--cap);
+  border:1px solid rgba(0,0,0,.58);
+  box-shadow:var(--cap-shadow);
+  border-radius:7px;
+}
+/* 按下去：整体下沉 2px，侧壁塌掉，面压暗 */
+[data-theme="instr"] .act:active,
+[data-theme="instr"] .chip:active,
+[data-theme="instr"] .tray-item:active,
+[data-theme="instr"] .lfooter button:active,
+[data-theme="instr"] .modebtn:active,
+[data-theme="instr"] .setbtn:active,
+[data-theme="instr"] .boot-btn:active,
+[data-theme="instr"] .rowbtns button:active,
+[data-theme="instr"] button.wide:active,
+[data-theme="instr"] .phead:active,
+[data-theme="instr"] .cfm-btns button:active,
+[data-theme="instr"] .mbtn:active{
+  transform:translateY(2px);
+  filter:none;
+  background-image:none;
+  background-color:#1c2025;
+  box-shadow:var(--cap-down);
+}
+/* 开着 / 选中的键帽：整块染成本色，面上留一层亮 */
+[data-theme="instr"] .act.on,
+[data-theme="instr"] .chip.on,
+[data-theme="instr"] .mode.on,
+[data-theme="instr"] .pset.on,
+[data-theme="instr"] .pitem.on,
+[data-theme="instr"] .bbs.on{
+  background-color:var(--acd);
+  background-image:linear-gradient(180deg,
+    color-mix(in srgb,var(--ac) 36%,#2b3037),
+    color-mix(in srgb,var(--ac) 20%,#22262b));
+  box-shadow:var(--cap-shadow),inset 0 0 0 1px color-mix(in srgb,var(--ac) 58%,transparent);
+  color:#fff;
+}
+/* 面板里的小按钮：弱一档 */
+[data-theme="instr"] .mode,
+[data-theme="instr"] .pset,
+[data-theme="instr"] .pitem,
+[data-theme="instr"] .specs .chip,
+[data-theme="instr"] .params .chip,
+[data-theme="instr"] .dblrow .chip,
+[data-theme="instr"] .stepper .chip,
+[data-theme="instr"] .pre .chip{
+  background-color:var(--s2);
+  background-image:var(--cap-soft);
+  border:1px solid rgba(0,0,0,.55);
+  box-shadow:var(--cap-soft-shadow);
+  border-radius:6px;
+}
+[data-theme="instr"] .mode:active,
+[data-theme="instr"] .pset:active,
+[data-theme="instr"] .pitem:active,
+[data-theme="instr"] .specs .chip:active,
+[data-theme="instr"] .params .chip:active,
+[data-theme="instr"] .dblrow .chip:active,
+[data-theme="instr"] .stepper .chip:active,
+[data-theme="instr"] .pre .chip:active{
+  transform:translateY(1px);
+  filter:none;
+  background-image:none;
+  background-color:#1c2025;
+  box-shadow:var(--cap-down);
+}
+/* 动作条里的「+」：空位是凹槽，不是一个按钮 */
+[data-theme="instr"] .act.add{
+  background-image:none;background-color:transparent;
+  border:1px dashed rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.45);
+  color:#6d747e;
+}
+[data-theme="instr"] .acts{gap:5px;padding:5px}
+
+/* ---------- 滑块：轨道凹进去，滑柄鼓出来 ---------- */
+[data-theme="instr"] .sld:not(.v) .track{height:8px;border-radius:4px}
+[data-theme="instr"] .sld.v .track{width:8px;border-radius:4px}
+[data-theme="instr"] .track{background:var(--well);box-shadow:var(--well-shadow)}
+[data-theme="instr"] .fill{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 45%,#1a1e23),var(--ac));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+[data-theme="instr"] .sld.v .fill{
+  background:linear-gradient(0deg,color-mix(in srgb,var(--ac) 45%,#1a1e23),var(--ac));
+}
+[data-theme="instr"] .knobdot{
+  width:var(--kdot,22px);height:var(--kdot,22px);
+  margin-left:calc(var(--kdot,22px) / -2);margin-top:calc(var(--kdot,22px) / -2);
+  background:radial-gradient(circle at 36% 30%,#fdfefe 0%,#d5dbe2 46%,#98a1ab 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.62),
+             0 3px 7px rgba(0,0,0,.62),
+             inset 0 -1px 1px rgba(0,0,0,.22);
+}
+[data-theme="instr"] .sld.v .knobdot{margin-left:calc(var(--kdot,22px) / -2);margin-bottom:calc(var(--kdot,22px) / -2)}
+
+/* ---------- 旋钮：轨道是一圈凹槽，弧线是嵌在槽里的灯条，盘面带指针 ---------- */
+[data-theme="instr"] .knob .trk{stroke:var(--knob-track);stroke-width:9}
+[data-theme="instr"] .knob .prg{stroke:var(--knob-arc);stroke-width:5}
+[data-theme="instr"] .knob::before{width:66%}
+[data-theme="instr"] .knob::after{
+  content:'';position:absolute;left:50%;top:50%;z-index:2;
+  width:66%;aspect-ratio:1;margin:-33% 0 0 -33%;border-radius:50%;
+  transform:rotate(var(--rot,135deg));
+  /* 一道从盘沿往里的短指针：只画顶部 15%，所以转起来是「指着刻度」 */
+  background:linear-gradient(to bottom,var(--ac) 0 15%,transparent 15%) 50% 0/3.5px 100% no-repeat;
+  filter:drop-shadow(0 0 3px color-mix(in srgb,var(--ac) 70%,transparent));
+  pointer-events:none;
+}
+/* 刻度：默认不画，只有拟物档显形（其它档没有盘面，刻度会悬空） */
+.knob svg .tick{stroke:transparent;stroke-width:1;stroke-linecap:round}
+[data-theme="instr"] .knob svg .tick{stroke:rgba(255,255,255,.20)}
+[data-theme="instr"] .knob svg .tick.major{stroke:rgba(255,255,255,.42);stroke-width:1.4}
+/* 磨砂 / 铝两档也跟着换成带刻度和指针的旋钮（盘面缩到 66%，不再把弧线吞掉）。
+   简洁档不动：它卖的的就是「只有一圈弧线」。 */
+[data-theme="glass"] .knob::before,
+[data-theme="alu"] .knob::before{width:66%}
+[data-theme="glass"] .knob::after,
+[data-theme="alu"] .knob::after{
+  content:'';position:absolute;left:50%;top:50%;z-index:2;
+  width:66%;aspect-ratio:1;margin:-33% 0 0 -33%;border-radius:50%;
+  transform:rotate(var(--rot,225deg));
+  background:linear-gradient(to bottom,var(--knob-arc) 0 15%,transparent 15%) 50% 0/3.5px 100% no-repeat;
+  pointer-events:none;
+}
+[data-theme="glass"] .knob svg .tick,
+[data-theme="alu"] .knob svg .tick{stroke:rgba(255,255,255,.18)}
+[data-theme="glass"] .knob svg .tick.major,
+[data-theme="alu"] .knob svg .tick.major{stroke:rgba(255,255,255,.36);stroke-width:1.4}
+[data-theme="instr"] .knob .val b{
+  font-size:clamp(14px,calc(var(--cell,80px) * .30),20px);font-weight:600;color:#f3f6f9;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 1px rgba(0,0,0,.72);
+}
+[data-theme="instr"] .knob .val span{
+  font-size:clamp(9px,calc(var(--cell,80px) * .12),10px);
+  color:#8b939d;letter-spacing:.6px;
+}
+
+/* ---------- 色板 / 笔刷板：色块是贴片，空位是凹槽 ---------- */
+[data-theme="instr"] .pcw{
+  border-radius:4px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),
+             inset 0 -1px 0 rgba(0,0,0,.30),
+             0 1px 2px rgba(0,0,0,.46);
+}
+[data-theme="instr"] .pcw.empty{background:var(--well);box-shadow:var(--well-shadow)}
+[data-theme="instr"] .pcw.empty.ro{background:var(--well);box-shadow:var(--well-shadow)}
+[data-theme="instr"] .bbs{background:var(--well);box-shadow:var(--well-shadow);border-radius:5px}
+[data-theme="instr"] .bbs .bbp{color:#626973;font-size:13px}
+[data-theme="instr"] .bbs.gone{background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,120,120,.12) 4px 8px)}
+
+/* ---------- 抓手：一块带细点阵的触控板 ---------- */
+[data-theme="instr"] .hand{
+  background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.6px);
+  background-size:9px 9px;
+}
+[data-theme="instr"] .hand.live{
+  background-image:radial-gradient(color-mix(in srgb,var(--ac) 45%,transparent) 1px,transparent 1.6px);
+  background-size:9px 9px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent);
+}
+[data-theme="instr"] .handgly{color:#b4bcc6}
+[data-theme="instr"] .handtip{color:#7a828c}
+
+/* ---------- 量化拾色器：条是凹槽，滑柄是立起来的胶囊 ---------- */
+[data-theme="instr"] .cst{box-shadow:inset 0 1px 2px rgba(0,0,0,.62),0 1px 0 rgba(255,255,255,.06)}
+[data-theme="instr"] .cst i{
+  width:6px;margin-left:-3px;border-radius:3px;
+  background:linear-gradient(180deg,#ffffff,#cdd4dc);
+  box-shadow:0 0 0 1.5px rgba(0,0,0,.62),0 2px 5px rgba(0,0,0,.55);
+}
+
+/* ---------- 图层条模块 ---------- */
+[data-theme="instr"] .lstrip .ic{
+  background:var(--well);
+  box-shadow:var(--well-shadow),0 0 0 1px rgba(0,0,0,.5);
+}
+[data-theme="instr"] .lstrip .arw{color:#8b939d}
+
+/* ---------- 抽屉 / 面板 / 设置页：整块实底，顶部带一道受光 ---------- */
+[data-theme="instr"] .drawer,
+[data-theme="instr"] .sheet,
+[data-theme="instr"] .setpage,
+[data-theme="instr"] .cfm-box,
+[data-theme="instr"] .lostbar{
+  background-color:#1c2025;
+  background-image:linear-gradient(180deg,#23282e 0%,#1c2025 22%,#1a1e23 100%);
+}
+[data-theme="instr"] .drawer{border-radius:14px 0 0 14px;box-shadow:-14px 0 34px rgba(0,0,0,.55)}
+[data-theme="instr"] .drawer.left{border-radius:0 14px 14px 0;box-shadow:14px 0 34px rgba(0,0,0,.55)}
+[data-theme="instr"] .sheet{border-radius:14px 14px 0 0;box-shadow:0 -14px 34px rgba(0,0,0,.5)}
+[data-theme="instr"] .sethead{border-bottom:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+[data-theme="instr"] .lfooter{border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+
+/* 图层行：选中行整块染本色 + 上沿高光，缩略图加一圈暗边 */
+[data-theme="instr"] .layer{border-bottom:1px solid rgba(0,0,0,.34)}
+[data-theme="instr"] .layer .thumb{
+  border-color:rgba(0,0,0,.6);
+  box-shadow:0 0 0 1px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);
+}
+[data-theme="instr"] .layer.active{
+  background:#3d6b93;
+  background-image:linear-gradient(180deg,
+    color-mix(in srgb,var(--ac) 46%,#1d2126),
+    color-mix(in srgb,var(--ac) 30%,#1d2126));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.30);
+}
+[data-theme="instr"] .layer.picked{background:color-mix(in srgb,var(--ac) 18%,#1c2025)}
+[data-theme="instr"] .layer.picked.prime{background:color-mix(in srgb,var(--ac) 42%,#1c2025)}
+[data-theme="instr"] .layer.dragging{
+  background:#2b3037;
+  box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 0 1px color-mix(in srgb,var(--ac) 50%,transparent);
+}
+[data-theme="instr"] .layer .ico.on{
+  background:color-mix(in srgb,var(--ac) 26%,#1c2025);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 60%,transparent),inset 0 1px 2px rgba(0,0,0,.4);
+}
+/* 混合模式条 / 不透明度条：凹槽 */
+[data-theme="instr"] .opbar{background:var(--well);box-shadow:var(--well-shadow);border-radius:4px}
+[data-theme="instr"] .opfill{background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 30%,transparent),color-mix(in srgb,var(--ac) 52%,transparent))}
+
+/* ---------- 顶栏 ---------- */
+[data-theme="instr"] .dot.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 26%,transparent)}
+[data-theme="instr"] .dot.mock{box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 26%,transparent)}
+[data-theme="instr"] .dot.off{box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 26%,transparent)}
+[data-theme="instr"] .chip{height:29px}
+
+/* 设置页：色点像一枚枚漆片，滑条拇指是金属帽 */
+[data-theme="instr"] .huedot{
+  border-color:rgba(0,0,0,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.5);
+}
+[data-theme="instr"] .huedot.on{
+  box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ac),
+             inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.26);
+}
+[data-theme="instr"] .volrange{
+  background:var(--well);border-color:rgba(0,0,0,.55);box-shadow:var(--well-shadow);
+}
+[data-theme="instr"] .volrange::-webkit-slider-thumb,
+[data-theme="instr"] .huerange::-webkit-slider-thumb{
+  background:radial-gradient(circle at 36% 30%,#fdfefe 0%,#d5dbe2 46%,#98a1ab 100%);
+  border:0;
+  box-shadow:0 0 0 1px rgba(0,0,0,.62),0 3px 7px rgba(0,0,0,.6),inset 0 -1px 1px rgba(0,0,0,.22);
+}
+[data-theme="instr"] .wallbtn i{box-shadow:inset 0 1px 2px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06)}
+/* 图层行右侧那三个小开关：默认态太淡了，拟物档提一点 */
+[data-theme="instr"] .layer .ico{opacity:.46}
+
+/* ---------- 提示 / 弹层 ---------- */
+[data-theme="instr"] .toast{
+  background:rgba(32,36,42,.98);
+  border:1px solid rgba(0,0,0,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 26px rgba(0,0,0,.6);
+}
+[data-theme="instr"] .cfm-box{border-color:rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 40px rgba(0,0,0,.65)}
+[data-theme="instr"] .pre,[data-theme="instr"] .searchin,[data-theme="instr"] .huepick{
+  background-color:var(--well);
+  background-image:none;
+  box-shadow:var(--well-shadow);
+  border-color:rgba(0,0,0,.55);
+}
+
+/* ---------- 设置页：外观五选一 ---------- */
+[data-theme="instr"] .themerow{grid-template-columns:repeat(5,1fr)}
+[data-theme="instr"] .themebtn{height:62px;font-size:11px;gap:6px;border-radius:8px}
+[data-theme="instr"] .themebtn i{width:22px;height:22px}
+.themebtn[data-t="instr"] i{
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 28%,#4c535c 0%,#343a41 44%,#1c2025 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.25),0 3px 6px rgba(0,0,0,.5);
+}
+.themebtn[data-t="instr"].on i{box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.25),0 0 0 3px var(--ac)}
+
+/* 液态玻璃：把花斑收掉。只留一条冷暖长渐变，色相跟着主题色走，
+   不然玻璃一透就是一块花布（用户原话「蓝紫花斑满屏」） */
+[data-theme="liquid"] body{
+  background-image:
+    radial-gradient(92vmax 62vmax at 18% 6%,var(--tint),transparent 62%),
+    linear-gradient(155deg,#16222e 0%,#111a23 40%,#0e141b 66%,#151a20 100%);
+}

@@ -1,6 +1,8 @@
 /* 图层抽屉：对齐 Krita 图层面板的结构。
    顶部混合模式 + 不透明度滑条，中间带眼睛/缩略图/锁/α/继承的图层行，
-   底部新建、组、复制、下移、上移、属性、删除。 */
+   底部新建、组、复制、下移、上移、属性、删除。
+   20261205-63：面板改成「装不下就纵向滚动」，见 app.css #board。
+   20261205-64：旋钮改成转圈拧，见 knob.js。 */
 
 (function () {
   'use strict';
@@ -67,6 +69,7 @@
     this.drawer.classList.add('on');
     this.scrim.classList.add('on');
     if (KB.buzz) KB.buzz(10);
+    if (KB.sfx) KB.sfx.play('page', 0);
     // 抽屉打开期间自己拉列表，不依赖服务器的 layers 推送。
     // 在 Krita 桌面端把图层拖进组，走的是 Krita 自己的操作，推送链路
     // 不一定能立刻把新树送到手机上；自己轮询就完全绕开这条链路，
@@ -86,6 +89,7 @@
     if (this._poll) { clearInterval(this._poll); this._poll = null; }
     this.drawer.classList.remove('on');
     this.scrim.classList.remove('on');
+    if (KB.sfx) KB.sfx.play('page', 1);
   };
 
   LayersPanel.prototype.toggle = function () {
@@ -192,13 +196,15 @@
     }
   };
 
-  LayersPanel.prototype.setMulti = function (on) {
+  LayersPanel.prototype.setMulti = function (on, silent) {
     this.multi = !!on;
     this.picked = [];
     this.drawer.classList.toggle('multi', this.multi);
     this.multiBtn.textContent = this.multi ? '\u2713' : '多选';
     this._paintSel();
     this.render();
+    // 批量动作做完自己已经响过了，退出多选时别再补一声
+    if (!silent && KB.sfx) KB.sfx.play('toggle', this.multi ? 1 : 0);
   };
 
   LayersPanel.prototype._paintSel = function () {
@@ -215,6 +221,7 @@
     this._paintSel();
     this.render();
     if (KB.buzz) KB.buzz(6);
+    if (KB.sfx) KB.sfx.play('toggle', i >= 0 ? 0 : 1);
   };
 
   // 批量动作走 param.set 的 layer. 前缀，不新增 op —— server.py 不热重载
@@ -225,8 +232,9 @@
     var cmd = { group: 'layer.group', merge: 'layer.merge', del: 'layer.del' }[op];
     if (!cmd) return;
     if (KB.buzz) KB.buzz(12);
+    if (KB.sfx) KB.sfx.play(op === 'del' ? 'del' : 'drop');
     this.ctx.link.send('param.set', { id: cmd, v: { ids: ids } });
-    this.setMulti(false);
+    this.setMulti(false, true);
   };
 
   // 双指捏合 = 合并。手指盖住的这一段图层会先挤在一起，松手就按 Ctrl+E 那样并掉。
@@ -418,6 +426,7 @@
 
     // 多选勾选框：非多选态被 CSS 隐藏，不占布局
     var chk = H('button', 'chk');
+    chk.setAttribute('data-nosfx', '1');
     chk.addEventListener('click', function (e) {
       e.stopPropagation();
       if (self.multi) self._togglePick(layer.id);
@@ -435,11 +444,14 @@
       self.render();
       ctx.link.send(op, { id: cur.id, v: cur[key] });
       if (KB.buzz) KB.buzz(10);
+      // 开关音：打开亮、关闭暗。按钮上挂了 data-nosfx，通用「按钮咔」不会再来一下
+      if (KB.sfx) KB.sfx.play('toggle', cur[key] ? 1 : 0);
     }
 
     var meta = null;
     var eye = H('button', 'eye' + (layer.visible ? ' on' : ''));
     eye.setAttribute('data-i', layer.visible ? 'eye-on' : 'eye-off');
+    eye.setAttribute('data-nosfx', '1');
     eye.innerHTML = kicon(layer.visible ? 'eye-on' : 'eye-off');
     eye.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -449,6 +461,7 @@
 
     if (layer.group) {
       var caret = H('button', 'caret', layer.collapsed ? '▸' : '▾');
+      caret.setAttribute('data-nosfx', '1');
       caret.addEventListener('click', function (e) {
         e.stopPropagation();
         toggle('collapsed', 'layer.collapse');
@@ -476,6 +489,7 @@
     // 顺序对齐 Krita：锁 → α → 继承(棋盘格)
     var lock = H('button', 'ico' + (layer.locked ? ' on' : ''));
     lock.setAttribute('data-i', layer.locked ? 'lock-on' : 'lock-off');
+    lock.setAttribute('data-nosfx', '1');
     lock.innerHTML = kicon(layer.locked ? 'lock-on' : 'lock-off', 15);
     lock.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -486,6 +500,7 @@
     // 注意：Krita 里 **α 代表「继承透明度」**，**棋盘格代表「锁定透明度」**，
     // 和直觉相反。实测：按 α → Krita 棋盘格亮；按棋盘格 → Krita α 亮。
     var alpha = H('button', 'ico alpha' + (layer.inherit_alpha ? ' on' : ''));
+    alpha.setAttribute('data-nosfx', '1');
     alpha.innerHTML = ALPHA;
     alpha.title = '继承透明度';
     alpha.addEventListener('click', function (e) {
@@ -495,6 +510,7 @@
     row.appendChild(alpha);
 
     var inh = H('button', 'ico inherit' + (layer.alpha_locked ? ' on' : ''));
+    inh.setAttribute('data-nosfx', '1');
     inh.innerHTML = kicon('inherit', 15);
     inh.title = '锁定透明度';
     inh.addEventListener('click', function (e) {
@@ -542,6 +558,7 @@
           if (op === 'group') { self.ctx.link.send('layer.add', { kind: 'grouplayer' }); return; }
           if (!l) { self.ctx.toast('先选一个图层'); return; }
           if (op === 'props') { self.showProps(l); return; }
+          if (op === 'remove' && KB.sfx) KB.sfx.play('del');
           self.ctx.link.send('layer.op', { op: op, id: l.id });
         });
       })(acts[i]);
@@ -556,7 +573,7 @@
     var self = this;
     var timer = null, row = null, startY = 0, startX = 0;
     var dragging = false, dragId = null, ph = null, line = null, grabDy = 0;
-    var spot = null;
+    var spot = null, wasParent = null;
 
     function cancelPress() {
       if (timer) { clearTimeout(timer); timer = null; }
@@ -579,6 +596,7 @@
       var listRect = self.listEl.getBoundingClientRect();
       dragging = true;
       dragId = r._lid;
+      wasParent = parentOf(r);   // 松手时靠它判断是「进组」还是「出组」
       grabDy = startY - rect.top;
       r.classList.add('dragging');
       r.style.position = 'absolute';
@@ -592,6 +610,7 @@
       self.listEl.insertBefore(ph, r);
       self.listEl.classList.add('dragmode');
       if (KB.buzz) KB.buzz(16);
+      if (KB.sfx) KB.sfx.play('drag');
     }
 
     function rowsForDrop() {
@@ -756,6 +775,12 @@
         v: { id: dragId, above: at.above || null, parent: at.parent || null, bottom: at.bottom ? 1 : 0 },
       });
       if (KB.buzz) KB.buzz(10);
+      // 进组 / 出组 / 平级挪位，三种落点三种声音：闭着眼也知道图层去了哪
+      if (KB.sfx) {
+        var into = at.parent && at.parent !== wasParent;
+        var outof = !at.parent && wasParent;
+        KB.sfx.play(into ? 'into' : outof ? 'outof' : 'drop');
+      }
     }
 
     this.listEl.addEventListener('pointerdown', onDown);

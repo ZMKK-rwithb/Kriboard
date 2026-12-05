@@ -374,7 +374,8 @@
       var now = (window.performance && performance.now) ? performance.now() : Date.now();
       if (now - lastSfx > 45) {
         lastSfx = now;
-        if (KB.sfx) KB.sfx.play('slider');
+        // 把当前位置传给音效：摩擦声的中心频率跟着值走，盲操能听出大概在哪
+        if (KB.sfx) KB.sfx.play('slider', f);
       }
       e.preventDefault();
     });
@@ -385,7 +386,7 @@
       if (!moved) seekTo(e);     // 没拖动 = 点击，跳到点上
       sender.flush();
       if (KB.buzz) KB.buzz(8);
-      if (KB.sfx) KB.sfx.play('slider');
+      if (KB.sfx) KB.sfx.play('slider', toT(cur));
     }
     wrap.addEventListener('pointerup', end);
     wrap.addEventListener('pointercancel', function () { dragging = false; });
