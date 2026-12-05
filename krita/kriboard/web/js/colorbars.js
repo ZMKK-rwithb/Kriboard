@@ -31,6 +31,19 @@
   function modelOf(id) { return BY_ID[id] || BY_ID.RGBA; }
   function chansOf(id) { return modelOf(id).chans; }
 
+  // 有 H 的模型，H 都在第 0 位
+  var HAS_H = { HSV: 1, HSL: 1, HSI: 1, HSY: 1 };
+
+  /* 色度 = max - min。低于这个值时，从 RGB 反解出的色相已经是量化噪声：
+     8 位下 d 只有两三个数，差 1 就能让 H 转几十度（色轮那边同一个坑）。 */
+  var CHROMA_MIN = 0.12;
+
+  function chromaOf(rgb) {
+    var mx = Math.max(rgb[0], rgb[1], rgb[2]);
+    var mn = Math.min(rgb[0], rgb[1], rgb[2]);
+    return (mx - mn) / 255;
+  }
+
   /* ---------------- 通道 ⇄ RGB（全部用 0~1 的归一值） ---------------- */
 
   function hsv2rgb(h, s, v) {
@@ -237,7 +250,8 @@
 
   function fmt(model, ch, n, opt) {
     if (opt.pct) return (n * 100).toFixed(1) + '%';
-    if (ch === 'H') return Math.round(n * 360) + '°';
+    // 一圈的末点就是起点：按 Krita 的 0~359 收口，别先显示 360° 再跳回 0°
+    if (ch === 'H') return Math.min(359, Math.round(n * 360)) + '°';
     if (model === 'LABA' && ch !== 'L') return Math.round(realOf(model, ch, n));
     if (model === 'LABA') return Math.round(n * 100);
     var d = opt.depth || 'U8';
@@ -276,6 +290,7 @@
 
     this.build();
     this._bind();
+    this.paint();       // 先把滑块和数值落到初始位置，别等第一次回包
   }
 
   Bars.prototype.chans = function () { return chansOf(this.model); };
@@ -314,8 +329,10 @@
     var chans = this.chans();
     this.rows.forEach(function (r, i) {
       if ((model === 'HSV' || model === 'HSL' || model === 'HSI' || model === 'HSY') && i === 0) {
+        // 色标落在 1/6 的整数倍上，和 hsv2rgb 的分段对齐；
+        // 写成 16% / 33% 的话，轨道上那个位置的颜色和拖出来的颜色差一截
         r.track.style.background =
-          'linear-gradient(90deg,#f00,#ff0 16%,#0f0 33%,#0ff 50%,#00f 66%,#f0f 83%,#f00)';
+          'linear-gradient(90deg,#f00,#ff0 16.667%,#0f0 33.333%,#0ff 50%,#00f 66.667%,#f0f 83.333%,#f00)';
         return;
       }
       var a = vals.slice(), b = vals.slice();
@@ -379,11 +396,33 @@
     // 松手之后还有在路上的旧包：最后那几下拖动还没被 Krita 处理完，
     // 回来的 rgb 是几百毫秒前的颜色，照着它重算会把刚拖到的位置弹回去。
     // 只认自己发出去的那个值，或者等过了这段窗口再以后端为准。
-    if (this._sentAt && Date.now() - this._sentAt < 420) {
+    // 900ms 覆盖蓝牙的慢回包（色轮用的是同一个量级）。
+    if (this._sentAt && Date.now() - this._sentAt < 900) {
       var s = this._sentRgb;
       if (!s || rgb[0] !== s[0] || rgb[1] !== s[1] || rgb[2] !== s[2]) return;
     }
-    this.vals = mergeDegenerate(this.model, fromRGB(this.model, rgb), this.vals);
+
+    // 回包和面板正显示的颜色基本一样，就一个通道都别重算。
+    // 同一个颜色经 Krita 色彩管理往返，通道值能差一两个；灰部、暗部反解
+    // 出来的色相是随机数，照着写回去滑块会从 92% 啪地甩到 3%，颜色却没变。
+    var cur = toRGB(this.model, this.vals);
+    var delta = Math.max(
+      Math.abs(rgb[0] - Math.round(cur[0] * 255)),
+      Math.abs(rgb[1] - Math.round(cur[1] * 255)),
+      Math.abs(rgb[2] - Math.round(cur[2] * 255))
+    );
+    if (delta <= 2) return;
+
+    var next = fromRGB(this.model, rgb);
+    if (HAS_H[this.model] && next.length) {
+      // 三件事都说明「这个 H 不是真换了色相」：
+      //   1. 手指刚离开色相条，最后的拖动还在路上
+      //   2. 颜色只差几个数，是往返噪声
+      //   3. 色度太低，H 本来就是算出来的
+      var locked = this._hTouchedAt && Date.now() - this._hTouchedAt < 1500;
+      if (locked || delta < 24 || chromaOf(rgb) < CHROMA_MIN) next[0] = this.vals[0];
+    }
+    this.vals = mergeDegenerate(this.model, next, this.vals);
     this.paint();
   };
 
@@ -446,6 +485,9 @@
   Bars.prototype._end = function () {
     if (!this._drag) return;
     var i = this._drag.i;
+    // 拖的是色相条就把回包挡 1.5 秒：抬手后那几个包还是拖动中途的颜色，
+    // 不挡的话刚拖到的角度会被改回去，看起来就是色相自己跳了一下
+    if (HAS_H[this.model] && i === 0) this._hTouchedAt = Date.now();
     this._drag = null;
     window.removeEventListener('pointermove', this._winMove, { capture: true });
     window.removeEventListener('pointerup', this._winUp, { capture: true });
