@@ -70,6 +70,17 @@
 
   /* ---------------- 动作条 ---------------- */
 
+  // 按键规格：整条动作条统一换，1×1 / 1×2 / 2×1 / 2×2。
+  // 为什么不给单个按钮做拖拽拉伸：编辑态已经有「选中 / 点一下换动作 / 长按删」
+  // 三件事，再塞拉伸手柄进去，手指根本分不清是按还是拉。做成模块的一个设置项，
+  // 整条一起换，按钮永远对齐网格，也不会把 4×8 的面板撑乱。
+  function actionCell(item) {
+    var c = (item && item.opts && item.opts.cell) || [1, 1];
+    var bw = Math.max(1, Math.min(4, (c[0] | 0) || 1));
+    var bh = Math.max(1, Math.min(4, (c[1] | 0) || 1));
+    return [bw, bh];
+  }
+
   function actionsModule(el, ctx, item) {
     var wrap = h('div', 'acts');
     el.appendChild(wrap);
@@ -161,10 +172,21 @@
       // 动作条是自由规格：1×1 到 4×4，能显示几个按钮由格数决定
       var w = Math.max(1, item.w || 1);
       var hgt = Math.max(1, item.h || 1);
-      var cap = w * hgt;
+      // 按键大小跟着模块走：4×1 的条子选 2×1 就是两个长键，选 1×1 就是四个方键。
+      // 放不下就退回 1×1 —— 比如模块刚被缩到 1×1 却还存着 2×1 的按键设置，
+      // 这时候宁可先按方键画出来，也不能让整块模块空着。
+      var cell = actionCell(item);
+      var bw = cell[0], bh = cell[1];
+      var cols = Math.floor(w / bw), rows = Math.floor(hgt / bh);
+      if (cols < 1 || rows < 1) { bw = 1; bh = 1; cols = w; rows = hgt; }
+      var cap = cols * rows;
       var show = list.slice(0, cap);
       show.forEach(function (entry) {
         var btn = h('div', 'act', entry.label || entry.id);
+        if (bw > 1) btn.classList.add('c-w2');
+        if (bh > 1) btn.classList.add('c-h2');
+        btn.style.gridColumn = 'span ' + bw;
+        btn.style.gridRow = 'span ' + bh;
         bindOne(entry, btn);
         wrap.appendChild(btn);
         buttons.push({ el: btn, entry: entry });
@@ -172,6 +194,8 @@
       // 编辑态留一个「＋」格子，按钮可以继续加
       if (ctx.editing && show.length < cap) {
         var plus = h('div', 'act add', '＋');
+        plus.style.gridColumn = 'span ' + bw;
+        plus.style.gridRow = 'span ' + bh;
         plus.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         plus.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -189,7 +213,7 @@
         });
         wrap.appendChild(plus);
       }
-      // 列 = 宽、行 = 高：按钮永远占满一整格，绝不会被拉成面条
+      // 列 = 宽、行 = 高：按钮按规格跨格，剩下的格子留白，绝不被拉成面条
       wrap.style.gridTemplateColumns = 'repeat(' + w + ',1fr)';
       wrap.style.gridTemplateRows = 'repeat(' + hgt + ',1fr)';
     }
@@ -1078,4 +1102,5 @@
   KB.PARAMS = FALLBACK_PARAMS;
   KB.pidOf = pidOf;
   KB.findDef = findDef;
+  KB.actionCell = actionCell;
 })();

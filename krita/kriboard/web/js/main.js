@@ -877,6 +877,49 @@
       box.appendChild(specField);
     }
 
+    // 动作条：整条统一换按键大小。不做「单个按钮拖大小」——
+    // 编辑态已经有选中 / 点一下换动作 / 长按删，再塞拉伸手柄手指分不清
+    if (item.type === 'actions') {
+      if (!item.opts) item.opts = {};
+      var curCell = KB.actionCell ? KB.actionCell(item) : [1, 1];
+      var cf = H('div', 'field');
+      cf.appendChild(H('label', null, '按键大小'));
+      var crow = H('div', 'specs');
+      [[1, 1], [1, 2], [2, 1], [2, 2]].forEach(function (c) {
+        var cs = Math.floor(item.w / c[0]), rs = Math.floor(item.h / c[1]);
+        var fits = cs >= 1 && rs >= 1;
+        var on = curCell[0] === c[0] && curCell[1] === c[1];
+        var b = H('button', 'chip' + (on ? ' on' : ''), c[0] + '×' + c[1]);
+        if (!fits) b.classList.add('off');
+        b.addEventListener('click', function () {
+          if (!fits) {
+            toast('面板是 ' + item.w + '×' + item.h + '，放不下 ' + c[0] + '×' + c[1] + ' 的按键');
+            return;
+          }
+          item.opts.cell = [c[0], c[1]];
+          board.save();
+          board.render();
+          sheet.close();
+          if (KB.buzz) KB.buzz(10);
+        });
+        crow.appendChild(b);
+      });
+      cf.appendChild(crow);
+      box.appendChild(cf);
+      var capN = Math.floor(item.w / curCell[0]) * Math.floor(item.h / curCell[1]);
+      var stored = (item.opts.items && item.opts.items.length) || 0;
+      var cellHint = H('div', 'hintline',
+        '整条一起换，按钮数跟着变。这个规格能放 ' + capN + ' 个，现在存了 ' + stored + ' 个' +
+        (stored > capN ? '，多出来的先收着，换回小按键就回来了' : '') + '。');
+      // 这不是警告，别用 hintline 默认的橙色
+      cellHint.style.color = 'var(--tx3)';
+      box.appendChild(cellHint);
+      if (capN < 1) {
+        var warn = H('div', 'hintline', '当前面板放不下这个按键，已按 1×1 显示。');
+        box.appendChild(warn);
+      }
+    }
+
     // 旋钮 / 滑块：绑哪个参数
     if (item.type === 'knob' || item.type === 'slider') {
       var pid = KB.pidOf(item.opts);
@@ -949,7 +992,11 @@
 
     // 动作条：每个按钮单独重绑、可增可删
     if (item.type === 'actions') {
-      box.appendChild(H('h3', null, '按钮（最多 6 个，点「换」重新绑定）'));
+      // 上限跟着按键规格走：2×2 的面板配 2×2 的键只能放 1 个，
+      // 再写死「最多 6 个」就会出现列表里一堆按钮、面板上只看得见一个
+      var cellNow = KB.actionCell ? KB.actionCell(item) : [1, 1];
+      var capNow = Math.max(1, Math.floor(item.w / cellNow[0]) * Math.floor(item.h / cellNow[1]));
+      box.appendChild(H('h3', null, '按钮（当前能放 ' + capNow + ' 个，点「换」重新绑定）'));
       var rows = H('div', 'btnrows');
       var entries = (item.opts && item.opts.items) || [];
       entries.forEach(function (entry, idx) {
@@ -980,7 +1027,7 @@
       });
       box.appendChild(rows);
 
-      if (entries.length < 6) {
+      if (entries.length < capNow) {
         var addBtn = H('button', 'wide', '＋ 添加一个按钮');
         addBtn.addEventListener('click', function () {
           var entry = { kind: 'krita', id: 'edit_undo', label: '撤销' };

@@ -54,6 +54,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   border:0.5px solid var(--line);font-size:12px;color:var(--tx);
   white-space:nowrap;flex:0 0 auto;
 }
+/* 放不下的规格：留在面板里当参考，点了只提示，别让人以为按钮坏了 */
+.chip.off{opacity:.32}
 /* 编辑态多出「重置」，把版本号和延迟让出去，按钮才不至于被挤成两行 */
 body.editing #ver,body.editing #rtt{display:none}
 /* 超窄屏（折叠屏外屏 280 / 老机器 320）：版本号先让位，顶栏必须保持一行 */
@@ -263,6 +265,11 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .act:active{background:var(--acd)}
 .act.on{background:var(--acd);color:#cfe4ff}
 .act.add{background:transparent;border:1px dashed rgba(255,255,255,.22);color:var(--tx3);font-size:15px}
+/* 大按键：整条动作条统一换规格，跨两格时把字号抬上去，
+   否则 2×1 的长条中间只剩一小撮字，白瞎了那块面积 */
+.act.c-w2,.act.c-h2{font-size:15px}
+.act.c-w2.c-h2{font-size:19px}
+.act.add.c-w2,.act.add.c-h2{font-size:20px}
 
 /* 滑块模块 */
 /* 上下各留 2/4：格子小到 46px 时，22px 的金属滑柄会顶出模块底边被裁掉 */

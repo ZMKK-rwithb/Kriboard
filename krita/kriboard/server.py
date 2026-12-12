@@ -67,12 +67,15 @@ MODULE_REGISTRY = [
     {
         "type": "actions", "label": "动作条",
         "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
+        # cell 是整条动作条统一的按键规格：1×1 / 1×2 / 2×1 / 2×2。
+        # 不给单个按钮做拖拽拉伸——编辑态已经有选中、换动作、长按删三种手势，
+        # 再加拉伸手柄就分不清是按还是拉了。整条换规格，按钮永远对齐格子。
         "make": {"items": [
             {"kind": "krita", "id": "edit_undo", "label": "撤销"},
             {"kind": "krita", "id": "edit_redo", "label": "重做"},
             {"kind": "app", "id": "layers", "label": "图层"},
             {"kind": "app", "id": "focus", "label": "专注"},
-        ]},
+        ], "cell": [1, 1]},
     },
     {
         "type": "hand", "label": "抓手",
