@@ -11,8 +11,14 @@
      键名带 v2：v1 时代默认是「简洁」，改成默认「拟物」后如果不换键，
      老机器会一直停在旧默认上，看不到新外观。 */
   var TKEY = 'kriboard.theme.v2';
+  /* 档位名单。删掉的档（比如「铝」）不在名单里：老机器 localStorage 里还存着它，
+     落回默认档，别让整屏掉进一个没有任何样式的状态 */
+  var THEMES = [['instr', '拟物'], ['plain', '简洁'], ['glass', '磨砂'], ['liquid', '液态']];
   function curTheme() {
-    try { return localStorage.getItem(TKEY) || 'instr'; } catch (e) { return 'instr'; }
+    var t;
+    try { t = localStorage.getItem(TKEY) || 'instr'; } catch (e) { return 'instr'; }
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i][0] === t) return t;
+    return 'instr';
   }
   function applyTheme(name) {
     var root = document.documentElement;
@@ -514,7 +520,7 @@
     var sec3 = H('div', 'setsec');
     sec3.appendChild(H('div', 'sh', '外观'));
     var trow = H('div', 'themerow');
-    [['instr', '拟物'], ['plain', '简洁'], ['glass', '磨砂'], ['liquid', '液态'], ['alu', '铝']].forEach(function (t) {
+    THEMES.forEach(function (t) {
       var b = H('button', 'themebtn' + (curTheme() === t[0] ? ' on' : ''), '');
       b.dataset.t = t[0];
       b.appendChild(document.createElement('i'));
@@ -603,9 +609,16 @@
       fi.value = '';
     });
     sec5.appendChild(fi);
-    var upl = H('button', 'setbtn', '从相册选一张图');
+    // 第八格：自己挑一张。七个预设 + 一格自定义 = 4×2 排满，
+    // 之前「从相册选一张图」是下面一整条按钮，网格就永远缺一格
+    var own = curWall().indexOf('data:') === 0;
+    var upl = H('button', 'wallbtn' + (own ? ' on own' : ''), '');
+    var ui = upl.appendChild(document.createElement('i'));
+    ui.className = 'plus';
+    if (own) ui.style.backgroundImage = 'url("' + curWall() + '")';
+    upl.appendChild(document.createTextNode(own ? '自选' : '自定义'));
     upl.addEventListener('click', function () { fi.click(); });
-    sec5.appendChild(upl);
+    wrow.appendChild(upl);
     sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。'));
     body.appendChild(sec5);
 
@@ -660,6 +673,10 @@
     });
     sec7.appendChild(dc);
     sec7.appendChild(H('div', 'setempty', '断开只是离开当前地址，电脑上的 Krita 不受影响。'));
+    // 版本号和延迟从顶栏挪到这里：排查时才看，不该在主界面上占位置
+    sec7.appendChild(H('div', 'setmeta',
+      '版本 ' + (($('ver') && $('ver').textContent) || '—') +
+      ' · 延迟 ' + (($('rtt') && $('rtt').textContent) || '—')));
     body.appendChild(sec7);
   }
 
