@@ -733,13 +733,8 @@
       if (e.pointerId != null && self._pointerId != null && e.pointerId !== self._pointerId) return;
       self._lastPointerAt = now();
       applyPoint(e.clientX, e.clientY, true);
-      if (KB.sfx) {
-        var t = now();
-        if (t - (self._sfxAt || 0) > 60) {
-          self._sfxAt = t;
-          KB.sfx.play('colorwheel', (self.h || 0) / 360);
-        }
-      }
+      // 连续音：每次移动都喂一下位置，声音本身有淡入淡出，不用再节流
+      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360);
       if (e.cancelable) e.preventDefault();
     }
 
@@ -750,6 +745,7 @@
       if (!e.touches || e.touches.length !== 1) return;
       if (now() - self._lastPointerAt < 16) return;   // 这次移动 pointer 已经处理过了
       applyPoint(e.touches[0].clientX, e.touches[0].clientY, true);
+      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360);
       if (e.cancelable) e.preventDefault();
     }
 
@@ -760,7 +756,8 @@
       self._pointerId = null;
       detachWindow();
       self._fire(true);
-      if (KB.sfx) KB.sfx.play('colorwheel', (self.h || 0) / 360);
+      // 抬手就淡出，不留尾巴
+      if (KB.sfx && KB.sfx.voiceStop) KB.sfx.voiceStop('colorwheel');
     }
 
     function attachWindow() {

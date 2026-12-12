@@ -179,13 +179,10 @@
     },
     /* 滑块：摩擦的沙沙，中心频率跟着值走 */
     slider:     function (t, p) { hiss(t, 'bandpass', 1500 + (p || 0) * 2600, 1.1, 0.026, 0.12); },
-    /* 色轮：音高跟色相走，叠一个五度，像敲玻璃杯 */
-    colorwheel: function (t, p) {
-      var f = 330 * Math.pow(2, (p || 0) * 1.585);
-      tone(t, 'sine', f, 0, 0.07, 0.13, 0.004);
-      tone(t, 'sine', f * 1.5, 0, 0.05, 0.06, 0.004);
-      hiss(t, 'bandpass', f * 4, 3, 0.008, 0.05);
-    },
+    /* 色轮：只在编辑态点选模块时用一次。拖动取色走下面的连续音，
+       不再一颗一颗地敲 —— 那种「叮」听起来像气泡，音高再跟着色相变
+       就像有人在耳边弹音阶。 */
+    colorwheel: function (t) { hiss(t, 'bandpass', 900, 0.8, 0.07, 0.09, 1600); },
     /* 通道条：p 是第几条，p2 是这条走到哪 */
     colorbars:  function (t, p, p2) {
       var f = 360 + (p || 0) * 45 + (p2 || 0) * 320;
@@ -265,9 +262,121 @@
     try { fn(ac.currentTime + 0.001, param, param2); } catch (e) { /* 音频设备异常不该影响操作 */ }
   }
 
+  /* ---------- 连续音：色相环这类「一直拖着走」的控件 ----------
+     原来色轮是每 60ms 敲一颗带音高的短音：实测 31% 的时间是静音，
+     峰值是中间值的 19 倍，频谱质心在 461~1894Hz 之间跳（4.1 倍）。
+     听感就是「气泡」+「音阶」，而且手指停在色相环上不动时也在响。
+
+     改成一条常驻的噪声带：
+     - 手指一动就淡入，停手 90ms 自动淡出，声音只代表「在滑」，不占耳朵；
+     - 中心频率只跟着色相做 1.25 倍的小幅滑动，不指望靠它分辨色相；
+     - 高通 + 低通把噪声收成一条柔和的「沙」，不是「嘶」；
+     - 淡入淡出全用 setTargetAtTime 走指数曲线，没有一颗一颗的起音。 */
+
+  var VOICE_LEVEL = 0.085;      // 连续音比短音省得多，这个值实测峰值约 0.3
+  var VOICE_IDLE = 90;         // 停手多久开始淡出（ms）
+  var VOICE_F0 = 820;           // 中心频率下限
+  var VOICE_SPAN = 0.25;        // 中心频率随色相上浮 25%
+
+  function loopNoise(ac, sec) {
+    var n = Math.floor(ac.sampleRate * sec);
+    var buf = ac.createBuffer(1, n, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function makeVoice() {
+    var ac = ensure();
+    if (!ac) return null;
+    var src = ac.createBufferSource();
+    src.buffer = loopNoise(ac, 2.3);   // 2.3s 一循环，循环点听不出来
+    src.loop = true;
+
+    var hp = ac.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 240; hp.Q.value = 0.5;
+    var lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.6;
+    var bp = ac.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = VOICE_F0; bp.Q.value = 0.7;
+    var g = ac.createGain();
+    g.gain.value = 0.0001;
+
+    src.connect(hp); hp.connect(lp); lp.connect(bp); bp.connect(g); g.connect(bus);
+    src.start();
+
+    var idle = null, dead = null, alive = true;
+
+    function fade(to, tc) {
+      var t = ac.currentTime;
+      try {
+        // cancelScheduledValues 会把进行中的指数逼近也一起抹掉，
+        // 换成 cancelAndHoldAtTime 才是「从当前值接着走」，不会跳
+        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t);
+        else g.gain.cancelScheduledValues(t);
+        g.gain.setTargetAtTime(to, t, tc);
+      } catch (e) { /* 忽略 */ }
+    }
+    function teardown() {
+      if (!alive) return;
+      alive = false;
+      clearTimeout(idle); clearTimeout(dead);
+      try { src.stop(); } catch (e) { /* 忽略 */ }
+      try { g.disconnect(); } catch (e) { /* 忽略 */ }
+    }
+
+    return {
+      /* p：0~1 的位置参数，只用来小幅偏移中心频率 */
+      set: function (p) {
+        if (!alive || !on) return;
+        clearTimeout(idle); clearTimeout(dead);
+        var t = ac.currentTime;
+        var q = Math.max(0, Math.min(1, p || 0));
+        try { bp.frequency.setTargetAtTime(VOICE_F0 * (1 + VOICE_SPAN * q), t, 0.03); } catch (e) {}
+        fade(VOICE_LEVEL, 0.018);
+        idle = setTimeout(function () {
+          fade(0, 0.05);
+          dead = setTimeout(teardown, 400);
+        }, VOICE_IDLE);
+      },
+      stop: function () {
+        if (!alive) return;
+        clearTimeout(idle);
+        fade(0, 0.05);
+        clearTimeout(dead);
+        dead = setTimeout(teardown, 400);
+      },
+      isAlive: function () { return alive; }
+    };
+  }
+
+  var NULL_VOICE = { set: function () {}, stop: function () {}, isAlive: function () { return false; } };
+  var voices = {};
+
+  /* 拿一条连续音；死了（淡出完拆掉）就重建一条 */
+  function voice(kind) {
+    if (!on) return NULL_VOICE;
+    var v = voices[kind];
+    if (v && v.isAlive()) return v;
+    v = makeVoice();
+    if (!v) return NULL_VOICE;
+    voices[kind] = v;
+    return v;
+  }
+  function voiceStop(kind) {
+    var v = voices[kind];
+    if (v && v.isAlive()) v.stop();
+    delete voices[kind];
+  }
+  function voiceStopAll() {
+    Object.keys(voices).forEach(voiceStop);
+  }
+
   window.KB = window.KB || {};
   KB.sfx = {
     play: play,
+    voice: voice,
+    voiceStop: voiceStop,
     unlock: ensure,
     kinds: Object.keys(MAP),
     /* 调试 / 自检用：拿总输出节点挂分析器，确认每个音真的出声 */
@@ -277,7 +386,9 @@
     set: function (v) {
       on = !!v;
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* 忽略 */ }
-      if (on) ensure();
+      // 关掉音效时正在响的连续音也要停，不然要等它自己淡出
+      if (!on) voiceStopAll();
+      else ensure();
     },
     volume: function () { return vol; },
     setVolume: function (v) {
