@@ -48,7 +48,8 @@
     <a href="#settings">六、设置项</a>
     <a href="#gestures">七、手势速查</a>
     <a href="#perf">八、性能与延迟</a>
-    <a href="#limits">九、边界与排错</a>
+    <a href="#tech">九、技术实现</a>
+    <a href="#limits">十、边界与排错</a>
   </aside>
 
   <div class="prose">
@@ -210,7 +211,21 @@
 
     <hr>
 
-    <h2 id="limits">九、边界与排错</h2>
+    <h2 id="tech">九、技术实现</h2>
+    <p>写给想知道里面怎么转的人。整个项目没有第三方依赖，装完就一个文件夹。</p>
+    <ul>
+      <li><b>后端</b>：纯 PyKrita 插件。Krita 的 API 只能在 GUI 线程碰，所以有一个 <code>Pump</code> 类把后台线程的调用排队交回主线程，网络线程只负责收发。</li>
+      <li><b>服务</b>：Python 标准库 <code>ThreadingHTTPServer</code> + 手写 WebSocket 握手与帧（<code>hashlib</code> / <code>struct</code>），监听 <code>0.0.0.0:8765</code>，协议版本 <code>0.4.2</code>。没有 Flask、没有 Node，插件即服务。</li>
+      <li><b>前端</b>：原生 JS，无框架、无构建步骤。模块清单由后端 <code>MODULE_REGISTRY</code> 下发，托盘按表生成，所以加新模块不用改前端路由。</li>
+      <li><b>布局</b>：两套网格（4×8 / 12×7）都是绝对定位 + 整数格坐标；放置走单一入口 <code>resolveDrop()</code>，先算占用再决定能不能放，预览和落地同一套判定。</li>
+      <li><b>状态</b>：差分推送。图层树带 revision，只有变化才发；连接建立时无条件补一次全量，避免后连上的设备看到空列表。</li>
+      <li><b>颜色</b>：<code>native_color.py</code> 按 Krita 的 <code>KoColorConversions.cpp</code> 移植 HSV / HSL / HSI / HSY 互转，前端只发 <code>model + vals</code>，读数和 Krita 同源。</li>
+      <li><b>通道</b>：Wi‑Fi 直连局域网 WebSocket；USB 由插件自动执行 <code>adb reverse</code> 把端口映射到手机；蓝牙走系统的蓝牙网络共享。三条路用的是同一个协议。</li>
+      <li><b>存储</b>：布局与外观在浏览器 <code>localStorage</code>（<code>kriboard.layout.v3</code>、<code>kriboard.theme.v2</code> 等），电脑端另存一份 <code>~/.kriboard/layout.json</code> 做备份与预设。</li>
+      <li><b>音效</b>：WebAudio 实时合成，没有一个音频文件 —— 所以插件包只有 229 KB。</li>
+    </ul>
+
+    <h2 id="limits">十、边界与排错</h2>
     <ul>
       <li>笔刷参数只覆盖大小、不透明度、流量、旋转，画布只覆盖缩放与旋转 —— Krita 的 Python API 就这一层，再细要改 C++。</li>
       <li>非 RGB 文档（CMYK 等）读不出前景色，<code>state.color_ok</code> 会是 <code>false</code>，拾色器会退化成只读。</li>
