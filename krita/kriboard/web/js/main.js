@@ -556,19 +556,84 @@
     toast('已恢复标准布局');
   });
 
-  /* ---------- 设置页：模块组预设 ---------- */
+  /* ---------- 设置页：模块组预设（按设备分开存） ---------- */
 
-  var PKEY = 'kriboard.presets.v1';
+  /* 预设属于设备，不属于账号：手机 4×8 的一套东西拿到 12×7 上必然错位，
+     所以分两个桶存。v1 是老的单列表，读到时按 cols/rows 推断归属搬过来。 */
+  var PKEY = 'kriboard.presets.v2';
+  var PKEY_OLD = 'kriboard.presets.v1';
 
-  function loadPresets() {
-    try {
-      var list = JSON.parse(localStorage.getItem(PKEY) || '[]');
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
+  function inferPresetMode(p) {
+    if (p && (p.mode === 'phone' || p.mode === 'tablet')) return p.mode;
+    // 老版本存预设时 cols/rows 一律写 4×8，靠不住；先看模块实际占到的列
+    var maxX = 0;
+    (p && Array.isArray(p.items) ? p.items : []).forEach(function (it) {
+      if (!it) return;
+      maxX = Math.max(maxX, (Number(it.x) || 0) + (Number(it.w) || 1));
+    });
+    if (maxX > 4) return 'tablet';
+    var cols = Number(p && p.cols) || 0;
+    var rows = Number(p && p.rows) || 0;
+    var hit = null;
+    Object.keys(KB.MODES).forEach(function (k) {
+      var m = KB.MODES[k];
+      if (m && m.cols === cols && m.rows === rows) hit = k;
+    });
+    if (hit === 'tablet') return 'tablet';
+    return 'phone';
   }
-  function storePresets(list) {
-    try { localStorage.setItem(PKEY, JSON.stringify(list)); } catch (e) { /* 忽略 */ }
+
+  function blankPresetStore() { return { phone: [], tablet: [] }; }
+
+  function storePresetStore(store) {
+    try { localStorage.setItem(PKEY, JSON.stringify(store)); } catch (e) { /* 忽略 */ }
   }
+
+  function loadPresetStore() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { raw = null; }
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      var store = blankPresetStore();
+      ['phone', 'tablet'].forEach(function (k) {
+        var arr = Array.isArray(raw[k]) ? raw[k] : [];
+        store[k] = arr.filter(function (p) {
+          return p && p.id && Array.isArray(p.items);
+        }).map(function (p) {
+          p.mode = k;
+          return p;
+        });
+      });
+      return store;
+    }
+    // 首次升级：把 v1 的单列表按网格尺寸分到两个桶里
+    var old = null;
+    try { old = JSON.parse(localStorage.getItem(PKEY_OLD) || 'null'); } catch (e) { old = null; }
+    var fresh = blankPresetStore();
+    if (Array.isArray(old)) {
+      old.forEach(function (p) {
+        if (!p || !p.id || !Array.isArray(p.items)) return;
+        var k = inferPresetMode(p);
+        p.mode = k;
+        p.cols = (KB.MODES[k] && KB.MODES[k].cols) || p.cols;
+        p.rows = (KB.MODES[k] && KB.MODES[k].rows) || p.rows;
+        fresh[k].push(p);
+      });
+    }
+    storePresetStore(fresh);
+    return fresh;
+  }
+
+  function presetsFor(mode) {
+    var store = loadPresetStore();
+    return store[mode] || [];
+  }
+
+  function storePresetsFor(mode, list) {
+    var store = loadPresetStore();
+    store[mode] = list || [];
+    storePresetStore(store);
+  }
+
   function cloneItems(items) {
     return JSON.parse(JSON.stringify(items || []));
   }
@@ -584,12 +649,14 @@
   }
 
   function applyPreset(p) {
+    // 预设只认自己那套网格：跨设备的一律不落地，免得 4×8 的东西糊到 12×7 上
+    if (p && p.mode && p.mode !== board.mode) return;
     // 旧版本留下的模块类型可能已经下线，丢掉再上盘，免得 render 撞空
     var items = cloneItems(p.items).filter(function (it) {
       return it && it.type && KB.REGISTRY[it.type];
     });
     board.layout.items = items;
-    // 手机预设拿到平板上（或反过来）时按目标网格重排，否则会全挤在左上角
+    // 同设备但尺寸变过（比如手改过存档），按当前网格重排一次
     if (p.cols && (p.cols !== board.cols || p.rows !== board.rows)) board.refit(items);
     board.render();
     board.save();
@@ -598,7 +665,9 @@
   }
 
   function saveCurrentPreset() {
-    var list = loadPresets();
+    var mode = board.mode;
+    var m = KB.MODES[mode] || { cols: 4, rows: 8, name: '手机' };
+    var list = presetsFor(mode);
     var used = {};
     list.forEach(function (p) { used[p.name] = 1; });
     var n = 1;
@@ -606,14 +675,15 @@
     list.push({
       id: 'p' + Date.now().toString(36),
       name: '预设 ' + n,
-      cols: (board.layout && board.layout.cols) || 4,
-      rows: (board.layout && board.layout.rows) || 8,
+      mode: mode,
+      cols: m.cols,
+      rows: m.rows,
       items: cloneItems(board.layout && board.layout.items),
       at: Date.now(),
     });
-    storePresets(list);
+    storePresetsFor(mode, list);
     renderSettings();
-    toast('已保存「预设 ' + n + '」');
+    toast('已保存「预设 ' + n + '」· ' + m.name + '专用');
   }
 
   function renderSettings() {
@@ -650,12 +720,13 @@
     body.appendChild(secMode);
 
     var sec = H('div', 'setsec');
-    sec.appendChild(H('div', 'sh', '模块组预设'));
-    var list = loadPresets();
+    var curMode = KB.MODES[board.mode] || { name: '手机', cols: 4, rows: 8 };
+    sec.appendChild(H('div', 'sh', '模块组预设 · ' + curMode.name + ' ' + curMode.cols + '×' + curMode.rows));
+    var list = presetsFor(board.mode);
     // 「开发者推荐」写在代码里，跟着版本走，删不掉；「恢复标准布局」用的也是同一份
     var devDefault = (KB.DEFAULT_LAYOUTS && KB.DEFAULT_LAYOUTS[board.mode]) || KB.DEFAULT_LAYOUT;
     var devPreset = {
-      id: '__dev', name: '开发者推荐', builtin: true,
+      id: '__dev', name: '开发者推荐', builtin: true, mode: board.mode,
       cols: (devDefault && devDefault.cols) || board.cols,
       rows: (devDefault && devDefault.rows) || board.rows,
       items: (devDefault && devDefault.items) || [],
@@ -677,7 +748,7 @@
         var del = H('button', 'chip', '删除');
         del.addEventListener('click', function () {
           askConfirm('删除「' + p.name + '」？', '删除', function () {
-            storePresets(loadPresets().filter(function (x) { return x.id !== p.id; }));
+            storePresetsFor(board.mode, presetsFor(board.mode).filter(function (x) { return x.id !== p.id; }));
             renderSettings();
             toast('已删除「' + p.name + '」');
           });
@@ -686,6 +757,13 @@
       }
       sec.appendChild(row);
     });
+    if (!list.length) {
+      sec.appendChild(H('div', 'setempty',
+        '这台设备还没有自己的预设。手机和平板各存一份，互不出现。'));
+    } else {
+      sec.appendChild(H('div', 'setempty',
+        '只显示' + curMode.name + '的预设；手机做的那套不会出现在平板上，反过来也一样。'));
+    }
 
     var save = H('button', 'setbtn pri', '保存当前布局为预设');
     save.addEventListener('click', saveCurrentPreset);
