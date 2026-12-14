@@ -31,7 +31,12 @@ body{
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 
 #app{
-  display:flex;flex-direction:column;height:100dvh;
+  display:flex;flex-direction:column;
+  /* dvh 是为了手机浏览器的地址栏收缩；不支持 dvh 的老 WebView 会直接丢掉这条，
+     结果 #app 变成 height:auto、被内容撑开，board 跟着 grid 一起长，面板永远
+     「刚好装得下」却顶出屏幕。先写一条 100vh 兜底。 */
+  height:100vh;
+  height:100dvh;
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
 }
 
@@ -51,8 +56,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .rtt{font-size:11px;color:var(--tx3);white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .rtt::before{content:'·';margin-right:6px;opacity:.55}
 .bar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-/* 版本号只给排查用，挪进设置页；顶栏留它一长串数字，看起来像没做完 */
-#ver{display:none}
+/* 版本号必须能看见：排查时全靠这一串数字对账，藏起来等于自断线索 */
+#ver{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:5px;
+  font-size:11px;font-weight:700;letter-spacing:.04em;color:#9fe0ff;
+  background:rgba(120,200,255,.12);border:.5px solid rgba(120,200,255,.3);
+  white-space:nowrap;flex:0 0 auto}
 .chip{
   height:28px;padding:0 11px;border-radius:2px;background:var(--s2);
   border:0.5px solid var(--line);font-size:12px;color:var(--tx);
@@ -70,31 +78,52 @@ body.editing #rtt{display:none}
 
 /* 顶栏齿轮：只有一个字符，别按中文字宽撑开 */
 .chip.gear{width:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+/* 全屏：顶栏常驻一个图标按钮，别藏进设置里——用户根本翻不到 */
+.chip.full{width:30px;padding:0;display:flex;align-items:center;justify-content:center}
+.chip.full svg{width:15px;height:15px;display:block}
+.chip.full svg path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.chip.full.on{background:var(--acd);border-color:var(--ac);color:#cfe4ff}
 
 /* ---------- 设置页 ---------- */
-.setpage{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column}
+/* 手机：整页推进来（原来的行为）。
+   大屏：右边一张独立的面板，背后压暗，别把 1280 的屏刷成一整张网页表单。 */
+.setpage{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;justify-content:flex-end;align-items:stretch}
 .setpage.on{display:flex}
+.setcard{display:flex;flex-direction:column;width:100%;min-height:0;background:var(--bg)}
 .sethead{
   display:flex;align-items:center;gap:8px;flex:0 0 auto;
-  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
   border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,var(--s2),transparent);
 }
-.settitle{flex:1;font-size:15px;font-weight:600;color:var(--tx)}
-.setbody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:16px 12px calc(24px + env(safe-area-inset-bottom))}
-.setsec{margin-bottom:22px}
-/* 分节标题是设置页的骨架：字要够重、离上面够远，一眼能分出「这是新的一组」 */
-.setsec>.sh{font-size:12px;letter-spacing:.4px;color:var(--tx2);margin:0 2px 10px;font-weight:600}
+.settitle{flex:1;font-size:16px;font-weight:600;color:var(--tx);letter-spacing:.2px}
+.settitle::before{
+  content:"KRIBOARD";display:block;margin-bottom:4px;
+  font-size:9px;font-weight:600;letter-spacing:2.6px;color:var(--tx3);
+}
+.setbody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px 12px calc(22px + env(safe-area-inset-bottom))}
+/* 桌面滚动条别用系统那条亮白槽：细一点，跟着面板材质走 */
+.setbody,.sheet-body{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
+.setbody::-webkit-scrollbar,.sheet-body::-webkit-scrollbar{width:6px}
+.setbody::-webkit-scrollbar-thumb,.sheet-body::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+.setbody::-webkit-scrollbar-track,.sheet-body::-webkit-scrollbar-track{background:transparent}
+/* 每一组是一张卡：标题、控件、说明都在同一块里，别像网页那样一条条摊在底色上 */
+.setsec{
+  margin:0 0 10px;padding:12px 12px 13px;
+  border:1px solid var(--line);border-radius:14px;background:var(--s1);
+}
+.setsec>.sh{margin:0 0 9px;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--tx3);font-weight:600}
 .pre{
   display:flex;align-items:center;gap:8px;margin-bottom:8px;
-  padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--s1);
+  padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s2);
 }
 .pre .pw{flex:1;min-width:0}
 .pre .pname{font-size:13px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pre .pmeta{font-size:10px;color:var(--tx3);margin-top:2px}
 .pre .chip{font-size:11px;height:28px;padding:0 9px}
 .setbtn{
-  width:100%;height:40px;margin-top:2px;border-radius:8px;
-  border:1px solid var(--line);background:var(--s1);color:var(--tx);font-size:13px;
+  width:100%;height:40px;margin-top:2px;border-radius:10px;
+  border:1px solid var(--line);background:var(--s2);color:var(--tx);font-size:13px;
 }
 .setbtn:active{background:var(--s2)}
 .setbtn.pri{background:var(--acd);border-color:transparent;color:#cfe9f7}
@@ -103,6 +132,39 @@ body.editing #rtt{display:none}
 /* 版本 / 延迟这类排查信息：等宽数字，排在最后 */
 .setmeta{font-size:11px;color:var(--tx3);padding:12px 2px 0;line-height:1.6;
   font-variant-numeric:tabular-nums;letter-spacing:.2px}
+
+/* 大屏 / 平板横屏：设置与模块面板都收成右侧检查器，别铺满整屏 */
+@media (min-width:860px){
+  .setpage{
+    padding:14px;background:rgba(7,9,12,.46);
+    -webkit-backdrop-filter:blur(9px) saturate(1.06);backdrop-filter:blur(9px) saturate(1.06);
+  }
+  .setcard{
+    width:min(442px,44vw);flex:0 0 auto;
+    border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    box-shadow:-30px 0 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02);
+  }
+  .sethead{padding:20px 20px 15px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,var(--s2),transparent)}
+  .settitle{font-size:18px;letter-spacing:.2px}
+  .settitle::before{
+    content:"KRIBOARD";display:block;margin-bottom:5px;
+    font-size:9px;font-weight:600;letter-spacing:2.6px;color:var(--tx3);
+  }
+  .sethead .chip{height:28px;padding:0 14px;border-radius:14px;background:var(--s2)}
+  .setbody{padding:14px 14px 26px}
+  /* 每一组是一张卡：标题、控件、说明都在同一块里，不再是网页上一条条摊开 */
+  .setsec{
+    margin:0 0 12px;padding:14px 14px 15px;
+    border:1px solid var(--line);border-radius:14px;background:var(--s1);
+  }
+  .setsec>.sh{margin:0 0 10px;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--tx3)}
+  .setsec>.setempty{padding:9px 2px 0}
+  .setmeta{padding:4px 4px 0}
+  .pre{background:var(--s2);border-color:transparent}
+  .setbtn{height:38px;border-radius:10px;background:var(--s2);border-color:transparent}
+  .setbtn:active{background:var(--s3)}
+}
 .chip:active{background:var(--s3)}
 .chip.on{background:var(--acd);border-color:var(--ac);color:#cfe4ff}
 
@@ -119,6 +181,42 @@ body.editing #rtt{display:none}
   padding:6px 8px 14px;display:flex;align-items:flex-start;
 }
 .grid{position:relative;flex:0 0 auto;margin:0 auto}
+/* 透明格子层：只给 elementsFromPoint 做命中用。平时 pointer-events:none 完全不挡操作，
+   拖动期间反过来——格子层接管命中、模块让开，这样「手指在哪格」由浏览器自己判 */
+.cellmap{position:absolute;inset:0;display:grid;gap:6px;pointer-events:none;z-index:0}
+.cellmap i{display:block}
+.grid.mapping .cellmap{pointer-events:auto}
+.grid.mapping .mod,.grid.mapping .slot{pointer-events:none}
+/* 平板模式在竖屏/小屏上装不下 12 列时横向滚动，绝不做成裁掉一半 */
+body[data-mode="tablet"] #board{overflow-x:auto;overflow-y:auto}
+/* 横屏高度多出来时把整块面板居中，别让 1024×768 底下空一大条；
+   竖屏保持顶部对齐，不然 12×7 会像一块小岛浮在屏幕中间。
+   .board-fits 由 board.js 的 measure() 打上：只有量出来真的装得下才居中。
+   否则 overflow 容器一居中，顶部就被推到可视区外，滚也滚不回来 */
+@media (orientation:landscape){
+  body.board-fits[data-mode="tablet"] #board{align-items:center}
+}
+
+/* 12×7 是横屏版式。竖着拿时别让下面一大片黑显得像没装好，
+   给一句轻提示；用户点掉后不再出现。 */
+.rotate-tip{
+  display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  z-index:60;align-items:center;gap:9px;padding:9px 10px 9px 13px;
+  border-radius:999px;border:1px solid var(--line);
+  background:rgba(24,27,30,.88);color:var(--tx2);
+  font-size:12px;line-height:1;white-space:nowrap;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.rotate-tip .rt-ico{color:var(--ac);font-size:14px}
+.rotate-tip .rt-x{
+  width:22px;height:22px;padding:0;border:0;border-radius:50%;
+  background:var(--s2);color:var(--tx3);font-size:14px;line-height:22px;
+}
+@media (orientation:portrait) and (min-width:700px){
+  body[data-mode="tablet"] .rotate-tip:not(.off){display:flex}
+}
+.rotate-tip.off{display:none !important}
 
 .mod{
   position:absolute;border-radius:3px;background:var(--s1);
@@ -226,7 +324,7 @@ body.editing .tray{display:flex}
 body.editing .only-edit{display:inline-flex;align-items:center;justify-content:center}
 /* 托盘里的模块数不是 5 的整数倍（现在 9 个），用 grid 末行会贴左留一个缺口；
    改成定宽换行 + 居中，末行自己居中 */
-.tray-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tray-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:760px;margin:0 auto}
 .tray-item{
   flex:0 0 calc((100% - 24px) / 5);
   min-width:0;height:48px;border-radius:3px;
@@ -250,7 +348,7 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 
 /* 多规格选择 */
 .specgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
-.chip.big{height:46px;font-size:13px;background:var(--s2);border:1px solid var(--line);border-radius:3px}
+.chip.big{height:48px;font-size:14px;background:var(--s2);border:1px solid var(--line);border-radius:10px}
 .chip.big:active{background:var(--acd);border-color:var(--ac)}
 
 /* 拖动时跟着手指的方块 */
@@ -264,6 +362,9 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .drop-hint{position:absolute;z-index:1;display:none;pointer-events:none;border-radius:3px}
 .drop-hint.ok{display:block;border:1.5px solid var(--ac);background:rgba(61,174,233,.14)}
 .drop-hint.bad{display:block;border:1.5px dashed var(--bad);background:rgba(218,68,83,.13)}
+/* 从托盘拖模块的那一下：面板本身不许滚，否则格子会在手指底下移位 */
+body.traydrag #board{overflow:hidden}
+body.traydrag{overscroll-behavior:none}
 
 /* 动作模块 */
 /* 行×列都由模块规格决定（inline 设 template），按钮永远占满一整格 */
@@ -524,14 +625,38 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 
 .mbtn{font-size:11px;height:26px;padding:0 10px;border-radius:2px}
 #drawer.multi .mbtn{background:var(--ac);border-color:var(--ac);color:#fff}
-.dblrow{display:flex;flex-wrap:wrap;gap:6px}
-.dblrow .chip{font-size:12px;padding:0 12px;height:32px}
+/* 旋钮双击动作：三个等宽格子，和其它面板里的选项一个样 */
+.dblrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.dblrow .chip{flex:0 0 calc(33.333% - 4px);max-width:calc(33.333% - 4px);min-width:0;
+  height:36px;padding:0 8px;border-radius:9px;display:block;text-align:center;
+  overflow:hidden;text-overflow:ellipsis}
 .selinfo{display:none;flex:1;font-size:13px;color:var(--tx);margin-left:10px}
 #drawer.multi .dtitle{display:none}
 #drawer.multi .selinfo{display:block}
 #drawer.multi #layerFooter{display:none}
 #multiBar{display:none;grid-template-columns:repeat(3,1fr)}
 #drawer.multi #multiBar{display:grid}
+
+/* ---------- 图层板：4×7 格子里常驻的那套图层控件 ----------
+   和抽屉是同一个 LayersPanel，抽屉用的都是无前缀类名，这里直接复用；
+   只把边距收紧、把多选态的前缀从 #drawer 换成 .lpanel。 */
+.lpanel{display:flex;flex-direction:column;height:100%;min-height:0}
+.lpanel .dhead{padding:0 0 8px}
+.lpanel .ltop{padding:0 0 6px}
+.lpanel .opbar{margin:0 0 8px}
+.lpanel .layer-list{flex:1;min-height:0}
+.lpanel .lfooter{
+  margin-top:6px;padding:6px 0 0;
+  background:none;border-top:1px solid var(--line);
+}
+.lpanel .lfooter button{height:34px}
+.lpanel .mbar{display:none}
+.lpanel.multi .mbar{display:grid}
+.lpanel.multi .lfooter:not(.mbar){display:none}
+.lpanel.multi .mbtn{background:var(--ac);border-color:var(--ac);color:#fff}
+.lpanel.multi .dtitle{display:none}
+.lpanel.multi .selinfo{display:block}
+.lpanel.multi .layer .chk{display:flex;animation:chkin .2s ease both}
 
 /* 每行的圆形勾选框：多选态才出现。原来 opacity .55 太淡，真机上基本看不见 */
 .layer .chk{
@@ -601,24 +726,68 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
 .sheet{
   position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:82dvh;
   background:var(--s1);border-top:0.5px solid var(--line);
-  border-radius:4px 4px 0 0;transform:translateY(102%);
+  border-radius:14px 14px 0 0;transform:translateY(102%);
+  box-shadow:0 -14px 34px rgba(0,0,0,.5);
   transition:transform .26s cubic-bezier(.3,.8,.3,1);
   display:flex;flex-direction:column;
   padding-bottom:env(safe-area-inset-bottom);
 }
 .sheet.on{transform:translateY(0)}
-.sheet-grip{height:20px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
-.sheet-grip::after{content:"";width:36px;height:4px;border-radius:2px;background:var(--s3)}
-.sheet-body{padding:8px 16px 26px;overflow-y:auto}
-.sheet h3{margin:10px 0 8px;font-size:12px;font-weight:500;color:var(--tx2)}
-.sheet .field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
-.sheet .field label{font-size:12px;color:var(--tx2)}
-.sheet .field .v{font-size:13px;font-variant-numeric:tabular-nums}
-.sheet input[type=text]{
-  flex:1;width:100%;box-sizing:border-box;height:34px;border-radius:8px;
-  background:var(--s2);border:0.5px solid var(--line);
-  color:var(--tx);padding:0 10px;font-size:13px;font-family:inherit;
+/* 收起来时别再画阴影：否则底板下沿会留一条灰光，像页面没铺满 */
+.sheet:not(.on){box-shadow:none}
+.sheet-grip{height:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
+.sheet-grip::after{content:"";width:38px;height:4px;border-radius:2px;background:var(--s3)}
+/* 标题栏：面板名字 + 关闭。原来只有一个抓手，打开后不知道这是谁的设置 */
+.sheet-head{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:0 16px 10px}
+.sheet-title{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-x{height:30px;padding:0 13px;border-radius:15px;background:var(--s2);
+  border:1px solid var(--line);font-size:12px;color:var(--tx2);flex:0 0 auto}
+.sheet-x:active{background:var(--s3)}
+.sheet-body{flex:1;min-height:0;padding:2px 16px 26px;overflow-y:auto}
+/* 分节标题：字重一点、离上一节远一点，别和说明文字一个层级 */
+.sheet-body h3{margin:16px 2px 8px;font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--tx3)}
+/* 大屏 / 平板横屏：模块设置从底部抽屉改成右侧检查器，板子还看得见。
+   必须写在这里，前面 .sheet 的定位会把它盖回去。 */
+@media (min-width:860px){
+  .sheet{
+    left:auto;right:14px;top:14px;bottom:auto;width:min(442px,44vw);
+    max-height:calc(100dvh - 28px);
+    border:1px solid var(--line);border-radius:18px;
+    transform:translateX(calc(100% + 30px));
+    box-shadow:-30px 0 80px rgba(0,0,0,.55);
+    padding-bottom:0;
+  }
+  .sheet.on{transform:none}
+  .sheet-grip{display:none}
+  .sheet-head{padding:18px 20px 13px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,var(--s2),transparent)}
+  .sheet-title{font-size:16px}
+  .sheet-body{padding:14px 18px 26px}
 }
+/* 一行一个格子：标签在左、控件在右。纯文字排一行是网页表单，格子才是面板 */
+.sheet .field{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:44px;padding:8px 12px;margin-top:6px;
+  border-radius:10px;background:var(--s2);border:1px solid var(--line);
+}
+.sheet .field label{font-size:12px;color:var(--tx2);flex:0 0 auto}
+.sheet .field .v{font-size:13px;font-variant-numeric:tabular-nums}
+/* 控件是网格 / 步进器 / 两行文字的那几行：标签单独一行，控件铺满下面 */
+.sheet .field:has(.specs),
+.sheet .field:has(.params),
+.sheet .field:has(.steppers),
+.sheet .field:has(.csmodels),
+.sheet .field:has(.specgrid),
+.sheet .field:has(.csval){
+  flex-direction:column;align-items:stretch;gap:8px;
+}
+.sheet input[type=text]{
+  flex:1;width:100%;box-sizing:border-box;height:38px;border-radius:10px;
+  background:var(--s1);border:1px solid var(--line);
+  color:var(--tx);padding:0 12px;font-size:13px;font-family:inherit;outline:none;
+}
+.sheet input[type=text]:focus{border-color:var(--ac)}
 .sheet input[type=range]{width:100%;accent-color:var(--ac)}
 .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .mode{
@@ -627,43 +796,69 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
   white-space:nowrap;overflow:hidden;
 }
 .mode.on{background:var(--acd);border-color:var(--ac);color:#d3e8ff}
-.rowbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.rowbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.rowbtns.two{grid-template-columns:repeat(2,1fr)}
+.rowbtns.three{grid-template-columns:repeat(3,1fr)}
 .rowbtns button{
-  height:38px;border-radius:9px;background:var(--s2);border:0.5px solid var(--line);font-size:12px;
+  height:42px;border-radius:10px;background:var(--s2);border:1px solid var(--line);font-size:13px;
 }
 .rowbtns button:active{background:var(--s3)}
 .rowbtns button.danger{color:var(--bad)}
 .rowbtns button.wide{grid-column:1 / -1}
+/* 分段选择：当前选中的那格染上主题色，别让人猜现在是哪一档 */
+.rowbtns button.on{
+  border-color:color-mix(in srgb,var(--ac) 62%,transparent);
+  background:var(--acd);color:#fff;
+}
 
-/* 模块设置：规格 / 绑定参数 / 动作按钮 */
-.specs,.params{display:flex;gap:6px;flex-wrap:wrap}
-.params{justify-content:flex-end;max-width:72%}
-.specs .chip,.params .chip{height:30px}
-.btnrows{display:flex;flex-direction:column;gap:6px;margin-top:4px}
-.btnrow{display:flex;align-items:center;gap:8px}
+/* 模块设置：规格 / 绑定参数 / 动作按钮 —— 一行三个等宽格子，末行居中，不留歪的缺口 */
+.specs,.params{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;
+  flex:1 1 auto;min-width:0}
+.specs .chip,.params .chip,.csmodels .chip{
+  flex:0 0 calc(33.333% - 4px);max-width:calc(33.333% - 4px);min-width:0;
+  height:36px;padding:0 8px;border-radius:9px;
+  display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;
+}
+.specs.four .chip,.csmodels.four .chip{flex-basis:calc(25% - 4.5px);max-width:calc(25% - 4.5px)}
+.btnrows{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.btnrow{
+  display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px 6px 12px;
+  border-radius:10px;background:var(--s2);border:1px solid var(--line);
+}
 .btnrow .bl{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btnrow .chip{height:30px;padding:0 10px;flex:0 0 auto}
 .btnrow .chip.danger{color:var(--bad)}
 button.wide{
-  width:100%;height:40px;border-radius:3px;background:var(--s2);
+  width:100%;height:42px;border-radius:10px;background:var(--s2);
   border:1px solid var(--line);font-size:13px;margin-top:8px;
 }
 button.wide:active{background:var(--s3)}
 button.wide.danger{color:var(--bad)}
-.hintline{font-size:11px;color:var(--warn);padding:6px 0 0;line-height:1.6}
+/* 说明 / 警告：带底色的小条，别是漂在面板上的一段正文 */
+.hintline{font-size:11px;color:var(--tx3);line-height:1.6;margin-top:6px;
+  padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.035)}
+.hintline.warn{color:#e9b473;background:rgba(255,170,60,.09);
+  box-shadow:inset 2px 0 0 var(--warn)}
 
-/* 自由规格的宽高步进器 */
-.steppers{display:flex;gap:12px;flex-wrap:wrap}
-.stepper{display:flex;align-items:center;gap:6px}
-.stepper .sn{font-size:12px;color:var(--tx2)}
-.stepper .sv{min-width:18px;text-align:center;font-size:13px;font-weight:500}
-.stepper .chip{height:30px;padding:0 10px}
+/* 自由规格的宽高步进器：标签、减、数值、加连成一个整体 */
+.steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.stepper{display:flex;align-items:center;height:38px;border-radius:10px;
+  background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.stepper .sn{padding:0 10px;font-size:12px;color:var(--tx2)}
+.stepper .sv{flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;
+  font-variant-numeric:tabular-nums}
+.sheet .stepper .chip{height:38px;width:40px;padding:0;border:none;border-radius:0;
+  background:transparent;border-left:1px solid var(--line);font-size:16px;line-height:1;
+  box-shadow:none}
+.sheet .stepper .chip:active{background:var(--s3);transform:none}
 
-.picker-list{max-height:56dvh;overflow-y:auto;margin:0 -4px}
+.picker-list{max-height:56dvh;overflow-y:auto;margin-top:6px;
+  border-radius:10px;background:var(--s2);border:1px solid var(--line);padding:2px 6px}
 .picker-item{
   display:flex;align-items:center;gap:10px;padding:11px 8px;
-  border-bottom:0.5px solid rgba(255,255,255,.04);font-size:13px;
+  border-bottom:0.5px solid rgba(255,255,255,.05);font-size:13px;
 }
+.picker-item:last-child{border-bottom:none}
 .picker-item:active{background:var(--s2)}
 .picker-item .fee{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker-item .ids{font-size:10px;color:var(--tx3);font-family:ui-monospace,monospace}
@@ -756,7 +951,16 @@ button.wide.danger{color:var(--bad)}
 .layer.active .eye.on{opacity:1}
 
 /* 构建版本：手机上显示的这一串就是当前跑的代码版本，排查时先看它 */
-.ver{font-size:10px;color:var(--tx3);opacity:.7;letter-spacing:.3px;white-space:nowrap}
+.ver{font-size:11px;color:var(--tx2);opacity:.95;font-weight:700;letter-spacing:.3px;white-space:nowrap;
+  flex:0 0 auto;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.08)}
+/* 拖放诊断浮层：长按版本号打开，只用来核对坐标和落点 */
+.diagbox{position:fixed;inset:0;z-index:999;background:rgba(10,12,14,.94);color:#e8f0f4;
+  display:flex;flex-direction:column;padding:18px;gap:10px;overflow:auto;touch-action:pan-y}
+.diaghead{font-size:15px;font-weight:700;letter-spacing:.08em;color:#7fd0ff}
+.diagverdict{font-size:14px;line-height:1.55;padding:10px 12px;border-radius:8px;
+  background:rgba(120,200,255,.10);border:.5px solid rgba(120,200,255,.26);color:#bfeaff}
+.diagbox pre{margin:0;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
 
 /* ---------- 量化拾色器：只有通道调节条 ---------- */
 .csb{display:grid;gap:2px;width:100%;height:100%;padding:5px 7px;box-sizing:border-box;align-content:stretch}
@@ -771,10 +975,11 @@ button.wide.danger{color:var(--bad)}
 .csv{flex:0 0 auto;min-width:2.4em;text-align:right;font-size:9px;color:#9aa0aa;font-style:normal;font-variant-numeric:tabular-nums;line-height:1}
 .csb.tall .csv{min-width:3.1em;font-size:12px}
 
-/* 量化拾色器设置面板 */
-.csmodels{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
-.csval{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#cfd3da}
-.csval b{font-weight:600;font-size:13px;color:#e8ebf0}
+/* 色板 / 量化拾色器设置面板里的选项：一行三个等宽格子，末行居中；名字太长就截断 */
+.csmodels{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;
+  flex:1 1 auto;min-width:0}
+.csval{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--tx3)}
+.csval b{font-weight:600;font-size:14px;color:var(--tx)}
 .csselect{width:100%;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#22252b;color:#dfe3ea;font-size:12px;font-family:inherit}
 /* 抓手：整块都是一拖动面 */
 .hand{position:absolute;inset:0;display:flex;flex-direction:column;
@@ -831,13 +1036,14 @@ button.wide.danger{color:var(--bad)}
 .pitem.live .pnm{color:#cfe4ff}
 
 /* 色板设置面板 */
-.palnew{display:flex;gap:6px;align-items:center}
-.palnew input{flex:1 1 auto;min-width:0;padding:9px 10px;border-radius:9px;
-  border:1px solid rgba(255,255,255,.12);background:#22252b;color:#dfe3ea;
-  font-size:12px;font-family:inherit;outline:none}
-.palnew input:focus{border-color:var(--ac)}
-.paledit{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 2px}
-.pe{display:block;aspect-ratio:1;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
+.palnew{display:flex;gap:8px;align-items:center;width:100%}
+.palnew input{flex:1 1 auto;min-width:0}
+.sheet .palnew .chip{height:38px;padding:0 16px;border-radius:10px;
+  background:var(--acd);border-color:transparent;color:#cfe9f7}
+/* 色块托盘：一格一个色块，摆在槽里，不是漂在面板上的散块 */
+.paledit{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:6px;
+  padding:8px;border-radius:10px;background:var(--s2);border:1px solid var(--line)}
+.pe{display:block;aspect-ratio:1;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
   touch-action:none;position:relative}
 .pe.off{opacity:.35}
 
@@ -859,6 +1065,63 @@ button.wide.danger{color:var(--bad)}
 }
 .boot-btn.pri{background:var(--acd);border-color:transparent;color:#cfe9f7}
 .boot-btn[hidden]{display:none}
+
+/* ---------- 首次进入：选设备 ---------- */
+.modegate{
+  position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+  padding:22px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--tint) 0%, rgba(0,0,0,0) 62%),
+    var(--bg);
+}
+.modegate[hidden]{display:none}
+.mg-card{width:100%;max-width:430px;text-align:center}
+.mg-brand{font-size:11px;letter-spacing:2.8px;text-transform:uppercase;color:var(--tx3)}
+.mg-title{margin-top:10px;font-size:23px;font-weight:650;color:var(--tx);letter-spacing:.2px}
+.mg-sub{margin-top:9px;padding:0 10px;font-size:12px;line-height:1.65;color:var(--tx2)}
+.mg-opts{display:flex;gap:10px;margin-top:22px}
+.mg-opt{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;
+  padding:14px 8px 12px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--s2),var(--s1));
+  transition:border-color .15s,transform .12s,background .15s;
+}
+.mg-opt:active{transform:scale(.97);border-color:var(--ac)}
+.mg-stage{width:100%;height:96px;display:flex;align-items:center;justify-content:center}
+/* 小预览就是真网格：列宽/行高按 4×8、12×7 画出来 */
+.mg-prev{
+  display:block;border-radius:6px;border:1px solid var(--line);
+  background-color:var(--s3);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.mg-prev.phone{
+  width:44px;height:88px;
+  background-image:
+    repeating-linear-gradient(to right,rgba(255,255,255,.10) 0 1px,transparent 1px 25%),
+    repeating-linear-gradient(to bottom,rgba(255,255,255,.10) 0 1px,transparent 1px 12.5%);
+}
+.mg-prev.tablet{
+  width:120px;height:70px;
+  background-image:
+    repeating-linear-gradient(to right,rgba(255,255,255,.10) 0 1px,transparent 1px 8.3333%),
+    repeating-linear-gradient(to bottom,rgba(255,255,255,.10) 0 1px,transparent 1px 14.2857%);
+}
+.mg-name{margin-top:10px;font-size:14px;font-weight:600;color:var(--tx)}
+.mg-meta{margin-top:3px;font-size:10.5px;color:var(--tx3);letter-spacing:.3px}
+.mg-note{margin-top:16px;font-size:10.5px;color:var(--tx3)}
+
+/* 设置页：设备布局二选一 */
+.moderow{display:flex;gap:8px}
+.modeopt{
+  flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:11px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--s2);text-align:left;
+}
+.modeopt .mo-name{font-size:13px;color:var(--tx)}
+.modeopt .mo-meta{font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.modeopt:active{background:var(--s3)}
+.modeopt.on{border-color:var(--ac);background:var(--acd)}
+.modeopt.on .mo-name{color:#dceeff}
+.modeopt.on .mo-meta{color:#9fc6da}
 
 /* 已连过一次后再掉线：只在顶部压一条，不挡着继续看/操作 */
 .lostbar{
@@ -930,10 +1193,10 @@ button.wide.danger{color:var(--bad)}
   --mat-img:linear-gradient(160deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.03) 20%,rgba(255,255,255,0) 44%);
   /* 内发光：光从边往里淡掉，玻璃厚的地方更亮；底边那一条是背后折回来的光 */
   --mat-shadow:inset 0 1px 0 rgba(255,255,255,.34),
-               inset 0 0 22px rgba(255,255,255,.06),
-               inset 0 -18px 26px -16px rgba(255,255,255,.12),
+               inset 0 0 14px rgba(255,255,255,.06),
+               inset 0 -14px 20px -14px rgba(255,255,255,.12),
                0 1px 0 rgba(255,255,255,.04),
-               0 12px 30px -10px rgba(0,10,22,.46);
+               0 6px 16px -8px rgba(0,10,22,.44);
   /* 20px：把背景糊成一团柔和的色晕，不是一块块看得见的光斑。
      透亮 = 看得见背景的「色调」，看不见背景的「结构」 */
   --mat-blur:20px;
@@ -1020,7 +1283,12 @@ button.wide.danger{color:var(--bad)}
 }
 
 /* 旋钮：弧线发光 + 一块底盘，从「一圈线」变成「一个旋钮」 */
-[data-theme] .knob svg{position:relative;z-index:1;filter:var(--knob-glow)}
+/* 光晕只在静止时挂：drop-shadow 是逐帧重算的模糊，旋钮一转就等于每帧
+   重光栅一整块 SVG，弱 GPU 上直接掉一半帧。拖动期间（.drag）摘掉，
+   松手再挂回来——手指挡着盘面，没人看得见这点发光。 */
+[data-theme] .knob svg{position:relative;z-index:1}
+[data-theme] .knob:not(.drag) svg{filter:var(--knob-glow)}
+[data-theme] .knob.drag svg{filter:none}
 [data-theme] .knob::before{
   content:'';position:absolute;left:50%;top:50%;width:76%;aspect-ratio:1;
   transform:translate(-50%,-50%);border-radius:50%;
@@ -1098,6 +1366,23 @@ button.wide.danger{color:var(--bad)}
   border-radius:20px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 44px rgba(0,10,22,.5);
 }
+/* 面板里的格子：薄玻璃；输入框和步进器压暗一档，一眼分得出「能按的」和「能填的」 */
+[data-theme="liquid"] .sheet .field,
+[data-theme="liquid"] .sheet .btnrow,
+[data-theme="liquid"] .sheet .paledit,
+[data-theme="liquid"] .sheet .picker-list{
+  background-color:rgba(255,255,255,.05);
+  border-color:rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+[data-theme="liquid"] .sheet input[type=text],
+[data-theme="liquid"] .sheet .stepper{
+  background-color:rgba(0,0,0,.18);
+  border-color:rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.25);
+}
+[data-theme="liquid"] .sheet .hintline{background:rgba(255,255,255,.04)}
+[data-theme="liquid"] .sheet .hintline.warn{background:rgba(255,170,60,.10)}
 /* 设置页和主面板是同一个世界：同一张底子，别让它变成另一块黑板 */
 [data-theme="liquid"] .setpage{background-color:var(--bg);background-image:var(--liq-bg)}
 
@@ -1347,7 +1632,7 @@ html[data-hue]:not([data-theme]) .tray-item:active{
   --mat-shadow:inset 0 1px 0 rgba(255,255,255,.075),
                inset 0 -1px 0 rgba(0,0,0,.42),
                0 1px 0 rgba(255,255,255,.03),
-               0 10px 22px -6px rgba(0,0,0,.58);
+               0 5px 12px -5px rgba(0,0,0,.56);
   --mat-blur:0px;
 
   /* 键帽：面上亮、底下暗，外面再挂一圈侧壁 + 投影 */
@@ -1355,7 +1640,7 @@ html[data-hue]:not([data-theme]) .tray-item:active{
   --cap-shadow:inset 0 1px 0 rgba(255,255,255,.17),
                inset 0 -1px 0 rgba(0,0,0,.34),
                0 2px 0 #131619,
-               0 4px 9px rgba(0,0,0,.46);
+               0 3px 6px rgba(0,0,0,.44);
   /* 按到底：侧壁没了，改成一道内凹的暗影 */
   --cap-down:inset 0 1px 3px rgba(0,0,0,.60),
              inset 0 -1px 0 rgba(255,255,255,.05);
@@ -1394,8 +1679,11 @@ html[data-hue]:not([data-theme]) .tray-item:active{
 [data-theme="instr"] .mod > canvas,
 [data-theme="instr"] .wheel canvas{border-radius:8px}
 /* 取色器：整块当成一个凹进去的表盘——外沿一道暗边 + 一圈很淡的内阴影。
-   只压最外 14px，色环本身不受影响。 */
-[data-theme="instr"] .mod-colorwheel{position:relative}
+   只压最外 14px，色环本身不受影响。
+   ⚠️ 这里绝对不能写 position:relative：.mod 靠 position:absolute + left/top 定在
+   格子上，一旦变成 relative 就退回文档流，top 变成「在前一个色轮堆叠下来的位置
+   再往下挪」，于是每多一个拾色器就整体往下压一大截——数据坐标明明在 (6,2)，
+   屏幕上却画在第 6 行。绝对定位本身已经是 ::after 的包含块，不需要这条。 */
 [data-theme="instr"] .mod-colorwheel::after{
   content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.60),inset 0 0 14px rgba(0,0,0,.30);
@@ -1608,6 +1896,26 @@ html[data-hue]:not([data-theme]) .tray-item:active{
 [data-theme="instr"] .drawer{border-radius:14px 0 0 14px;box-shadow:-14px 0 34px rgba(0,0,0,.55)}
 [data-theme="instr"] .drawer.left{border-radius:0 14px 14px 0;box-shadow:14px 0 34px rgba(0,0,0,.55)}
 [data-theme="instr"] .sheet{border-radius:14px 14px 0 0;box-shadow:0 -14px 34px rgba(0,0,0,.5)}
+/* 面板里的格子：一块软键帽的底板；里面的输入框和步进器是凹槽 */
+[data-theme="instr"] .sheet .field,
+[data-theme="instr"] .sheet .btnrow,
+[data-theme="instr"] .sheet .paledit,
+[data-theme="instr"] .sheet .picker-list{
+  background-color:var(--s2);
+  background-image:var(--cap-soft);
+  border-color:rgba(0,0,0,.58);
+  box-shadow:var(--cap-soft-shadow);
+}
+[data-theme="instr"] .sheet input[type=text],
+[data-theme="instr"] .sheet .stepper{
+  background:var(--well);border-color:transparent;box-shadow:var(--well-shadow);
+}
+[data-theme="instr"] .sheet .hintline{
+  background:rgba(0,0,0,.24);box-shadow:inset 0 1px 2px rgba(0,0,0,.42);
+}
+[data-theme="instr"] .sheet .hintline.warn{
+  background:rgba(255,170,60,.08);box-shadow:inset 2px 0 0 var(--warn),inset 0 1px 2px rgba(0,0,0,.42);
+}
 [data-theme="instr"] .sethead{border-bottom:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(255,255,255,.04)}
 [data-theme="instr"] .lfooter{border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
 
@@ -1687,3 +1995,61 @@ html[data-hue]:not([data-theme]) .tray-item:active{
   box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.25),0 3px 6px rgba(0,0,0,.5);
 }
 .themebtn[data-t="instr"].on i{box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.25),0 0 0 3px var(--ac)}
+
+/* ================= 省电外观（性能守护） =================
+   data-perf="eco" 时把「模糊」这一类绘制全部掐掉：box-shadow 的 blur、
+   旋钮的 drop-shadow、内发光、backdrop-filter、玻璃档的折射描边。
+   保留 0 模糊的硬边（上沿高光、下沿暗缝、键帽侧壁），形状与配色不动，
+   所以远看还是同一块面板，只是没那么"润"。
+   main.js 会在手指按下后的两秒里采帧间隔，持续掉帧才切过来；
+   设置页也可以手动锁成「省电」或「完整」。 */
+html[data-perf="eco"]{
+  --mat-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.35);
+  --cap-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.30),0 1px 0 #131619;
+  --cap-soft-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 1px 0 #131619;
+  --well-shadow:inset 0 0 0 1px rgba(0,0,0,.45);
+  --knob-glow:none;
+  --knob-disc-shadow:inset 0 1px 1px rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.55);
+  --mat-blur:0px;
+}
+html[data-perf="eco"] .mod{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  text-shadow:none!important;
+}
+html[data-perf="eco"] .setpage,
+html[data-perf="eco"] .drawer,
+html[data-perf="eco"] .sheet{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-perf="eco"] .knobdot{box-shadow:0 0 0 1px rgba(0,0,0,.55)!important}
+html[data-perf="eco"] .fill{box-shadow:none!important}
+html[data-perf="eco"] .toast,
+html[data-perf="eco"] .cfm-box{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 10px rgba(0,0,0,.45)!important;
+}
+/* 软件光栅（安卓兼容层 / 无 GPU 的 WebView）里，每一块渐变底都要逐像素算：
+   16 个模块各铺一层 400×400 的 linear-gradient，2 倍屏就是一千多万像素。
+   省电档把它们换成纯色，纹理几乎看不出差别，填充量直接掉一个档次。 */
+html[data-perf="eco"] .mod{background-image:none!important}
+html[data-perf="eco"] .act,
+html[data-perf="eco"] .chip,
+html[data-perf="eco"] .setbtn,
+html[data-perf="eco"] .rowbtns button,
+html[data-perf="eco"] .bbs,
+html[data-perf="eco"] .mode,
+html[data-perf="eco"] .pset,
+html[data-perf="eco"] .pitem,
+html[data-perf="eco"] .tray-item,
+html[data-perf="eco"] .modebtn,
+html[data-perf="eco"] .phead{
+  background-image:none!important;
+}
+/* 折射描边靠 mask 挖环，是整层再算一遍；色轮表的 14px 内阴影同理。
+   这两样在软件渲染里最贵，省电档整条摘掉。 */
+html[data-perf="eco"] .mod::after{display:none!important}
+/* ---------- 硬兜底 ----------
+   模块必须永远 absolutely 定位在格子上。以前仪表主题的
+   `[data-theme="instr"] .mod-colorwheel{position:relative}` 把拾色器踢回文档流，
+   于是它的 top 变成「相对前一个色轮堆叠后的位置」，每多加一个拾色器就往下压一截。
+   数据坐标一直是对的，错的是绘制。这条比任何主题规则都硬，堵死这一类问题。 */
+#board .grid > .mod{position:absolute}

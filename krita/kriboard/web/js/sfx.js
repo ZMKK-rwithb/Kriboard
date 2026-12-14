@@ -14,8 +14,16 @@
 
   var KEY = 'kriboard.sfx.v1';
   var VOL_KEY = 'kriboard.sfx.vol';
+  var DRAG_KEY = 'kriboard.dragsfx.v2';   // v2：只有 '0' 才是抬手响，没有值 = 连续
   var on = true;
   try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* 隐私模式 */ }
+
+  /* 连续音（滑块摩擦、旋钮刻度）默认跟随手指一直响，这是手感的一部分。
+     只在音频要排队的环境里才需要切成「抬手响」——安卓兼容层、蓝牙耳机、
+     或者系统音频缓冲偏大的机器：连续响会一直把这段延迟暴露出来，听起来像慢半拍。
+     那个开关在 设置 → 反馈 → 拖动音效，默认「连续」。 */
+  var live = true;
+  try { live = localStorage.getItem(DRAG_KEY) !== '0'; } catch (e) { /* 忽略 */ }
 
   var vol = 85;
   try {
@@ -62,7 +70,10 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       try {
-        actx = new AC();
+        // interactive：让浏览器走最小缓冲。默认的 balanced 在移动端经常
+        // 给到 100ms 以上，按键音会明显落后于手指。
+        try { actx = new AC({ latencyHint: 'interactive' }); }
+        catch (e0) { actx = new AC(); }
         master = actx.createGain();
         master.gain.value = gainValue();
 
@@ -88,10 +99,10 @@
         bus = actx.createGain();
         bus.gain.value = 1;
         bus.connect(master);
-        var room = makeRoom(0.11);
+        var room = makeRoom(0.05);
         if (room) {
           var send = actx.createGain();
-          send.gain.value = 0.16;
+          send.gain.value = 0.09;
           bus.connect(send);
           send.connect(room);
           room.connect(master);
@@ -183,12 +194,7 @@
        不再一颗一颗地敲 —— 那种「叮」听起来像气泡，音高再跟着色相变
        就像有人在耳边弹音阶。 */
     colorwheel: function (t) { hiss(t, 'bandpass', 900, 0.8, 0.07, 0.09, 1600); },
-    /* 通道条：p 是第几条，p2 是这条走到哪 */
-    colorbars:  function (t, p, p2) {
-      var f = 360 + (p || 0) * 45 + (p2 || 0) * 320;
-      tone(t, 'triangle', f, f * 0.94, 0.03, 0.12, 0.003);
-      hiss(t, 'bandpass', 3000, 2, 0.008, 0.06);
-    },
+    /* 通道条：不再用短音了，拖动时和色相环走同一套「拨星星」，见下面的 STAR */
     /* 图层条：软一点的「啵」 */
     layerstrip: function (t) { tone(t, 'sine', 430, 290, 0.06, 0.16, 0.004); tick(t, 0.5, 2400); },
     /* 色板：敲一块小瓷砖 */
@@ -262,98 +268,139 @@
     try { fn(ac.currentTime + 0.001, param, param2); } catch (e) { /* 音频设备异常不该影响操作 */ }
   }
 
-  /* ---------- 连续音：色相环这类「一直拖着走」的控件 ----------
-     原来色轮是每 60ms 敲一颗带音高的短音：实测 31% 的时间是静音，
-     峰值是中间值的 19 倍，频谱质心在 461~1894Hz 之间跳（4.1 倍）。
-     听感就是「气泡」+「音阶」，而且手指停在色相环上不动时也在响。
+  /* ---------- 色相环：拨星星 ----------
+     三版下来用户要的是「星辰拨动」：像踩在星辰沙滩上，一脚一颗，柔和、不亮、不刺耳。
+     - 第一版：每 60ms 敲一颗带音高的短音 → 「气泡」+「音阶」；
+     - 第二版：一条常驻的噪声带 → 「像暴风雨、像噪声」；
+     - 第三版：两条常驻的正弦 → 「不符合审美」。
 
-     改成一条常驻的噪声带：
-     - 手指一动就淡入，停手 90ms 自动淡出，声音只代表「在滑」，不占耳朵；
-     - 中心频率只跟着色相做 1.25 倍的小幅滑动，不指望靠它分辨色相；
-     - 高通 + 低通把噪声收成一条柔和的「沙」，不是「嘶」；
-     - 淡入淡出全用 setTargetAtTime 走指数曲线，没有一颗一颗的起音。 */
+     这一版是「一颗一颗地拨」，但和第一版不是一回事：
+     - 音高固定（392Hz 主音 + 一下高八度的泛音），不跟色相走，没有音阶；
+     - 拨不拨看手指走了多远：色相每走约 11°、或明度 / 饱和度每变 3% 拨一颗，
+       拖得快时最快 10 颗 / 秒，所以是「一串」而不是「机关枪」；
+     - 每颗 5ms 起音 + 指数衰减，尾巴约 0.8 秒，前后几颗叠在一起是连绵的；
+     - 另挂一条 1.8 秒的合成混响（低通过的，不是嘶嘶声），尾巴散开就是「星」；
+     - 30% 的概率在 45~75ms 后跟一颗很轻的纯五度泛音（587Hz，固定），是「闪」；
+     - 主音 392、泛音 784、星音 587，全在 800Hz 以下，没有 2kHz 以上的亮。 */
 
-  var VOICE_LEVEL = 0.085;      // 连续音比短音省得多，这个值实测峰值约 0.3
-  var VOICE_IDLE = 90;         // 停手多久开始淡出（ms）
-  var VOICE_F0 = 820;           // 中心频率下限
-  var VOICE_SPAN = 0.25;        // 中心频率随色相上浮 25%
+  var STAR = {
+    f0: 392,          // 主音，固定，不随色相变
+    level: 0.020,     // 主音电平：乘总音量 5.19 后单颗峰值约 0.11，比短音键帽低 18dB
+    tau: 0.12,        // 主音衰减时间常数（s），约 0.83s 掉到 -60dB
+    edge: 0.26,       // 高八度泛音音量（相对主音）
+    edgeTau: 0.03,    // 泛音衰减时间常数（s），很快就收掉，不留亮
+    sparkF: 587,      // 星音：主音上方纯五度，固定
+    spark: 0.16,      // 星音音量（相对主音）
+    sparkTau: 0.06,   // 星音衰减时间常数（s）
+    sparkP: 0.3,      // 星音出现概率
+    gap: 95,          // 两颗之间最短间隔（ms）
+    dense: 130,       // 上一颗离得比这还近，就按「密集」处理：降音量、不加星
+    step: 0.03,       // 手指要走多远才拨下一颗（色相约 11°，明度 / 饱和度 3%）
+    send: 0.75        // 送进星尘混响的比例（实测尾巴在 0.5s 处约比峰值低 28dB）
+  };
 
-  function loopNoise(ac, sec) {
-    var n = Math.floor(ac.sampleRate * sec);
-    var buf = ac.createBuffer(1, n, ac.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
+  /* 星尘混响的脉冲响应：25ms 预延迟 + 指数衰减的低通噪声。
+     低通是为了尾巴「暖」——高频一多就成了嘶嘶声。 */
+  function makeStarTail() {
+    try {
+      var sr = actx.sampleRate, dur = 1.8, pre = Math.floor(sr * 0.025), n = Math.floor(sr * dur);
+      var buf = actx.createBuffer(2, n, sr);
+      for (var c = 0; c < 2; c++) {
+        var d = buf.getChannelData(c), lp = 0, i;
+        for (i = pre; i < n; i++) {
+          var t = (i - pre) / sr;
+          lp += ((Math.random() * 2 - 1) - lp) * 0.24;          // 一阶低通，约 1.8kHz
+          d[i] = lp * Math.exp(-t / 0.38) * Math.min(1, (n - i) / (sr * 0.2));
+        }
+      }
+      var cv = actx.createConvolver();
+      cv.normalize = true;
+      cv.buffer = buf;
+      return cv;
+    } catch (e) { return null; }
+  }
+
+  /* 星星的落点：干声走总线，另分一路进星尘混响。只建一次，之后一直留着。 */
+  var starBus = null;
+  function starIn() {
+    if (starBus) return starBus;
+    var ac = ensure();
+    if (!ac) return null;
+    starBus = ac.createGain();
+    starBus.gain.value = 1;
+    starBus.connect(bus);
+    var cv = makeStarTail();
+    if (cv) {
+      var send = ac.createGain();
+      send.gain.value = STAR.send;
+      starBus.connect(send);
+      send.connect(cv);
+      cv.connect(master);
+    }
+    return starBus;
+  }
+
+  /* 一颗：f 频率 / lv 电平 / tau 衰减时间常数 / at 起音时长 */
+  function ping(ac, dest, t, f, lv, tau, at) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(lv, t + at);
+    g.gain.setTargetAtTime(0, t + at, tau);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + at + tau * 7);
   }
 
   function makeVoice() {
     var ac = ensure();
     if (!ac) return null;
-    var src = ac.createBufferSource();
-    src.buffer = loopNoise(ac, 2.3);   // 2.3s 一循环，循环点听不出来
-    src.loop = true;
+    var dest = starIn();
+    if (!dest) return null;
+    var lastP = null, lastS = null, lastV = null, lastAt = 0, acc = 0;
 
-    var hp = ac.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 240; hp.Q.value = 0.5;
-    var lp = ac.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.6;
-    var bp = ac.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = VOICE_F0; bp.Q.value = 0.7;
-    var g = ac.createGain();
-    g.gain.value = 0.0001;
-
-    src.connect(hp); hp.connect(lp); lp.connect(bp); bp.connect(g); g.connect(bus);
-    src.start();
-
-    var idle = null, dead = null, alive = true;
-
-    function fade(to, tc) {
-      var t = ac.currentTime;
-      try {
-        // cancelScheduledValues 会把进行中的指数逼近也一起抹掉，
-        // 换成 cancelAndHoldAtTime 才是「从当前值接着走」，不会跳
-        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t);
-        else g.gain.cancelScheduledValues(t);
-        g.gain.setTargetAtTime(to, t, tc);
-      } catch (e) { /* 忽略 */ }
-    }
-    function teardown() {
-      if (!alive) return;
-      alive = false;
-      clearTimeout(idle); clearTimeout(dead);
-      try { src.stop(); } catch (e) { /* 忽略 */ }
-      try { g.disconnect(); } catch (e) { /* 忽略 */ }
+    function fire(now, dense) {
+      lastAt = now;
+      var lv = STAR.level * (0.86 + Math.random() * 0.28);   // 每颗差一点点
+      if (dense) lv *= 0.8;
+      var t = ac.currentTime + 0.002;
+      ping(ac, dest, t, STAR.f0, lv, STAR.tau * (0.9 + Math.random() * 0.2), 0.005);
+      ping(ac, dest, t, STAR.f0 * 2, lv * STAR.edge, STAR.edgeTau, 0.003);
+      if (!dense && Math.random() < STAR.sparkP) {
+        ping(ac, dest, t + 0.045 + Math.random() * 0.03, STAR.sparkF, lv * STAR.spark, STAR.sparkTau, 0.004);
+      }
     }
 
     return {
-      /* p：0~1 的位置参数，只用来小幅偏移中心频率 */
-      set: function (p) {
-        if (!alive || !on) return;
-        clearTimeout(idle); clearTimeout(dead);
-        var t = ac.currentTime;
-        var q = Math.max(0, Math.min(1, p || 0));
-        try { bp.frequency.setTargetAtTime(VOICE_F0 * (1 + VOICE_SPAN * q), t, 0.03); } catch (e) {}
-        fade(VOICE_LEVEL, 0.018);
-        idle = setTimeout(function () {
-          fade(0, 0.05);
-          dead = setTimeout(teardown, 400);
-        }, VOICE_IDLE);
+      /* p 色相 0~1，s / v 是饱和度、明度 0~1。三者里走得最远的那个决定什么时候拨下一颗 */
+      set: function (p, s, v) {
+        if (!on) return;
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        p = Math.max(0, Math.min(1, p || 0));
+        s = Math.max(0, Math.min(1, s || 0));
+        v = Math.max(0, Math.min(1, v || 0));
+        if (lastP === null) {                 // 这次拖动的第一颗：直接拨
+          if (now - lastAt >= STAR.gap) fire(now, now - lastAt < STAR.dense);
+          lastP = p; lastS = s; lastV = v;
+          return;
+        }
+        acc += Math.max(Math.abs(p - lastP), Math.abs(s - lastS), Math.abs(v - lastV));
+        lastP = p; lastS = s; lastV = v;
+        if (acc >= STAR.step && now - lastAt >= STAR.gap) {
+          acc = 0;
+          fire(now, now - lastAt < STAR.dense);
+        }
       },
-      stop: function () {
-        if (!alive) return;
-        clearTimeout(idle);
-        fade(0, 0.05);
-        clearTimeout(dead);
-        dead = setTimeout(teardown, 400);
-      },
-      isAlive: function () { return alive; }
+      /* 抬手：已经拨出去的星星让它们自己响完 */
+      stop: function () { lastP = null; lastS = null; lastV = null; acc = 0; },
+      isAlive: function () { return true; }
     };
   }
 
   var NULL_VOICE = { set: function () {}, stop: function () {}, isAlive: function () { return false; } };
   var voices = {};
 
-  /* 拿一条连续音；死了（淡出完拆掉）就重建一条 */
+  /* 拿一条「拨星星」的声音；kind 只是记账用的，色相环和通道条各记各的 */
   function voice(kind) {
     if (!on) return NULL_VOICE;
     var v = voices[kind];
@@ -379,14 +426,25 @@
     voiceStop: voiceStop,
     unlock: ensure,
     kinds: Object.keys(MAP),
+    /* 拖动过程中要不要连续发声。false = 抬手响一次（低延迟环境默认） */
+    live: live,
+    setLive: function (v) {
+      live = !!v;
+      try { localStorage.setItem(DRAG_KEY, live ? '1' : '0'); } catch (e) { /* 忽略 */ }
+      KB.sfx.live = live;
+    },
     /* 调试 / 自检用：拿总输出节点挂分析器，确认每个音真的出声 */
     _out: function () { return outNode || master; },
     _ctx: function () { return actx; },
+    _star: function () { return STAR; },
     isOn: function () { return on; },
     set: function (v) {
       on = !!v;
       try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* 忽略 */ }
-      // 关掉音效时正在响的连续音也要停，不然要等它自己淡出
+      // 关掉音效时已经拨出去的星星也要收掉：把星星总线压到 0，再开时放回来
+      if (starBus && actx) {
+        try { starBus.gain.setTargetAtTime(on ? 1 : 0, actx.currentTime, 0.02); } catch (e) { /* 忽略 */ }
+      }
       if (!on) voiceStopAll();
       else ensure();
     },

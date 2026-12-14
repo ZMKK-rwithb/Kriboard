@@ -6,6 +6,8 @@
 (function () {
   'use strict';
 
+  var HSY_GAMMA = 2.2;  // 与 Krita advancedColorSelector/gamma 同步
+
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
   /* ---------------- 色彩模型的通道表 ---------------- */
@@ -97,37 +99,67 @@
   }
 
   // HSI：I 是三分量平均，S 用 1 - min/I
-  function hsi2rgb(h, s, i) {
+  // Krita KoColorConversions.cpp::HSYToRGB。HSI 就是 R=G=B=1/3。
+  function weightedToRGB(h, s, y, wr, wg, wb) {
     h = ((h % 1) + 1) % 1;
-    var r = i * (1 + s * Math.cos(2 * Math.PI * h) / Math.cos(Math.PI / 3 - 2 * Math.PI * h * 0.5));
-    var g = 3 * i - r - (i * (1 - s));
-    var b = 3 * i - r - g;
-    return [clamp01(r), clamp01(g), clamp01(b)];
+    var seg = h * 6, sector = Math.floor(seg) % 6;
+    var x0 = 1 - Math.abs((seg % 2) - 1);
+    var pure = [[1, x0, 0], [x0, 1, 0], [0, 1, x0],
+      [0, x0, 1], [x0, 0, 1], [1, 0, x0]][sector];
+    var maxSat = wr * pure[0] + wg * pure[1] + wb * pure[2];
+    var la = y <= maxSat ? y / maxSat * 0.5 : (y - maxSat) / (1 - maxSat) * 0.5 + 0.5;
+    var c = s * (y <= maxSat ? 2 * la : 2 - 2 * la);
+    var r = pure[0] * c, g = pure[1] * c, b = pure[2] * c;
+    var m = y - wr * r - wg * g - wb * b;
+    return [Math.max(0, r + m), Math.max(0, g + m), Math.max(0, b + m)];
+  }
+
+  function hsi2rgb(h, s, i) {
+    return weightedToRGB(h, s, i, 1 / 3, 1 / 3, 1 / 3).map(clamp01);
+  }
+
+  function linearSrgb(q) {
+    q = Math.max(0, q);
+    return q <= 0.04045 ? q / 12.92 : Math.pow((q + 0.055) / 1.055, 2.4);
+  }
+
+  function gammaSrgb(q) {
+    q = Math.max(0, q);
+    return q <= 0.0031308 ? q * 12.92 : 1.055 * Math.pow(q, 1 / 2.4) - 0.055;
+  }
+
+  // Krita 的 HSY 先在线性空间计算 luma，再用 sRGB TRC 编码，Y 显示值带 2.2 gamma。
+  function hsy2rgb(h, s, y) {
+    return weightedToRGB(h, s, Math.pow(y, HSY_GAMMA), 0.2126, 0.7152, 0.0722)
+      .map(function (q) { return clamp01(gammaSrgb(q)); });
+  }
+
+  function weightedFromRGB(r, g, b, wr, wg, wb) {
+    var mn = Math.min(r, g, b), mx = Math.max(r, g, b), c = mx - mn;
+    var y = wr * r + wg * g + wb * b, h = 0, s = 0;
+    if (c > 0) {
+      if (mx === r) h = (g - b) / c + (mn === b ? 0 : 6);
+      else if (mx === g) h = (b - r) / c + 2;
+      else h = (r - g) / c + 4;
+      h = ((h / 6) % 1 + 1) % 1;
+      var seg = h * 6, sec = Math.floor(seg) % 6, x0 = 1 - Math.abs((seg % 2) - 1);
+      var pure = [[1, x0, 0], [x0, 1, 0], [0, 1, x0],
+        [0, x0, 1], [x0, 0, 1], [1, 0, x0]][sec];
+      var maxSat = wr * pure[0] + wg * pure[1] + wb * pure[2];
+      var la = y <= maxSat ? y / maxSat * 0.5 : (y - maxSat) / (1 - maxSat) * 0.5 + 0.5;
+      s = y <= maxSat ? c / (2 * la) : c / (2 - 2 * la);
+    }
+    return [h, Math.max(0, s), y];
   }
 
   function rgb2hsi(r, g, b) {
-    var i = (r + g + b) / 3;
-    if (i <= 1e-6) return [0, 0, 0];
-    var mn = Math.min(r, g, b);
-    var s = 1 - mn / i;
-    var num = 0.5 * ((r - g) + (r - b));
-    var den = Math.sqrt((r - g) * (r - g) + (r - b) * (g - b)) || 1e-6;
-    var h = Math.acos(Math.max(-1, Math.min(1, num / den))) / (2 * Math.PI);
-    if (b > g) h = 1 - h;
-    return [clamp01(h), clamp01(s), clamp01(i)];
-  }
-
-  // HSY 的 Y 是 luma，S 按 HSV 的定义取
-  function hsy2rgb(h, s, y) {
-    var hsv = hsv2rgb(h, s, 1);
-    var l = 0.299 * hsv[0] + 0.587 * hsv[1] + 0.114 * hsv[2];
-    var k = l > 1e-6 ? y / l : 0;
-    return [clamp01(hsv[0] * k), clamp01(hsv[1] * k), clamp01(hsv[2] * k)];
+    return weightedFromRGB(r, g, b, 1 / 3, 1 / 3, 1 / 3).map(clamp01);
   }
 
   function rgb2hsy(r, g, b) {
-    var hsv = rgb2hsv(r, g, b);
-    return [hsv[0], hsv[1], clamp01(0.299 * r + 0.587 * g + 0.114 * b)];
+    var out = weightedFromRGB(linearSrgb(r), linearSrgb(g), linearSrgb(b), 0.2126, 0.7152, 0.0722);
+    out[2] = Math.pow(Math.max(0, out[2]), 1 / HSY_GAMMA);
+    return out.map(clamp01);
   }
 
   // sRGB ⇄ XYZ（D65）
@@ -264,6 +296,25 @@
     return 'rgb(' + Math.round(rgb[0] * 255) + ',' + Math.round(rgb[1] * 255) + ',' + Math.round(rgb[2] * 255) + ')';
   }
 
+  /* 递给兄弟模块的颜色。
+     关键在 h：这个模型自己有色相通道时，把通道值原样带过去，绝不让对面从 RGB 反推。
+     低明度下一个通道差 1/255，反推出来的色相能跳十几度，滑块就是「抖」——
+     之前那套颜色同步的抖动就是这么来的。没有色相通道的模型（RGB / CMYK / Lab …）
+     才让对面自己算，那边有阈值兜着。 */
+  function packColor(model, vals, rgb) {
+    var mx = Math.max(rgb[0], rgb[1], rgb[2]);
+    var mn = Math.min(rgb[0], rgb[1], rgb[2]);
+    return {
+      rgb: [Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255)],
+      rgbf: rgb.slice(0, 3),
+      model: model,
+      vals: vals.slice(0, 3),
+      h: HAS_H[model] ? clamp01(vals[0]) * 360 : null,
+      s: mx > 1e-6 ? (mx - mn) / mx : 0,
+      v: mx,
+    };
+  }
+
   /* ---------------- 模块 ---------------- */
 
   function Bars(el, ctx, item) {
@@ -282,10 +333,17 @@
     el.appendChild(this.box);
 
     // 33ms（30Hz）拖着会明显慢半拍；12ms 差不多 83Hz，和手指采样对得上
-    this._sender = new KB.Throttle(12, function (rgb) {
+    this._sender = new KB.Throttle(12, function (packet) {
+      var rgb = packet.display || packet.rgb;
       self._sentRgb = rgb;
       self._sentAt = Date.now();
-      ctx.link.send('color.set', { rgb: rgb });
+      if (packet.model) {
+        ctx.link.send('color.set', { model: packet.model, vals: packet.vals,
+          // 兼容尚未重启的旧 server：它只把 rgb 参数转给新 backend。
+          rgb: { model: packet.model, vals: packet.vals } });
+      } else {
+        ctx.link.send('color.set', { rgb: rgb });
+      }
     });
 
     this.build();
@@ -393,14 +451,14 @@
 
   Bars.prototype.setColor = function (rgb) {
     if (this._drag) return;      // 正拖着别被后端回包拽回去
-    // 松手之后还有在路上的旧包：最后那几下拖动还没被 Krita 处理完，
-    // 回来的 rgb 是几百毫秒前的颜色，照着它重算会把刚拖到的位置弹回去。
-    // 只认自己发出去的那个值，或者等过了这段窗口再以后端为准。
-    // 900ms 覆盖蓝牙的慢回包（色轮用的是同一个量级）。
-    if (this._sentAt && Date.now() - this._sentAt < 900) {
-      var s = this._sentRgb;
-      if (!s || rgb[0] !== s[0] || rgb[1] !== s[1] || rgb[2] !== s[2]) return;
-    }
+    // 松手之后回来的包，就是我们自己刚发出去的那个颜色（Krita 色彩管理
+    // 可能把它挪了一两个数）。面板本来就停在这个颜色上，一个通道都别重算。
+    // 这不看时间窗口——晚到的包也算数，宁可不动，也不要照着回包把色相重算一遍。
+    var s = this._sentRgb;
+    if (s && Math.abs(rgb[0] - s[0]) <= 3 && Math.abs(rgb[1] - s[1]) <= 3 && Math.abs(rgb[2] - s[2]) <= 3) return;
+    // 松手之后还有在路上的旧包：送回的是几百毫秒前的颜色，这一段一律不认。
+    // 1200ms 覆盖蓝牙的慢回包（色轮用的是同一个量级）。
+    if (this._sentAt && Date.now() - this._sentAt < 1200) return;
 
     // 回包和面板正显示的颜色基本一样，就一个通道都别重算。
     // 同一个颜色经 Krita 色彩管理往返，通道值能差一两个；灰部、暗部反解
@@ -423,6 +481,57 @@
       if (locked || delta < 24 || chromaOf(rgb) < CHROMA_MIN) next[0] = this.vals[0];
     }
     this.vals = mergeDegenerate(this.model, next, this.vals);
+    this.paint();
+  };
+
+  /* 兄弟模块拖出来的颜色：同机同步。不走 setColor 那套「回包校正」的阈值，
+     数值原样落下去，两块面板才是同一个颜色、同一帧。
+     c 是 packColor 出来的 {rgb, h, s, v}；有色相通道就照它写，不从 RGB 反推。 */
+  Bars.prototype.setLocalColor = function (c) {
+    if (!c || this._drag) return;
+    var rgb = c.rgb || c;
+    // 有浮点 RGB 时以浮点为准；8 位色仅供色块显示，不能再参与通道计算。
+    if (c.rgbf) rgb = c.rgbf.map(function (q) { return q * 255; });
+    var direct = c.model === this.model && c.vals && c.vals.length >= this.vals.length;
+    var next = direct ? c.vals.slice(0, this.vals.length) : fromRGB(this.model, rgb);
+    // 色相环每次移动都喂一下，83Hz；颜色几乎没变就别重画那几条渐变轨道
+    var same = true;
+    for (var i = 0; i < next.length && i < this.vals.length; i++) {
+      if (Math.abs(next[i] - this.vals[i]) > 0.0015) { same = false; break; }
+    }
+    var hOk = HAS_H[this.model] && c.h != null && next.length > 0;
+    if (hOk) {
+      var hh = ((c.h % 360) + 360) % 360 / 360;
+      if (Math.abs(hh - this.vals[0]) > 0.002) same = false;
+    }
+    // 对方没给色相（它的模型没有 H 通道）：暗部 / 灰部一律不认 RGB 反推的色相，
+    // 保留自己原来的针。亮且浓的时候才跟着走，否则低明度下差 1 就是十几度。
+    var mxc = Math.max(rgb[0], rgb[1], rgb[2]), mnc = Math.min(rgb[0], rgb[1], rgb[2]);
+    var hKeep = !hOk && HAS_H[this.model] && next.length > 0 &&
+                !((mxc - mnc >= 64) && (mxc >= 96));
+    var oldH = this.vals[0];
+    this._sentRgb = rgb;             // 挡住随后的旧回包
+    this._sentAt = Date.now();
+    if (same) return;
+    this.vals = direct ? next : mergeDegenerate(this.model, next, this.vals);
+    // 合并之后再写色相：低明度下 mergeDegenerate 会判定「这个 H 对 RGB 没贡献」而回退，
+    // 但这里带过来的 H 是对方通道上的真值，不是反推出来的，必须照写
+    if (hOk) this.vals[0] = ((c.h % 360) + 360) % 360 / 360;
+    else if (hKeep) this.vals[0] = oldH;
+    this.paint();
+  };
+
+  // Krita F32 原生回包：无需 RGB 容差或 mergeDegenerate，这些只服务旧 U8 路径。
+  Bars.prototype.setNativeColor = function (c) {
+    if (!c || this._drag) return;
+    if (this.model === 'HSV') {
+      this.vals = c.vals.slice(0, 3);
+    } else {
+      var next = fromRGB(this.model, c.rgbf.map(function (q) { return q * 255; }));
+      if (HAS_H[this.model] && c.h != null) next[0] = ((c.h % 360) + 360) % 360 / 360;
+      this.vals = next;
+    }
+    this._sentRgb = c.rgb;
     this.paint();
   };
 
@@ -470,16 +579,19 @@
     this.vals[i] = n;
     this.paint();
     var rgb = toRGB(this.model, this.vals);
-    this._sender.push([
-      Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255),
-    ]);
-    if (KB.sfx) {
-      var t = (window.performance && performance.now) ? performance.now() : Date.now();
-      if (t - (this._sfxAt || 0) > 60) {
-        this._sfxAt = t;
-        KB.sfx.play('colorbars', i, n);
-      }
-    }
+    var c = packColor(this.model, this.vals, rgb);
+    // RGB 只负责画色块；发送给 Krita 的是原始模型分量。
+    this._sentRgb = c.rgb;
+    this._sentAt = Date.now();
+    this._lastOut = HAS_H[this.model]
+      ? { model: this.model, vals: this.vals.slice(0, 3), display: c.rgb }
+      : { display: c.rgb, rgb: c.rgb };
+    if (KB.board) KB.board.syncColor(c, this.item.id);
+    // 电脑那边：拖的过程中一个包都不发，抬手在 _end 里发一次最终值。
+    // 边拖边发会招来一堆中途颜色的回包，色彩管理算过之后照着校正，
+    // 会把刚拖到的色相弹回去——低明度下尤其明显。
+    // 星星：和色相环同一套音色，走多远拨一颗，音高固定
+    if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorbars').set(n, 0, 0);
   };
 
   Bars.prototype._end = function () {
@@ -493,8 +605,15 @@
     window.removeEventListener('pointerup', this._winUp, { capture: true });
     window.removeEventListener('pointercancel', this._winUp, { capture: true });
     this._winMove = null;
-    this._sender.flush();
-    if (KB.sfx) KB.sfx.play('colorbars', i, this.vals[i]);
+    // 松手把最终颜色发一次。拖的过程中一个包都没发，这里发出去的就是最终值，
+    // 中途没有别的包在路上，回包不会再把面板拽回去。
+    if (this._lastOut) {
+      if (KB.board) KB.board.noteColorSent(this._lastOut);
+      this._sender.push(this._lastOut);
+      this._sender.flush();
+    }
+    // 抬手：已经拨出去的星星让它们自己响完
+    if (KB.sfx && KB.sfx.voiceStop) KB.sfx.voiceStop('colorbars');
   };
 
   window.KB = window.KB || {};
@@ -504,4 +623,8 @@
   KB.csToRGB = toRGB;
   KB.csFromRGB = fromRGB;
   KB.csFmt = fmt;
+  KB.setHsyGamma = function (g) {
+    g = Number(g);
+    if (isFinite(g) && g > 0) HSY_GAMMA = g;
+  };
 })();

@@ -110,6 +110,14 @@ MODULE_REGISTRY = [
         "make": {},
     },
     {
+        # 整块图层控件：和抽屉里那套是同一个 LayersPanel，只是常驻在格子里。
+        # 平板 12×7：4×7 正好占满右侧一条，高度够放七八行图层。
+        "type": "layerpanel", "label": "图层面板",
+        "sizes": [[4, 7], [4, 6], [4, 5], [3, 7], [3, 6], [3, 5]],
+        "defaultSize": [4, 7],
+        "make": {},
+    },
+    {
         "type": "palette", "label": "色板",
         "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
         # pal 为空表示「跟着 Krita 当前选中的色板走」，连上后自动认
@@ -461,6 +469,13 @@ class Bridge:
         def brush(key):
             return lambda a: later(lambda: b.brush_set(key, a.get("v")))
 
+        def color_set(a):
+            model = a.get("model")
+            if model in ("HSV", "HSL", "HSI", "HSY") and isinstance(a.get("vals"), list):
+                # 只发一次最终值，等 Krita 实际回读；异常不能静默吞掉。
+                return p.submit(lambda: b.color_set_hsx(model, a.get("vals")), wait=True)
+            return later(lambda: b.color_set(a.get("rgb")))
+
         def layer_set(props_from):
             return lambda a: later(lambda: b.layer_set(a.get("id"), props_from(a)))
 
@@ -475,7 +490,7 @@ class Bridge:
             "param.set": lambda a: later(lambda: b.param_set(a.get("id"), a.get("v"))),
             "params.get": lambda a: p.submit(b.params, wait=True),
             "brush.step": lambda a: later(lambda: b.brush_step(a.get("k"), a.get("d", 0))),
-            "color.set": lambda a: later(lambda: b.color_set(a.get("rgb"))),
+            "color.set": color_set,
             # 抓手：整块拖动 → 画布滚动条。高频、不等回值，走 later 只排 8ms 的队
             "canvas.pan": lambda a: later(lambda: b.canvas_pan(a.get("dx"), a.get("dy"))),
             "canvas.paninfo": lambda a: p.submit(b._pan_info, wait=True),
@@ -505,7 +520,9 @@ class Bridge:
         import importlib
 
         from . import backends as mod
+        from . import native_color
 
+        importlib.reload(native_color)
         importlib.reload(mod)
         self.pump.submit(lambda: None, wait=True)
         self.backend = mod.KritaBackend()

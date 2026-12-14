@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kriboard</title>
+<style>html,body{margin:0;height:100%;background:#121213;color:#6f7a80;
+font:12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+display:flex;align-items:center;justify-content:center;letter-spacing:.14em}</style>
+</head><body>正在打开 Kriboard…
+<script>
+// 旧地址兜底：以前的书签指向 app110/app113 这类带版本的旧文件名，
+// 这里直接跳到固定入口，永远拿到最新那版
+try { location.replace('index.html?r=' + Date.now()); }
+catch (e) { location.href = 'index.html'; }
+</script>
+</body></html>

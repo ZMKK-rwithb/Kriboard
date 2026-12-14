@@ -4,7 +4,18 @@
 """
 
 import os
+import time
 import traceback
+
+
+def _plog(msg):
+    """面板打不开时，界面上不会报错，所以另留一份日志在临时目录里方便排查。"""
+    try:
+        path = os.path.join(os.environ.get("TEMP") or os.environ.get("TMP") or ".", "kriboard-panel.log")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
+    except Exception:  # noqa: BLE001
+        pass
 
 try:
     from krita import Krita, Extension
@@ -18,7 +29,7 @@ except ImportError:  # 允许在 Krita 外被 import（开发/测试用）
     QIcon = None
     AVAILABLE = False
 
-PLUGIN_VERSION = "0.0.1-beta2"
+PLUGIN_VERSION = "0.0.2-beta"
 
 
 class KriboardExtension(Extension):
@@ -29,6 +40,7 @@ class KriboardExtension(Extension):
         self.backend = None
         self._drain = None
         self._booted = False
+        self._panel = None
 
     # Krita 在插件启用时调用
     def setup(self):
@@ -67,29 +79,63 @@ class KriboardExtension(Extension):
     # Krita 为每个窗口调用一次，用来挂菜单项
     def createActions(self, window):
         try:
-            action = window.createAction("kriboard_address", "Kriboard in PC 面板地址")
-            action.triggered.connect(self._announce)
-            focus = window.createAction("kriboard_focus", "Kriboard in PC 专注模式")
+            action = window.createAction("kriboard_address", "Kriboard 网页端地址")
+            action.triggered.connect(lambda: self._show_panel(window))
+            focus = window.createAction("kriboard_focus", "Kriboard 专注模式")
             focus.triggered.connect(self._toggle_focus)
         except Exception:  # noqa: BLE001
-            traceback.print_exc()
+            _plog("createActions failed: " + traceback.format_exc())
 
     def _local_ip(self):
         from .server import lan_ip
         return lan_ip()
 
-    def _announce(self):
-        if not self._booted or self.bridge is None:
-            return
-        url = "http://%s:%d" % (self._local_ip(), self.bridge.port)
+    def _parent_widget(self, window):
+        """Krita 的 Window.qwindow() 在不同版本上返回 QWindow 或 QWidget，
+        QDialog 只吃 QWidget，所以这里探一下，不是就退回无父窗口。"""
         try:
-            win = Krita.instance().activeWindow()
-            view = win.activeView() if win else None
-            if view is not None:
-                view.showFloatingMessage("Kriboard in PC · %s" % url, QIcon(), 6000, 1)
+            from PyQt5.QtWidgets import QWidget
+            q = window.qwindow() if window is not None else None
+            if isinstance(q, QWidget):
+                return q
+            _plog("qwindow is not QWidget: %r" % type(q))
         except Exception:  # noqa: BLE001
-            pass
-        print("[kriboard] 手机打开: %s" % url)
+            _plog("parent probe failed: " + traceback.format_exc())
+        return None
+
+    def _show_panel(self, window):
+        """开/收「网页端地址」面板。同一块窗口留着复用，再点一次就收起来。"""
+        if self.bridge is None:
+            _plog("bridge is None, skip")
+            return
+        try:
+            url = "http://%s:%d" % (self._local_ip(), self.bridge.port)
+        except Exception:  # noqa: BLE001
+            url = "http://127.0.0.1:%d" % getattr(self.bridge, "port", 8765)
+        try:
+            from .panel import AddressPanel
+        except Exception:  # noqa: BLE001
+            _plog("import panel failed: " + traceback.format_exc())
+            return
+        if self._panel is None:
+            parent = self._parent_widget(window)
+            try:
+                self._panel = AddressPanel(url, parent)
+                _plog("panel created, parent=%s" % type(parent).__name__)
+            except Exception:  # noqa: BLE001
+                _plog("create failed: " + traceback.format_exc())
+                self._panel = None
+                return
+        else:
+            self._panel.set_url(url)
+        if self._panel.isVisible():
+            self._panel.hide()
+            _plog("panel hidden")
+        else:
+            self._panel.show()
+            self._panel.raise_()
+            self._panel.activateWindow()
+            _plog("panel shown, visible=%s size=%s" % (self._panel.isVisible(), self._panel.size()))
 
     def _toggle_focus(self):
         if self.backend is None:
@@ -99,6 +145,9 @@ class KriboardExtension(Extension):
 
     def teardown(self):
         try:
+            if self._panel is not None:
+                self._panel.close()
+                self._panel = None
             if self._drain is not None:
                 self._drain.stop()
             if self.bridge is not None:

@@ -7,7 +7,17 @@
    20261205-66：只有真掉线才响「掉线」音，重连期间静音，见 transport.js。
    20261205-67：动作条按键可换成 1×2 / 2×1 / 2×2，整条统一，见 modules.js。
    20261205-68：色相环改用连续音，不再一颗一颗敲，见 sfx.js。
-   20261205-69：删掉「铝」档，液态玻璃重做成透底 + 折射亮边，顶栏和设置页布局整理，见 app.css。 */
+   20261205-69：删掉「铝」档，液态玻璃重做成透底 + 折射亮边，顶栏和设置页布局整理，见 app.css。
+   20261205-70：模块设置面板重做——标题栏、每行一个格子、等宽选项网格、说明带底色，见 app.css。
+   20261205-71：色相环连续音从噪声带改成两条正弦（基音 + 纯五度），不再像暴风雨，见 sfx.js。
+   20261205-72：色相环改成「拨星星」——音高固定、按手指走多远一颗一颗拨、带星尘混响；量化拾色器用同一套音色，见 sfx.js。
+   20261205-73：两块拾色器同机同帧同步，见 board.js / colorwheel.js / colorbars.js。
+   20261205-74：量化拾色器边拖边写 Krita（12ms 节流），手机那一帧仍然先变，见 colorbars.js。
+   20261205-75：两块拾色器改传 {rgb,h,s,v}，低明度下色相不再从 RGB 反推，抖动画质回归问题解决，见 colorbars.js / colorwheel.js。
+   20261205-76：色准优先——拖动中一个包都不发，松手才发最终颜色，回包只认领不复算，见 modules.js / colorbars.js / colorwheel.js。
+   20261205-77：松手后的回包按「谁是我自己那颗」认领（颜色管理偏移也算），暗部一律不从 RGB 猜色相，见 board.js。
+   20261205-78：试验性的 RGB 挪格方案已在 v79 撤回，不作为最终修复。
+   20261205-79：松手直接发送 HSX 浮点，Krita 前景色用 F32 保存并按实际分量回读；HSI/HSY 换成官方换算。 */
 
 (function () {
   'use strict';
@@ -69,24 +79,31 @@
 
   LayersPanel.prototype.isOpen = function () { return this.open_; };
 
+  // 抽屉打开、或者面板上还挂着常驻的图层板（KB.layerMirrors）时，自己拉列表。
+  // 服务器推送不一定跟得上：Krita 桌面端把图层拖进组走的是 Krita 自己的操作，
+  // 推送链路有时到不了手机；轮询就完全绕开这条链路，最多一秒多就补上。
+  // 两个都没人看的时候自然停表，不留空转。
+  LayersPanel.prototype.ensurePoll = function () {
+    if (this._poll) return;
+    var self = this;
+    this._poll = setInterval(function () {
+      var mirrors = (window.KB && KB.layerMirrors) || [];
+      if (!self.open_ && !mirrors.length) {
+        clearInterval(self._poll); self._poll = null; return;
+      }
+      // 正在拖的时候不能拉：列表一重建，手里的行就没了
+      if (self.listEl && self.listEl.querySelector('.layer.dragging')) return;
+      if (self.ctx && self.ctx.link) self.ctx.link.cmd('layers.get').catch(function () {});
+    }, 1200);
+  };
+
   LayersPanel.prototype.open = function () {
     this.open_ = true;
     this.drawer.classList.add('on');
     this.scrim.classList.add('on');
     if (KB.buzz) KB.buzz(10);
     if (KB.sfx) KB.sfx.play('page', 0);
-    // 抽屉打开期间自己拉列表，不依赖服务器的 layers 推送。
-    // 在 Krita 桌面端把图层拖进组，走的是 Krita 自己的操作，推送链路
-    // 不一定能立刻把新树送到手机上；自己轮询就完全绕开这条链路，
-    // 拖完最多一秒多就能看到缩进和组的展开箭头。
-    var self = this;
-    if (this._poll) clearInterval(this._poll);
-    this._poll = setInterval(function () {
-      if (!self.open_) return;
-      // 正在拖的时候不能拉：列表一重建，手里的行就没了
-      if (self.listEl.querySelector('.layer.dragging')) return;
-      if (self.ctx && self.ctx.link) self.ctx.link.cmd('layers.get').catch(function () {});
-    }, 1200);
+    this.ensurePoll();
   };
 
   LayersPanel.prototype.close = function () {

@@ -299,7 +299,7 @@ class MockBackend(BaseBackend):
         }
         self._colorsel = {
             "model": "RGBA", "depth": "U8", "profile": "sRGB built-in",
-            "pct": False, "hsx": "HSV", "use_hsx": False, "alpha": False,
+            "pct": False, "hsx": "HSV", "use_hsx": False, "alpha": False, "gamma": 2.2,
         }
         # 色板：和真后端同构，够前端调样式和交互
         self._pal_id = "Default"
@@ -654,6 +654,7 @@ class KritaBackend(BaseBackend):
         self._brush = {"size": 24, "opacity": 100, "flow": 100}
         self._color = [0, 0, 0]
         self._color_ok = False
+        self._color_native = None
         self._focus = False
         self._dock_state = None
         self._was_max = True
@@ -1751,7 +1752,7 @@ class KritaBackend(BaseBackend):
 
         out = {
             "model": None, "depth": None, "profile": None,
-            "pct": False, "hsx": "HSV", "use_hsx": False, "alpha": False,
+            "pct": False, "hsx": "HSV", "use_hsx": False, "alpha": False, "gamma": 2.2,
         }
         doc = self._doc()
         if doc is not None:
@@ -1770,6 +1771,11 @@ class KritaBackend(BaseBackend):
             k = None
 
         if k is not None:
+            try:
+                out["gamma"] = clamp(float(k.readSetting(
+                    "advancedColorSelector", "gamma", "2.2") or 2.2), 0.1, 10.0)
+            except Exception:  # noqa: BLE001
+                pass
             for key, name in (("pct", CSEL_PCT_KEY), ("use_hsx", CSEL_USEHSX_KEY)):
                 try:
                     v = k.readSetting("", name, "false") or "false"
@@ -1823,6 +1829,13 @@ class KritaBackend(BaseBackend):
                 self._brush["flow"] = int(round(v.paintingFlow() * 100))
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                from . import native_color
+                self._color_native = native_color.read_color(
+                    v.foregroundColor(),
+                    self._color_native["hsx"][0] if self._color_native else None)
+            except Exception:  # noqa: BLE001
+                self._color_native = None
             c = self._read_color()
             if c is not None:
                 self._color = c
@@ -1863,6 +1876,11 @@ class KritaBackend(BaseBackend):
             "range": ranges,
             "color": list(self._color),
             "color_ok": self._color_ok,
+            # Krita 前景色的实际浮点分量。8 位 color 仅供显示，不能拿它反推色相。
+            "color_hsx": list(self._color_native["hsx"]) if self._color_native else None,
+            "color_rgbf": list(self._color_native["rgbf"]) if self._color_native else None,
+            "native_precise": bool(self._color_native and self._color_native.get("native_precise")),
+            "foreground_depth": self._color_native.get("foreground_depth") if self._color_native else None,
             "focus": self._focus,
             "doc": {
                 "name": doc.name(),
@@ -1969,6 +1987,9 @@ class KritaBackend(BaseBackend):
         self.brush_set(key, cur + delta)
 
     def color_set(self, rgb):
+        # 兼容正在运行、尚未重启的 server：颜色包可通过 rgb 字段携带原生分量。
+        if isinstance(rgb, dict):
+            return self.color_set_hsx(rgb.get("model"), rgb.get("vals"))
         if not rgb:
             return
         rgb = [int(clamp(c, 0, 255)) for c in rgb]
@@ -2003,6 +2024,38 @@ class KritaBackend(BaseBackend):
         if ok:
             self._color = list(rgb)
             self._color_ok = True
+
+    def color_set_hsx(self, model, vals):
+        """松手一次：Krita 原生 HSX 分量 → 浮点前景色 → 实际分量验收。"""
+        from . import native_color
+        model = str(model or "HSV").upper()
+        if model not in native_color.HSX_MODELS:
+            raise ValueError("不支持的 HSX 模型: %s" % model)
+        v = self._view()
+        if v is None:
+            return False
+        old = v.foregroundColor()
+        try:
+            gamma = float(Krita.instance().readSetting("advancedColorSelector", "gamma", "2.2") or 2.2)
+        except Exception:  # noqa: BLE001
+            gamma = 2.2
+        mc, rgb, document_depth = native_color.make_color(model, vals, old, self._canvas(), gamma)
+        v.setForeGroundColor(mc)
+        actual = native_color.read_color(v.foregroundColor(), float(vals[0]))
+        if not actual:
+            raise RuntimeError("Krita 未接受原生颜色")
+        # 不支持 F32 的版本明确报错，不能偷偷退回 U8 再宣称精确。
+        if not actual.get("native_precise"):
+            v.setForeGroundColor(old)
+            raise RuntimeError("当前 Krita 未保留浮点前景色，无法保证零量化漂移")
+        actual["hue_error_deg"] = ((actual["hsx"][0] - float(vals[0]) + 0.5) % 1.0 - 0.5) * 360.0
+        actual["requested_model"] = model
+        actual["requested"] = [float(x) for x in vals[:3]]
+        actual["document_depth"] = document_depth
+        self._color_native = actual
+        self._color = list(actual["rgb"])
+        self._color_ok = True
+        return actual
 
     def layer_select(self, lid):
         node = self._find(lid)
@@ -3596,6 +3649,13 @@ class KritaBackend(BaseBackend):
             pass
         if v is not None:
             out["read_color"] = self._read_color()
+            try:
+                from . import native_color
+                import importlib
+                importlib.reload(native_color)  # 只读诊断始终报告磁盘上的当前实现
+                out["native_color"] = native_color.probe(v, self._canvas(), False)
+            except Exception as exc:  # noqa: BLE001
+                out["native_color_err"] = repr(exc)
             try:
                 mc = v.foregroundColor()
                 out["mc_type"] = type(mc).__name__

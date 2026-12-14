@@ -78,14 +78,27 @@
   Knob.prototype._paint = function () {
     var f = this.t;
     var len = Math.max(ARC * f, f > 0.002 ? 1.2 : 0);
-    this._prg.setAttribute('stroke-dasharray', len.toFixed(1) + ' ' + CIRC.toFixed(1));
+    var dash = len.toFixed(1) + ' ' + CIRC.toFixed(1);
+    if (this._dash !== dash) {
+      this._dash = dash;
+      this._prg.setAttribute('stroke-dasharray', dash);
+    }
     /* 盘面指针的角度交给 CSS（--rot），JS 只写变量、不画图。
        SVG 的 0° 在 3 点钟、顺时针为正；CSS 的 0° 在 12 点钟、也是顺时针为正。
-       所以 CSS 角度 = SVG 角度 + 90：弧线起点 SVG 135°（7 点半）对应 CSS 225°。 */
-    this.host.style.setProperty('--rot', (225 + 270 * f).toFixed(1) + 'deg');
+       所以 CSS 角度 = SVG 角度 + 90：弧线起点 SVG 135°（7 点半）对应 CSS 225°。
+       值没变就别重写变量——写一次会让整棵子树重新比对样式。 */
+    var rot = (225 + 270 * f).toFixed(1) + 'deg';
+    if (this._rot !== rot) {
+      this._rot = rot;
+      this.host.style.setProperty('--rot', rot);
+    }
     var o = this.o;
     var txt = o.decimals ? this.value.toFixed(o.decimals) : String(Math.round(this.value));
-    this._num.textContent = txt + (o.unit ? o.unit : '');
+    txt += (o.unit ? o.unit : '');
+    if (this._txt !== txt) {
+      this._txt = txt;
+      this._num.textContent = txt;
+    }
   };
 
   Knob.prototype.setRange = function (min, max) {
@@ -191,7 +204,8 @@
         if (bucket !== self._lastBucket) {
           self._lastBucket = bucket;
           if (window.KB && KB.buzz) KB.buzz(6);
-          if (window.KB && KB.sfx) KB.sfx.play('knob', raw);
+          // 刻度音在「连续」模式下才跟手播；默认等抬手补一声（见 up）
+          if (window.KB && KB.sfx && KB.sfx.live) KB.sfx.play('knob', raw);
         }
         self._emit(false);
       }
@@ -205,6 +219,9 @@
       pid = null;
       active = false;
       self.host.classList.remove('drag');
+      // 真正拧过才补一声，抬手即响：延迟落在动作之后，不再像"声音慢半拍"
+      if (tapMoved && window.KB && KB.sfx) KB.sfx.play('knob', self.t);
+      self._lastBucket = -1;
       self._emit(true);
     }
 

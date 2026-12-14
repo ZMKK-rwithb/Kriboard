@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kriboard — 把手机变成 Krita 的遥控面板</title>
-<meta name="description" content="Kriboard 让你用手机远程操控 Krita：色轮、旋钮、图层、笔刷，铺在可自由拖拽的 4×8 网格里。支持 Wi-Fi 与 USB 有线双通道。">
+<meta name="description" content="Kriboard 让你用手机 / 平板远程操控 Krita：色轮、旋钮、图层、笔刷，铺在可自由拖拽的模块网格里（手机 4×8、平板 12×7）。支持 Wi-Fi 与 USB 有线双通道，也可以不装 App，直接用浏览器打开。">
 <link rel="icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
 <style>
@@ -138,8 +138,8 @@
   .cap{margin-top:14px;font-size:12.5px;color:var(--muted);text-align:center}
 
   /* ---------- 安装 ---------- */
-  .steps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:38px}
-  @media(max-width:820px){.steps{grid-template-columns:1fr}}
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:38px}
+  @media(max-width:1080px){.steps{grid-template-columns:1fr}}
   .step{
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:26px 24px;
@@ -225,11 +225,11 @@
   <div class="glow"></div>
   <div class="heroinner">
     <img class="appicon" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu" alt="Kriboard icon">
-    <div class="tag">v0.0.1-beta</div>
+    <div class="tag">v0.0.2-beta</div>
     <h1>Kriboard</h1>
     <p class="lead">
-      <span class="zh">把手机变成 Krita 的遥控面板。色轮、旋钮、图层、笔刷，铺在可以随手拖动的 4×8 网格里。</span>
-      <span class="en">Turn your phone into a Krita control panel. Color wheel, knobs, layers and brush board, arranged on a 4×8 grid you can rearrange freely.</span>
+      <span class="zh">把手机 / 平板变成 Krita 的遥控面板。色轮、旋钮、图层、笔刷，铺在可以随手拖动的网格里；平板 12×7 右侧还常驻一整块图层面板。</span>
+      <span class="en">Turn your phone or tablet into a Krita control panel. Color wheel, knobs, layers and brush board on a grid you can rearrange freely — and on tablets a full layer panel sits permanently on the right.</span>
     </p>
     <div class="btnrow">
       <a class="btn primary" href="https://github.com/ZMKK-rwithb/Kriboard/releases">
@@ -240,8 +240,8 @@
       </a>
     </div>
     <p class="meta">
-      <span class="zh">Android 5.0+ · Krita 5.x · APK 125 KB · 插件 184 KB · Unlicense 公共领域</span>
-      <span class="en">Android 5.0+ · Krita 5.x · APK 125 KB · plugin 184 KB · Unlicense public domain</span>
+      <span class="zh">Android 5.0+ / iOS / 鸿蒙 · Krita 5.x · APK 125 KB · 插件 233 KB · Unlicense 公共领域</span>
+      <span class="en">Android 5.0+ / iOS / HarmonyOS · Krita 5.x · APK 125 KB · plugin 233 KB · Unlicense public domain</span>
     </p>
   </div>
 </header>
@@ -258,8 +258,8 @@
     <div class="grid">
       <div class="feat rise">
         <div class="fi">◧</div>
-        <h3><span class="zh">9 种模块，自由拼</span><span class="en">9 module types, freely arranged</span></h3>
-        <p><span class="zh">动作条、旋钮、滑块、色轮、色板、量化拾色、图层条、笔刷板、抓手。4×8 网格里想放哪放哪。</span><span class="en">Action pads, knobs, sliders, color wheel, swatches, quantized picker, layer strip, brush board, pan handle — placed anywhere on a 4×8 grid.</span></p>
+        <h3><span class="zh">10 种模块，两种网格</span><span class="en">10 module types, two grids</span></h3>
+        <p><span class="zh">动作条、旋钮、滑块、色轮、色板、量化拾色、图层条、图层面板、笔刷板、抓手。手机 4×8、平板 12×7，想放哪放哪。</span><span class="en">Action pads, knobs, sliders, color wheel, swatches, quantized picker, layer strip, layer panel, brush board, pan handle — on a 4×8 phone grid or a 12×7 tablet grid.</span></p>
       </div>
       <div class="feat rise">
         <div class="fi">⇄</div>
@@ -286,6 +286,21 @@
         <h3><span class="zh">专注模式</span><span class="en">Focus mode</span></h3>
         <p><span class="zh">一键藏掉 Krita 所有面板、全屏、连 Windows 任务栏一起收起，退出时原样恢复。</span><span class="en">Hides every docker, goes fullscreen and tucks the Windows taskbar away — restores exactly what it found.</span></p>
       </div>
+      <div class="feat rise">
+        <div class="fi">▥</div>
+        <h3><span class="zh">平板右侧常驻图层板</span><span class="en">Always-on layer panel</span></h3>
+        <p><span class="zh">12×7 布局右侧整条 4×7 就是图层控件本体：混合模式、不透明度、图层树、七个操作口，不用再滑抽屉。</span><span class="en">In the 12×7 layout the right 4×7 strip <em>is</em> the layer panel — blending mode, opacity, tree and all seven actions, no drawer needed.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">☁</div>
+        <h3><span class="zh">不装 App 也能用</span><span class="en">No app required</span></h3>
+        <p><span class="zh">iOS、鸿蒙打开浏览器输一次 <code>192.168.x.x:8765</code> 就能用；地址固定，刷新即最新版。iOS 加到主屏幕后没有地址栏。</span><span class="en">On iOS and HarmonyOS just open <code>192.168.x.x:8765</code> in a browser. The address never changes — refresh to update. Add to Home Screen on iOS for a window without an address bar.</span></p>
+      </div>
+      <div class="feat rise">
+        <div class="fi">◍</div>
+        <h3><span class="zh">弱机自动降档</span><span class="en">Auto power-save</span></h3>
+        <p><span class="zh">手指按下时测帧，持续掉帧就自动关掉模糊和玻璃折射，帧率回来再恢复。麒麟 9020 级平板、兼容层里也拖得动。</span><span class="en">Samples frame pacing while you touch; drops blurs and glass refraction when frames sag, restores them when they recover.</span></p>
+      </div>
     </div>
   </div>
 </section>
@@ -294,11 +309,11 @@
   <div class="wrap">
     <div class="kicker rise"><span class="zh">界面</span><span class="en">Screens</span></div>
     <h2 class="rise"><span class="zh">长这样</span><span class="en">This is what it looks like</span></h2>
-    <p class="sub rise"><span class="zh">连上之后的主面板：11 个模块铺在 4×8 网格里，默认是拟物档。</span><span class="en">The panel once connected: 11 modules on a 4×8 grid, in the default instrument material.</span></p>
+    <p class="sub rise"><span class="zh">连上之后的平板面板：13 个模块铺满 12×7，右侧整条是常驻图层板。</span><span class="en">The panel once connected: 11 modules on a 4×8 grid, in the default instrument material.</span></p>
     <div class="shots one">
       <div class="rise">
         <div class="shot"><img src="https://aka.doubaocdn.com/s/GdYZYjkgAJ" alt="Kriboard main panel" loading="lazy"></div>
-        <p class="cap"><span class="zh">11 模块默认布局 · 4×8 网格 · 有线连接时 6ms</span><span class="en">Default 11-module layout · 4×8 grid · 6 ms over USB</span></p>
+        <p class="cap"><span class="zh">13 模块 · 12×7 网格 · 有线连接时 6ms</span><span class="en">13 modules · 12×7 grid · 6 ms over USB</span></p>
       </div>
     </div>
   </div>
@@ -307,18 +322,18 @@
 <section id="install">
   <div class="wrap">
     <div class="kicker rise"><span class="zh">安装</span><span class="en">Install</span></div>
-    <h2 class="rise"><span class="zh">两步，五分钟</span><span class="en">Two parts, five minutes</span></h2>
-    <p class="sub rise"><span class="zh">插件装在电脑上，APK 装在手机上。两个都要装，少一个连不起来。</span><span class="en">The plugin goes on the PC, the APK on the phone. You need both — either one alone won't connect.</span></p>
+    <h2 class="rise"><span class="zh">装一次，五分钟</span><span class="en">Install once, five minutes</span></h2>
+    <p class="sub rise"><span class="zh">插件必须装在电脑上；手机端可以装 APK，也可以直接用浏览器（iOS、鸿蒙免安装）。</span><span class="en">The plugin always goes on the PC. The phone side can be the APK — or just a browser (nothing to install on iOS or HarmonyOS).</span></p>
 
     <div class="steps">
       <div class="step rise">
         <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
-        <p class="where"><span class="zh">Kriboard-in-PC-0.0.1-beta.zip · 约 184 KB</span><span class="en">Kriboard-in-PC-0.0.1-beta.zip · ~184 KB</span></p>
+        <p class="where"><span class="zh">Kriboard-in-PC-0.0.2-beta.zip · 约 233 KB</span><span class="en">Kriboard-in-PC-0.0.2-beta.zip · ~233 KB</span></p>
         <ol>
           <li><span class="zh">从 Releases 下载并解压，得到 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code>。</span><span class="en">Download and unzip from Releases — you get a <code>kriboard</code> folder and <code>kriboard.desktop</code>.</span></li>
           <li><span class="zh">两个一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Put both into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
           <li><span class="zh">重启 Krita，在「设置 → 配置 Krita → Python 插件管理器」里勾选它。</span><span class="en">Restart Krita, then enable it in Settings → Configure Krita → Python Plugin Manager.</span></li>
-          <li><span class="zh">菜单「工具 → 脚本 → Kriboard in PC 面板地址」，画面里会浮出手机要填的地址。</span><span class="en">Tools → Scripts → Kriboard in PC 面板地址 shows the address to type on your phone.</span></li>
+          <li><span class="zh">菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出可开关的地址窗口：大字地址、一键复制、四步说明。</span><span class="en">Tools → Scripts → Kriboard 网页端地址 opens a toggleable panel with the address in large type, one-click copy and four steps.</span></li>
         </ol>
         <p class="note"><span class="zh">Windows 第一次会弹防火墙，必须允许「专用网络」，否则手机永远连不上。</span><span class="en">Windows will ask about the firewall on first run. You must allow private networks, or the phone will never connect.</span></p>
       </div>
@@ -333,6 +348,16 @@
           <li><span class="zh">有线：数据线连电脑，手机开「USB 调试」，点「有线连接（USB）」即可。</span><span class="en">Wired: plug in USB, enable USB debugging, tap "有线连接（USB）" — done.</span></li>
         </ol>
         <p class="note"><span class="zh">有线模式需要电脑能执行 <code>adb</code>。插件检测到设备会自动建端口转发，不用你敲命令。</span><span class="en">Wired mode needs <code>adb</code> available on the PC. The plugin sets up port forwarding automatically — no commands to type.</span></p>
+      </div>
+      <div class="step rise">
+        <h3><span class="zh">③ 或者：不装 App</span><span class="en">3. Or: no app at all</span> <span class="pill">iOS / 鸿蒙</span></h3>
+        <p class="where"><span class="zh">浏览器打开 192.168.x.x:8765 · 免安装</span><span class="en">Open 192.168.x.x:8765 in a browser · nothing to install</span></p>
+        <ol>
+          <li><span class="zh">插件装好、重启 Krita，手机连同一个 Wi-Fi。</span><span class="en">Install the plugin, restart Krita, put the phone on the same Wi-Fi.</span></li>
+          <li><span class="zh">地址栏只敲 <code>192.168.x.x:8765</code>，<b>后面不要加文件名</b>。入口固定，以后刷新就是最新版，不用换地址。</span><span class="en">Type just <code>192.168.x.x:8765</code> — <b>no filename after it</b>. The entry is fixed; refreshing always loads the latest build.</span></li>
+          <li><span class="zh">全屏：安卓 / 鸿蒙 / 桌面浏览器点顶栏右上角的四角箭头；iOS 没有网页全屏接口，用 Safari「分享 → 添加到主屏幕」，从图标打开就是全屏无地址栏。</span><span class="en">Fullscreen: tap the corner-arrow button in the top bar on Android, HarmonyOS or desktop. iOS has no web-fullscreen API — use Share → Add to Home Screen and launch from the icon.</span></li>
+        </ol>
+        <p class="note"><span class="zh">防火墙、AP 隔离、换 Wi-Fi 后 IP 变了，排查表在仓库 <code>docs/网页版连接指南.md</code>。</span><span class="en">Firewall, AP isolation, changed IPs — the troubleshooting table is in <code>docs/网页版连接指南.md</code>.</span></p>
       </div>
     </div>
   </div>
@@ -413,7 +438,7 @@
     <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/README.md">README</a>
     <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/LICENSE">Unlicense</a>
   </div>
-  <p><span class="zh">Kriboard 0.0.1-beta · 手机端 beta1 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.0.1-beta · public domain · drawn in Krita, for Krita</span></p>
+  <p><span class="zh">Kriboard 0.0.2-beta · 手机端 beta1 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.0.2-beta · public domain · drawn in Krita, for Krita</span></p>
 </footer>
 
 <script>

@@ -32,6 +32,16 @@
      只改 --ac / --acd / --tint 三个变量：
      简洁档靠 --ac 染控件高亮，玻璃档靠 --tint 染背景光晕 */
   var HUEKEY = 'kriboard.hue.v1';
+  /* 平板强制横屏：页面在 iframe 里按横屏排版，外层只负责转 90°。
+     off 时跟随系统（系统锁竖屏就还是竖屏）。 */
+  var FORCEKEY = 'kriboard.forceLand.v1';
+  var FLIPKEY = 'kriboard.landFlip.v1';
+  function curForce() {
+    try { return localStorage.getItem(FORCEKEY) === 'off' ? 'off' : 'on'; } catch (e) { return 'on'; }
+  }
+  function curFlip() {
+    try { return localStorage.getItem(FLIPKEY) === '1'; } catch (e) { return false; }
+  }
   function curHue() {
     try { return localStorage.getItem(HUEKEY) || 'blue'; } catch (e) { return 'blue'; }
   }
@@ -178,8 +188,15 @@
   }
 
   KB.haptics = true;
+  /* Android 上每次 vibrate 都是一次跨进程调用，拧旋钮时每 5% 打一下，
+     快速拧一圈能连打二十几次，攒在系统队列里就是一顿顿的。
+     这里压到最快 40ms 一次，手感还在，队列不会再堆。 */
+  var lastBuzz = 0;
   KB.buzz = function (ms) {
     if (!KB.haptics) return;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (now - lastBuzz < 40) return;
+    lastBuzz = now;
     try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 忽略 */ }
   };
 
@@ -223,16 +240,22 @@
 
   /* ---------- 底部面板 ---------- */
 
-  var sheetEl = $('sheet'), sheetBody = $('sheetBody');
+  var sheetEl = $('sheet'), sheetBody = $('sheetBody'), sheetTitle = $('sheetTitle');
   var sheet = {
     open: function (node) {
       sheetBody.innerHTML = '';
+      // 面板第一个 h3 是「这是谁的设置」，提到标题栏上去；
+      // 留在正文里的 h3 才是分节标题
+      var h3 = node.querySelector(':scope > h3');
+      sheetTitle.textContent = h3 ? h3.textContent : '';
+      if (h3) h3.remove();
       sheetBody.appendChild(node);
       sheetEl.classList.add('on');
     },
     close: function () { sheetEl.classList.remove('on'); },
   };
   sheetEl.querySelector('.sheet-grip').addEventListener('click', function () { sheet.close(); });
+  $('sheetDone').addEventListener('click', function () { sheet.close(); });
 
   /* ---------- 状态 ---------- */
 
@@ -326,10 +349,125 @@
   };
 
   var board = new KB.Board($('grid'), ctx);
-  // 清单来自后端，这一下多半是空转（REGISTRY 还没到），真正的首次载入在 welcome 里
-  var layoutLoaded = board.load();
+  var layoutLoaded = false;
   KB.board = board;   // 调试入口：控制台 / 截图脚本里能直接摆布局
   KB.link = link;     // 同上：直接发指令、看握手状态
+
+  /* 拖放诊断：默认关闭。落点问题（主题样式把 .mod-colorwheel 改成 relative）已经
+     从 CSS 和 place() 的內联定位两头堵死，不再自动弹浮层。
+     以后再排查同类问题：控制台执行 KB.diag = true，然后拖一次模块即可。 */
+  KB.diag = false;
+  KB.diagFrames = [];
+  function diagShow(extra) {
+    var box = document.createElement('div');
+    box.className = 'diagbox';
+    var head = document.createElement('div');
+    head.className = 'diaghead';
+    head.textContent = '拖放诊断 · 点任意处关闭';
+    box.appendChild(head);
+    // 结论行：把「手指在哪、程序以为在哪」直接写成一句人话
+    var verdict = document.createElement('div');
+    verdict.className = 'diagverdict';
+    var last = null, lastUp = null;
+    for (var i = 0; i < KB.diagFrames.length; i++) {
+      if (KB.diagFrames[i].t === 'move') last = KB.diagFrames[i];
+      if (KB.diagFrames[i].t === 'up') lastUp = KB.diagFrames[i];
+    }
+    var target = lastUp || last;
+    if (target) {
+      var pt = target.cellPt, ar = target.cellAt;
+      var same = pt && ar && pt.x === ar.x && pt.y === ar.y;
+      verdict.textContent =
+        '手指命中：' + (pt ? pt.x + ',' + pt.y : '面板外') +
+        ' ｜ 按坐标算：' + (ar ? ar.x + ',' + ar.y : '—') +
+        ' ｜ ' + (same ? '两者一致，落点逻辑没问题' : '两者不一致：坐标换算偏了');
+    } else {
+      verdict.textContent = '这一趟没有在面板上留下任何命中记录';
+    }
+    box.appendChild(verdict);
+    var pre = document.createElement('pre');
+    var lines = [];
+    lines.push('屏幕 ' + window.innerWidth + '×' + window.innerHeight +
+      ' 视口 ' + Math.round(window.visualViewport.width) + '×' + Math.round(window.visualViewport.height) +
+      ' dpr=' + (window.devicePixelRatio || 1));
+    lines.push('模式 ' + board.mode + ' 格 ' + board.cols + '×' + board.rows +
+      ' cell=' + board.cell + ' step=' + board._step());
+    var rr = board.root.getBoundingClientRect();
+    lines.push('网格 l=' + Math.round(rr.left) + ' t=' + Math.round(rr.top) +
+      ' w=' + Math.round(rr.width) + ' h=' + Math.round(rr.height));
+    lines.push('—');
+    for (var j = 0; j < KB.diagFrames.length; j++) {
+      var f = KB.diagFrames[j];
+      lines.push(f.t + ' raw(' + f.cx + ',' + f.cy + ') 命中=' +
+        (f.cellPt ? f.cellPt.x + ',' + f.cellPt.y : 'null') +
+        ' 算术=' + (f.cellAt ? f.cellAt.x + ',' + f.cellAt.y : 'null') +
+        ' 尺寸=' + f.fit[0] + '×' + f.fit[1]);
+    }
+    if (extra) { lines.push('—'); lines.push(extra); }
+    pre.textContent = lines.join('\n');
+    box.appendChild(pre);
+    box.addEventListener('pointerdown', function () {
+      box.parentNode && box.parentNode.removeChild(box);
+      KB.diag = false;
+      KB.diagFrames = [];
+    });
+    document.body.appendChild(box);
+  }
+  /* 版本号胶囊只显示版本，不再挂长按开诊断的手势：用户会误触，
+     一按下去就弹一整屏浮层挡住面板。 */
+
+  /* 外层 index.html 负责把平板竖屏转成横屏。里面只报三件事：
+     当前是手机还是平板、是否强制横屏、横屏要往哪边转。 */
+  function notifyShell(msg) {
+    try {
+      if (!window.parent || window.parent === window) return;
+      var d = { kriboard: true, type: 'mode', mode: board.mode };
+      if (msg) for (var k in msg) d[k] = msg[k];
+      window.parent.postMessage(d, '*');
+    } catch (e) { /* 独立打开 app.html 时没有父页面，忽略 */ }
+  }
+  notifyShell();
+  notifyShell({ type: 'orient', value: curForce() });
+  try {
+    new MutationObserver(function () { notifyShell(); }).observe(document.body, {
+      attributes: true, attributeFilter: ['data-mode'],
+    });
+  } catch (e) { /* 忽略 */ }
+
+  /* 竖屏平板上的横屏版式提示，点掉后记住，不再打扰。 */
+  (function () {
+    var tip = $('rotateTip'), x = $('rotateTipClose');
+    if (!tip) return;
+    try {
+      if (localStorage.getItem('kriboard.rotatetip.v1') === 'off') tip.classList.add('off');
+    } catch (e) { /* 忽略 */ }
+    if (x) x.addEventListener('click', function () {
+      tip.classList.add('off');
+      try { localStorage.setItem('kriboard.rotatetip.v1', 'off'); } catch (e) { /* 忽略 */ }
+    });
+  })();
+
+  /* ---------- 首次进入：手机 / 平板 ---------- */
+  // 老用户已经有布局，直接按手机进来，不弹这一页；第一次装的人先选握法。
+  // 首启关键：先别 load，否则会在选之前把手机默认布局装进来，
+  // 选平板时就会变成「把 4×8 的 11 个模块重排进 12×7」，而不是用平板预设。
+  var firstRun = !KB.hasDeviceMode() && !KB.hasStoredLayout();
+  var gateEl = $('modeGate');
+  gateEl.hidden = !firstRun;
+  if (!firstRun) layoutLoaded = board.load();   // 清单多来自后端，这一下多半是空转，真正的首次载入在 welcome 里
+  gateEl.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.mg-opt') : null;
+    if (!btn) return;
+    var mode = btn.dataset.mode;
+    if (!KB.MODES[mode]) return;
+    KB.setDeviceMode(mode);
+    board.setMode(mode);
+    if (!board.layout) layoutLoaded = board.load();   // 清单已经到了的话，这里直接按模式取默认
+    document.body.dataset.mode = mode;
+    gateEl.hidden = true;
+    if (KB.sfx) KB.sfx.play('page', 0);
+    toast(mode === 'tablet' ? '平板布局 · 横屏使用更顺手' : '手机布局');
+  });
 
   // 混合模式直接从 Krita 的下拉框导出来（modes.json），132 个、14 个分组。
   ctx.pickModes = function () {
@@ -369,6 +507,22 @@
     selInfo: $('selInfo'),
     multiBar: $('multiBar'),
   }, ctx);
+
+  // 一份图层数据喂给所有图层控件：抽屉一个，平板布局里可能还挂着一块常驻的
+  // 图层板（模块 type=layerpanel）。谁在编辑态、谁正在拖，各自内部会挡住绘制。
+  KB.layerMirrors = KB.layerMirrors || [];
+  KB.layersPanel = layersPanel;
+  KB.layersLast = null;
+
+  function eachLayers(fn) {
+    if (layersPanel) { try { fn(layersPanel); } catch (e) {} }
+    var m = KB.layerMirrors || [];
+    for (var i = 0; i < m.length; i++) { try { fn(m[i]); } catch (e) {} }
+  }
+  function setLayerData(msg) {
+    KB.layersLast = msg;
+    eachLayers(function (p) { p.setData(msg); });
+  }
 
   // 笔刷预设目录：只在编辑态点笔刷板的格子时打开，从左边滑入，和图层相对
   var presetsPanel = new KB.PresetsPanel({
@@ -435,6 +589,8 @@
       return it && it.type && KB.REGISTRY[it.type];
     });
     board.layout.items = items;
+    // 手机预设拿到平板上（或反过来）时按目标网格重排，否则会全挤在左上角
+    if (p.cols && (p.cols !== board.cols || p.rows !== board.rows)) board.refit(items);
     board.render();
     board.save();
     closeSettings();
@@ -464,15 +620,45 @@
     var body = $('setBody');
     body.innerHTML = '';
 
+    /* 设备布局：两套网格各存各的，切换不会覆盖对方 */
+    var secMode = H('div', 'setsec');
+    secMode.appendChild(H('div', 'sh', '设备布局'));
+    var mrow = H('div', 'moderow');
+    Object.keys(KB.MODES).forEach(function (k) {
+      var m = KB.MODES[k];
+      var b = H('button', 'modeopt' + (board.mode === k ? ' on' : ''), '');
+      b.appendChild(H('span', 'mo-name', m.name));
+      b.appendChild(H('span', 'mo-meta', m.cols + ' × ' + m.rows));
+      b.addEventListener('click', function () {
+        if (board.mode === k) return;
+        var go = function () {
+          var ok = board.setMode(k);
+          renderSettings();
+          closeSettings();
+          if (ok) toast('已切到「' + m.name + '」布局');
+        };
+        // 目标设备第一次用：说清楚会重排，别让人以为布局丢了
+        if (board.hasModeLayout(k)) go();
+        else askConfirm('「' + m.name + '」还没有布局，切过去会按 ' + m.cols + ' × ' + m.rows +
+          ' 重新排一套。当前这套会保留。', '切换', go);
+      });
+      mrow.appendChild(b);
+    });
+    secMode.appendChild(mrow);
+    secMode.appendChild(H('div', 'setempty',
+      '手机 4×8 适合竖握；平板 12×7 适合横握。两套布局各存各的，来回切不会互相覆盖。'));
+    body.appendChild(secMode);
+
     var sec = H('div', 'setsec');
     sec.appendChild(H('div', 'sh', '模块组预设'));
     var list = loadPresets();
     // 「开发者推荐」写在代码里，跟着版本走，删不掉；「恢复标准布局」用的也是同一份
+    var devDefault = (KB.DEFAULT_LAYOUTS && KB.DEFAULT_LAYOUTS[board.mode]) || KB.DEFAULT_LAYOUT;
     var devPreset = {
       id: '__dev', name: '开发者推荐', builtin: true,
-      cols: (KB.DEFAULT_LAYOUT && KB.DEFAULT_LAYOUT.cols) || 4,
-      rows: (KB.DEFAULT_LAYOUT && KB.DEFAULT_LAYOUT.rows) || 8,
-      items: (KB.DEFAULT_LAYOUT && KB.DEFAULT_LAYOUT.items) || [],
+      cols: (devDefault && devDefault.cols) || board.cols,
+      rows: (devDefault && devDefault.rows) || board.rows,
+      items: (devDefault && devDefault.items) || [],
     };
     [devPreset].concat(list).forEach(function (p) {
       var row = H('div', 'pre');
@@ -510,12 +696,72 @@
     sec2.appendChild(H('div', 'sh', '布局'));
     var reset = H('button', 'setbtn', '恢复标准布局');
     reset.addEventListener('click', function () {
-      board.reset();
-      closeSettings();
-      toast('已恢复标准布局');
+      var m = KB.MODES[board.mode];
+      askConfirm('把当前这套恢复成「' + m.name + '」预设？另一套布局不动。', '恢复', function () {
+        board.reset();
+        closeSettings();
+        toast('已恢复标准布局');
+      });
     });
     sec2.appendChild(reset);
+    sec2.appendChild(H('div', 'setempty', '只重置当前设备这一套；手机和平板的存档互相独立。'));
     body.appendChild(sec2);
+
+    /* 平板锁竖屏时，外层会把整个面板转成横屏。这里给一个开关，
+       万一想竖着用，不用去改系统旋转锁。 */
+    if (board.mode === 'tablet') {
+      var secO = H('div', 'setsec');
+      secO.appendChild(H('div', 'sh', '屏幕方向'));
+      var orow = H('div', 'rowbtns two');
+      var bon = H('button', 'setbtn' + (curForce() === 'on' ? ' on' : ''), '强制横屏');
+      var boff = H('button', 'setbtn' + (curForce() === 'off' ? ' on' : ''), '跟随设备');
+      bon.addEventListener('click', function () {
+        try { localStorage.setItem(FORCEKEY, 'on'); } catch (e) { /* 忽略 */ }
+        notifyShell({ type: 'orient', value: 'on' });
+        renderSettings();
+      });
+      boff.addEventListener('click', function () {
+        try { localStorage.setItem(FORCEKEY, 'off'); } catch (e) { /* 忽略 */ }
+        notifyShell({ type: 'orient', value: 'off' });
+        renderSettings();
+      });
+      orow.appendChild(bon);
+      orow.appendChild(boff);
+      secO.appendChild(orow);
+      var fb = H('button', 'setbtn', curFlip() ? '翻转横屏方向（当前逆时针）' : '翻转横屏方向（当前顺时针）');
+      fb.addEventListener('click', function () {
+        var v = !curFlip();
+        try { localStorage.setItem(FLIPKEY, v ? '1' : '0'); } catch (e) { /* 忽略 */ }
+        notifyShell({ type: 'flip', value: v });
+        renderSettings();
+      });
+      secO.appendChild(fb);
+      secO.appendChild(H('div', 'setempty', '强制横屏会忽略系统的竖屏锁定；横着拿平板就是正常方向。如果方向反了，点翻转。'));
+      body.appendChild(secO);
+    }
+
+    /* 网页版：全屏。顶栏那个图标按钮才是主入口，这里留一份同样的开关，
+       顺带把 iOS 的「添加到主屏幕」讲清楚——那句话在设置里比在 toast 里有用。 */
+    var secD = H('div', 'setsec');
+    secD.appendChild(H('div', 'sh', '网页版'));
+    var fsBtn = H('button', 'setbtn pri', '');
+    function paintFs() {
+      if (KB.fs.standalone()) fsBtn.textContent = '已在主屏幕模式（无地址栏）';
+      else if (KB.fs.on()) fsBtn.textContent = '退出全屏';
+      else if (KB.fs.api()) fsBtn.textContent = '进入全屏';
+      else fsBtn.textContent = '全屏：需加到主屏幕';
+    }
+    paintFs();
+    fsBtn.addEventListener('click', function () {
+      KB.fs.toggle();
+      setTimeout(paintFs, 500);
+    });
+    secD.appendChild(fsBtn);
+    secD.appendChild(H('div', 'setempty',
+      '顶栏那个四角箭头的按钮就是全屏。iPhone / iPad 的 Safari 不允许网页自己全屏：' +
+      '点底部分享按钮 →「添加到主屏幕」，以后从桌面图标打开就是全屏、没有地址栏，和装了个 App 一样。' +
+      'Android 与桌面浏览器点了直接生效。'));
+    body.appendChild(secD);
 
     var sec3 = H('div', 'setsec');
     sec3.appendChild(H('div', 'sh', '外观'));
@@ -531,6 +777,26 @@
     sec3.appendChild(trow);
     sec3.appendChild(H('div', 'setempty', '只换材质，布局和按钮位置都不变。选完立刻生效，不用重连。'));
     body.appendChild(sec3);
+
+    // 性能：模糊类材质是所有绘制里最贵的一档，弱 GPU 上直接换成硬边
+    var secP = H('div', 'setsec');
+    secP.appendChild(H('div', 'sh', '性能'));
+    var prow = H('div', 'rowbtns three');
+    [['auto', '自动'], ['eco', '省电'], ['full', '完整']].forEach(function (x) {
+      var b = H('button', (KB.perf && KB.perf.mode === x[0]) ? 'on' : '', x[1]);
+      b.addEventListener('click', function () {
+        if (KB.perf) KB.perf.set(x[0]);
+        renderSettings();
+      });
+      prow.appendChild(b);
+    });
+    secP.appendChild(prow);
+    var pnote = '自动：手指按下时采两秒帧率，持续掉帧才临时换成省电外观，跑顺了自动切回来。';
+    if (KB.perf && KB.perf.mode === 'eco') pnote = '省电：关掉所有模糊、光晕和外投影，只在弱 GPU 上才看得出区别。';
+    else if (KB.perf && KB.perf.mode === 'full') pnote = '完整：始终保留全部材质，掉帧也不自动简化。';
+    else if (KB.perf && KB.perf.eco) pnote = '自动：当前已经切到省电外观（这台机器没能跑满帧），画面会轻一些。';
+    secP.appendChild(H('div', 'setempty', pnote));
+    body.appendChild(secP);
 
     var sec4 = H('div', 'setsec');
     sec4.appendChild(H('div', 'sh', '主题色'));
@@ -655,9 +921,25 @@
     });
     sec6.appendChild(sfxBtn);
     sec6.appendChild(volRow);
+
+    // 拖动音效：兼容层 / 蓝牙耳机这类高延迟环境下，连续音会明显慢半拍
+    var dragSfxBtn = H('button', 'setbtn',
+      '拖动音效：' + ((KB.sfx && KB.sfx.live) ? '连续' : '抬手响'));
+    dragSfxBtn.addEventListener('click', function () {
+      var v = !(KB.sfx && KB.sfx.live);
+      if (KB.sfx) KB.sfx.setLive(v);
+      dragSfxBtn.textContent = '拖动音效：' + (v ? '连续' : '抬手响');
+      if (v && KB.sfx) KB.sfx.play('knob', 0.6);
+      toast(v ? '拖动音效：连续' : '拖动音效：抬手响一次');
+    });
+    sec6.appendChild(dragSfxBtn);
     sec6.appendChild(H('div', 'setempty',
       '每种控件一套机械声：键帽按下有厚度，旋钮和滑块的声音跟着数值走，' +
       '图层进组、出组、删除、连上电脑各有各的声。'));
+    sec6.appendChild(H('div', 'setempty',
+      '「拖动音效」默认连续：拖滑块、拧旋钮都跟着手指一直响。' +
+      '如果声音明显慢半拍（安卓兼容层、蓝牙耳机、系统音频缓冲偏大的机器），' +
+      '切成「抬手响」，延迟就落在动作结束之后，不会再像拖不准。'));
     body.appendChild(sec6);
 
     var sec7 = H('div', 'setsec');
@@ -673,12 +955,65 @@
     });
     sec7.appendChild(dc);
     sec7.appendChild(H('div', 'setempty', '断开只是离开当前地址，电脑上的 Krita 不受影响。'));
-    // 版本号和延迟从顶栏挪到这里：排查时才看，不该在主界面上占位置
+    // 版本号和延迟也留一份在这里：顶栏挤的时候仍能核对
     sec7.appendChild(H('div', 'setmeta',
       '版本 ' + (($('ver') && $('ver').textContent) || '—') +
       ' · 延迟 ' + (($('rtt') && $('rtt').textContent) || '—')));
     body.appendChild(sec7);
   }
+
+  /* ---------- 全屏 ----------
+     按钮放顶栏，不放在设置里：网页版用户第一眼就得看到。
+     Android / 桌面浏览器直接申请全屏；iPhone / iPad 的 Safari 没有这个权限，
+     点它就给「添加到主屏幕」的指路——那是 iOS 上唯一没有地址栏的形态。 */
+  var btnFull = $('btnFull');
+  function isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    try {
+      return !!(window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches));
+    } catch (e) { return false; }
+  }
+  function fsApi() {
+    var d = document.documentElement;
+    return d.requestFullscreen || d.webkitRequestFullscreen || null;
+  }
+  function fsOn() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function paintFull() {
+    if (!btnFull) return;
+    btnFull.classList.toggle('on', fsOn());
+    btnFull.title = isStandalone() ? '已在主屏幕模式'
+      : (fsApi() ? (fsOn() ? '退出全屏' : '进入全屏') : '全屏（需加到主屏幕）');
+  }
+  var fsHinted = false;
+  function toggleFull() {
+    if (isStandalone()) { toast('已经在主屏幕模式，没有地址栏'); return; }
+    var fn = fsApi();
+    if (!fn) {
+      // iOS：第一次点给完整路径，之后简短提示，别每次弹一长串
+      toast(fsHinted ? '用「添加到主屏幕」才有全屏' : 'Safari：底部「分享」→「添加到主屏幕」');
+      fsHinted = true;
+      return;
+    }
+    try {
+      if (fsOn()) {
+        var ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) ex.call(document);
+      } else {
+        var p = fn.call(document.documentElement);
+        if (p && p.catch) p.catch(function () { toast('这个浏览器不允许网页全屏'); });
+      }
+    } catch (e) { toast('这个浏览器不允许网页全屏'); }
+    setTimeout(paintFull, 400);
+  }
+  KB.fs = { standalone: isStandalone, api: fsApi, on: fsOn, toggle: toggleFull, paint: paintFull };
+  if (btnFull) btnFull.addEventListener('click', toggleFull);
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) {
+    document.addEventListener(t, paintFull);
+  });
+  paintFull();
 
   $('btnSet').addEventListener('click', openSettings);
   $('btnSetClose').addEventListener('click', closeSettings);
@@ -715,7 +1050,7 @@
   }
 
   // 多规格的模块：点一下先选规格，选完直接放到第一个空位
-  function specPicker(type) {
+  function specPicker(type, onPick) {
     var def = KB.REGISTRY[type];
     var box = document.createElement('div');
     box.appendChild(H('h3', null, def.label + ' · 选一个规格'));
@@ -723,100 +1058,170 @@
     (def.sizes || []).forEach(function (s) {
       var b = H('button', 'chip big', s[0] + '×' + s[1]);
       b.addEventListener('click', function () {
-        var placed = board.addType(type, s[0], s[1]);
         sheet.close();
-        if (placed) {
-          toast('已放置 ' + def.label + ' ' + s[0] + '×' + s[1]);
-        } else {
-          toast('空位不够，先挪走点东西吧');
-        }
+        // 选完规格不自动找空位：以前那样按「面板中心」最近空位去猜，
+        // 结果不管你想放哪，东西老往面板下面跑。改成记住规格、让用户自己拖到位
+        if (onPick) onPick(s[0], s[1]);
         if (KB.buzz) KB.buzz(10);
       });
       grid.appendChild(b);
     });
     box.appendChild(grid);
-    box.appendChild(H('div', 'hintline', '也可以直接长按托盘里的「' + def.label + '」拖到空格上。'));
+    box.appendChild(H('div', 'hintline', '选好规格后，按住托盘里的「' + def.label + '」拖到想放的那一格再松手。'));
     sheet.open(box);
   }
 
   function wireTrayItem(el, type, w, h, multi) {
+    // 规格面板里选过、但还没拖出去的那一版尺寸
+    var pending = null;
     el.addEventListener('pointerdown', function (e) {
       if (e.button != null && e.button !== 0) return;
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       el.classList.add('grabbing');
+      board.setMapping(true);                    // 拖起来才让格子层接收命中
+      document.body.classList.add('traydrag');   // 拖的时候面板不许跟着滚，坐标才稳
 
+      var uw = pending ? pending[0] : w;
+      var uh = pending ? pending[1] : h;
       var step = board._step();
+      var gap = KB.GRID.gap;
+
       var ghost = document.createElement('div');
       ghost.className = 'ghost';
-      ghost.textContent = KB.REGISTRY[type].label + ' ' + w + '×' + h;
-      ghost.style.width = Math.max(56, w * step - KB.GRID.gap) + 'px';
-      ghost.style.height = Math.max(30, h * step - KB.GRID.gap) + 'px';
       document.body.appendChild(ghost);
-
       var hint = document.createElement('div');
-      hint.className = 'drop-hint';
+      hint.className = 'drop-hint off';
       board.root.appendChild(hint);
 
       var moved = false;
+      var verdict = null;      // 最后一次判定，松手就按它落地，绝不再算一遍
 
-      function placeGhost(x, y) {
-        ghost.style.left = x + 'px';
-        ghost.style.top = y + 'px';
+      function paintGhost(gw, gh) {
+        ghost.style.width = Math.max(56, gw * step - gap) + 'px';
+        ghost.style.height = Math.max(30, gh * step - gap) + 'px';
+        ghost.textContent = KB.REGISTRY[type].label + ' ' + gw + '×' + gh;
       }
-      placeGhost(e.clientX - 26, e.clientY - 26);
+      function placeGhost(x, y) {
+        ghost.style.left = (x - 26) + 'px';
+        ghost.style.top = (y - 26) + 'px';
+      }
+
+      /* 预览和落地调的是同一个 board.resolveDrop：看到多大的框、框在哪，放下就是什么。
+         判定不通过时框变红，松手就是一句拒绝，模块不会跑到别的地方去。 */
+      function judge(cx, cy) {
+        var c = board.cellOfPoint(cx, cy);
+        var r = c ? board.resolveDrop(type, c.x, c.y, uw, uh)
+                  : { ok: false, reason: 'outside' };
+        verdict = { cell: c, r: r };
+        if (KB.diag) {
+          KB.diagFrames.push({
+            t: 'move', cx: Math.round(cx), cy: Math.round(cy),
+            cellPt: c, cellAt: board.cellAt(cx, cy),
+            fit: r.ok ? [r.w, r.h] : [uw, uh],
+            ok: !!r.ok, why: r.reason || ''
+          });
+        }
+        if (r.ok) {
+          paintGhost(r.w, r.h);
+          board.place(hint, { x: r.x, y: r.y, w: r.w, h: r.h });
+          hint.className = 'drop-hint ok';
+        } else if (c) {
+          paintGhost(uw, uh);
+          board.place(hint, {
+            x: c.x, y: c.y,
+            w: Math.max(1, Math.min(uw, board.cols - c.x)),
+            h: Math.max(1, Math.min(uh, board.rows - c.y)),
+          });
+          hint.className = 'drop-hint bad';
+        } else {
+          hint.className = 'drop-hint off';
+        }
+        return r;
+      }
+
+      function whyText(r) {
+        if (!r) return '这里放不下';
+        if (r.reason === 'outside') return '拖到面板外面了';
+        if (r.reason === 'blocked') return '这一格被「' + (r.by || '别的模块') + '」占着，换个空位';
+        if (r.reason === 'tight') return '这格周围放不下最小号，先清出一块空位';
+        return '这里放不下';
+      }
+
+      placeGhost(e.clientX, e.clientY);
+      judge(e.clientX, e.clientY);   // 一按下去就先给出判定，手指不动也看得到落点
 
       function onMove(ev) {
-        if (!moved && KB.sfx) KB.sfx.play('drag');   // 第一次动起来才响
-        moved = true;
-        placeGhost(ev.clientX - 26, ev.clientY - 26);
-        if (!board.inBoard(ev.clientX, ev.clientY)) {
-          hint.className = 'drop-hint off';
-          return;
+        var mx = ev.clientX - e.clientX, my = ev.clientY - e.clientY;
+        if (!moved && Math.abs(mx) + Math.abs(my) < 6) return;
+        if (!moved) {
+          moved = true;
+          if (KB.sfx) { try { KB.sfx.play('drag'); } catch (err) {} }
         }
-        var c = board.cellAt(ev.clientX, ev.clientY);
-        var x = Math.max(0, Math.min(KB.GRID.cols - w, c.x));
-        var y = Math.max(0, Math.min(KB.GRID.rows - h, c.y));
-        var ok = board.canPlace(x, y, w, h, null);
-        board.place(hint, { x: x, y: y, w: w, h: h });
-        hint.className = 'drop-hint' + (ok ? ' ok' : ' bad');
+        placeGhost(ev.clientX, ev.clientY);
+        judge(ev.clientX, ev.clientY);
+      }
+
+      function off() {
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
+        document.body.classList.remove('traydrag');
+        board.setMapping(false);
       }
 
       function onUp(ev) {
-        el.removeEventListener('pointermove', onMove);
-        el.removeEventListener('pointerup', onUp);
-        el.removeEventListener('pointercancel', onUp);
+        if (KB.diag) {
+          var f = { t: 'up', cx: Math.round(ev.clientX), cy: Math.round(ev.clientY) };
+          var c0 = board.cellOfPoint(ev.clientX, ev.clientY);
+          var r0 = verdict && verdict.r ? verdict.r : { ok: false, reason: 'outside' };
+          f.cellPt = c0;
+          f.cellAt = board.cellAt(ev.clientX, ev.clientY);
+          f.fit = r0.ok ? [r0.w, r0.h] : [uw, uh];
+          f.ok = !!r0.ok;
+          f.why = r0.reason || '';
+          KB.diagFrames.push(f);
+          window.setTimeout(function () { if (KB.diag) diagShow(); }, 80);
+        }
+        off();
         el.classList.remove('grabbing');
         ghost.remove();
         hint.remove();
+
         if (!moved) {
-          // 点一下：多规格的先让他选，单规格的直接丢到第一个空位
-          if (multi) {
-            specPicker(type);
+          // 点一下：多规格的先让他选，选完再按住拖
+          if (!pending && multi) {
+            specPicker(type, function (sw, sh) {
+              pending = [sw, sh];
+              toast('按住「' + KB.REGISTRY[type].label + '」拖到想放的那一格再松手');
+            });
             return;
           }
-          var placed = board.addType(type, w, h);
-          if (placed) toast('已放置 ' + KB.REGISTRY[type].label + ' ' + w + '×' + h);
-          else toast('没有这么大的空位了');
+          toast('按住「' + KB.REGISTRY[type].label + '」拖到想放的那一格再松手');
+          if (KB.buzz) KB.buzz(8);
           return;
         }
-        if (!board.inBoard(ev.clientX, ev.clientY)) return;
-        var c = board.cellAt(ev.clientX, ev.clientY);
-        var x = Math.max(0, Math.min(KB.GRID.cols - w, c.x));
-        var y = Math.max(0, Math.min(KB.GRID.rows - h, c.y));
-        if (board.canPlace(x, y, w, h, null)) {
-          board.addAt(type, w, h, x, y);
-          if (KB.buzz) KB.buzz(12);
-          if (KB.sfx) KB.sfx.play('drop');
-        } else {
-          toast('这里放不下 ' + w + '×' + h);
-          if (KB.sfx) KB.sfx.play('error');
+
+        var r = verdict && verdict.r;
+        if (r && r.ok) {
+          if (board.dropAt(type, r.x, r.y, r.w, r.h)) {
+            pending = null;
+            toast(KB.REGISTRY[type].label + ' 落在第 ' + (r.x + 1) + ' 列 第 ' + (r.y + 1) +
+              ' 行 · ' + r.w + '×' + r.h);
+            if (KB.buzz) KB.buzz(12);
+            if (KB.sfx) { try { KB.sfx.play('drop'); } catch (err) {} }
+            return;
+          }
         }
+        // 放不下就明说。绝不「就近找个空位把它塞过去」——那正是它到处乱跑的根源。
+        toast(whyText(r));
+        if (KB.sfx) { try { KB.sfx.play('error'); } catch (err) {} }
       }
 
-      el.addEventListener('pointermove', onMove);
-      el.addEventListener('pointerup', onUp);
-      el.addEventListener('pointercancel', onUp);
+      // 和面板里拖模块一样挂 document：手指一滑出托盘项，事件就断在元素边界上了
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
     });
   }
 
@@ -901,7 +1306,7 @@
       var curCell = KB.actionCell ? KB.actionCell(item) : [1, 1];
       var cf = H('div', 'field');
       cf.appendChild(H('label', null, '按键大小'));
-      var crow = H('div', 'specs');
+      var crow = H('div', 'specs four');
       [[1, 1], [1, 2], [2, 1], [2, 2]].forEach(function (c) {
         var cs = Math.floor(item.w / c[0]), rs = Math.floor(item.h / c[1]);
         var fits = cs >= 1 && rs >= 1;
@@ -1231,7 +1636,7 @@
       wrap.appendChild(cur);
 
       if ((p.n || 0) > capOf()) {
-        wrap.appendChild(H('div', 'hintline',
+        wrap.appendChild(H('div', 'hintline warn',
           '色板里的颜色比这一屏多，按先后只显示前 ' + capOf() + ' 个；想摸到后面的，先在下面删掉前几个。'));
       }
 
@@ -1419,7 +1824,8 @@
       wrap.appendChild(mgrid);
 
       wrap.appendChild(H('h3', null, '通道深度'));
-      var dgrid = H('div', 'csmodels');
+      // 深度通常就四个：一行摆完，别让它 3+1 孤零零掉一个下来
+      var dgrid = H('div', 'csmodels' + (depths.length === 4 ? ' four' : ''));
       depths.forEach(function (d) {
         var b = H('button', 'chip' + (d === depth ? ' on' : ''), d);
         b.addEventListener('click', function () {
@@ -1712,19 +2118,19 @@
     if (msg.registry && KB.applyRegistry(msg.registry)) {
       if (KB.rebuildTray) KB.rebuildTray();
       // 清单到了才认识各个模块 —— 首次连接在这里载入布局，
-      // 重连不再重载（layoutLoaded 只在第一次成功时为 true）
-      if (!layoutLoaded) layoutLoaded = board.load();
+      // 首启选择页还开着就先别装默认，等用户选完再按对应模式载入
+      if (!layoutLoaded && gateEl.hidden) layoutLoaded = board.load();
     } else {
       // 老插件不会带这份清单。说清楚是后端旧了，别让人以为是页面坏了
       if (KB.rebuildTray) KB.rebuildTray('后端没有提供模块清单，请在 Krita 里重新加载 kriboard 插件');
     }
-    loadModes().then(function () { if (layersPanel) layersPanel.render(); });
+    loadModes().then(function () { eachLayers(function (p) { p.render(); }); });
     // 别指望服务器一定会推图层树，连上就自己拉一次
     link.cmd('layers.get', {}, 5000).then(function (ret) {
       if (!ret || !ret.list) return;
       ctx.layers = ret.list;
       ctx.activeLayer = ret.active;
-      layersPanel.setData(ret);
+      setLayerData(ret);
       board.update(state);
     }).catch(function () {});
   });
@@ -1755,14 +2161,14 @@
     state.focus = !!msg.focus;
     state.active_layer = msg.active_layer;
     ctx.activeLayer = msg.active_layer;
-    layersPanel.setActive(msg.active_layer);
+    eachLayers(function (p) { p.setActive(msg.active_layer); });
     board.update(state);
   });
 
   link.on('layers', function (msg) {
     ctx.layers = msg.list || [];
     ctx.activeLayer = msg.active;
-    layersPanel.setData(msg);
+    setLayerData(msg);
     board.update(state);
   });
 
@@ -1791,14 +2197,18 @@
         link.cmd('layers.get').catch(function () {});
       } else if (hook === 'edit') {
         board.setEdit(true);
+      } else if (hook === 'tablet') {
+        // 平板布局预览：强制切到 12×7，方便大屏截图
+        KB.setDeviceMode('tablet');
+        board.setMode('tablet');
       } else if (hook === 'blank') {
-        // 空白模块基预览：32 个空格 + 托盘，不写进 localStorage
-        board.layout = { v: 2, cols: 4, rows: 8, items: [] };
+        // 空白模块基预览：整片空格 + 托盘，不写进 localStorage
+        board.layout = { v: 3, cols: board.cols, rows: board.rows, items: [] };
         board.render();
         board.setEdit(true);
       } else if (hook === 'specs') {
         // 规格预览：所有尺寸摆一遍，方便看竖版滑块、紧凑图层条长什么样
-        board.layout = { v: 2, cols: 4, rows: 8, items: [
+        board.layout = { v: 3, cols: board.cols, rows: board.rows, items: [
           { id: 'sa', type: 'actions', x: 0, y: 0, w: 1, h: 1, opts: { items: [
             { kind: 'krita', id: 'edit_undo', label: '撤销' }] } },
           { id: 's1', type: 'slider', x: 1, y: 0, w: 3, h: 1, opts: { bind: 'brush.opacity', label: '不透明度', unit: '%' } },
@@ -1879,6 +2289,149 @@
     }
     document.addEventListener('touchstart', guard, { passive: false });
     document.addEventListener('touchmove', guard, { passive: false });
+  })();
+
+  /* ---------- 性能守护 ----------
+     这块面板在弱一点的机器上卡，问题不在 JS：CPU 闲着，帧却掉了。
+     真正吃掉帧时间的是「模糊」——旋钮光晕、模块投影、键帽的远阴影、
+     玻璃档的 backdrop-filter，一帧要光栅几十上百次。
+     所以这里在手指按下后的两秒里采一下帧间隔：持续掉帧就自动切到
+     省电外观（去掉所有模糊，保留硬边和描边，看起来只是没那么"亮"），
+     连续几次跑满 60 帧再切回去。
+     只在指针按下后才挂 rAF，静止时不跑循环，别为了省电反而更费电。 */
+  var PERFKEY = 'kriboard.perf.v1';        // auto | eco | full
+  var perfPref = 'auto';
+  try { perfPref = localStorage.getItem(PERFKEY) || 'auto'; } catch (e) { /* 忽略 */ }
+  if (perfPref !== 'eco' && perfPref !== 'full') perfPref = 'auto';
+  var ecoOn = false, ecoSlow = 0, ecoFast = 0;
+
+  function applyPerf() {
+    var root = document.documentElement;
+    var on = perfPref === 'eco' || (perfPref === 'auto' && ecoOn);
+    if (on) root.setAttribute('data-perf', 'eco');
+    else root.removeAttribute('data-perf');
+    if (KB.perf) {
+      KB.perf.mode = perfPref;
+      KB.perf.eco = on;
+    }
+  }
+
+  function setPerfPref(p) {
+    perfPref = (p === 'eco' || p === 'full') ? p : 'auto';
+    ecoOn = false;
+    ecoSlow = ecoFast = 0;
+    try { localStorage.setItem(PERFKEY, perfPref); } catch (e) { /* 忽略 */ }
+    applyPerf();
+  }
+
+  KB.perf = { mode: perfPref, eco: false, set: setPerfPref };
+
+  var perfSampling = false;
+  function sampleFrame() {
+    if (perfSampling || perfPref !== 'auto') return;
+    perfSampling = true;
+    var frames = 0, slow = 0, last = 0, stopAt = 0;
+    function tick(ts) {
+      if (!stopAt) stopAt = ts + 1800;
+      if (last && ts > last) {
+        var dt = ts - last;
+        if (dt > 2 && dt < 120) {          // 超过 120ms 当切后台/系统卡顿，不计
+          frames++;
+          if (dt > 20) slow++;             // 20ms 以下算跟手，超过就是掉帧
+        }
+      }
+      last = ts;
+      if (ts >= stopAt || frames >= 110) {
+        perfSampling = false;
+        if (frames < 18) return;           // 样本太少不做判断
+        var ratio = slow / frames;
+        if (ratio > 0.3) { ecoSlow++; ecoFast = 0; }
+        else if (ratio < 0.08) { ecoFast++; ecoSlow = 0; }
+        if (!ecoOn && ecoSlow >= 1) { ecoOn = true; applyPerf(); }
+        else if (ecoOn && ecoFast >= 3) { ecoOn = false; applyPerf(); }
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  document.addEventListener('pointerdown', function () {
+    setTimeout(sampleFrame, 40);
+  }, { passive: true, capture: true });
+  applyPerf();
+
+  /* ---------- 外壳旋转下的长列表滚动 ----------
+     平板锁竖屏时，外壳把 iframe 整体转了 90°：视觉上是横屏，可 iframe 内部的
+     原生滚动不知道这件事。手指在屏幕上往上推，在内部坐标系里是横向，
+     纵向容器（设置页、模块设置面板、图层列表）一动不动——这就是「设置页拖不动」。
+     这里在旋转状态下接管 pointer，把手势先换回内部坐标，再自己改 scrollTop，
+     松手补一点惯性。直连（没旋转）时完全不接管，交给浏览器原生滚，手感最好。 */
+  (function panScroll() {
+    var SEL = '#setBody,#sheetBody,.layer-list,.picker-list,.modegroups';
+    var el = null, pid = null, lx = 0, vel = 0, rot = 0, raf = 0;
+
+    function viewRot() {
+      if (window.parent === window) return 0;
+      try {
+        var f = window.parent.document.getElementById('frame');
+        if (!f) return 0;
+        var t = window.parent.getComputedStyle(f).transform;
+        if (!t || t === 'none') return 0;
+        var m = /matrix\(([-\d.]+),\s*([-\d.]+)/.exec(t);
+        if (!m) return 0;
+        var deg = Math.atan2(parseFloat(m[2]), parseFloat(m[1])) * 180 / Math.PI;
+        if (Math.abs(deg) < 0.5) return 0;
+        return deg > 0 ? 90 : -90;
+      } catch (e) { return 0; }
+    }
+
+    function stopGlide() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    function glide(node) {
+      var v = vel;
+      stopGlide();
+      raf = requestAnimationFrame(function step() {
+        v *= 0.95;
+        if (Math.abs(v) < 0.4) { raf = 0; return; }
+        node.scrollTop -= v;
+        raf = requestAnimationFrame(step);
+      });
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;       // 桌面用滚轮，别抢
+      if (e.button != null && e.button !== 0) return;
+      var tg = e.target;
+      if (!tg || !tg.closest) return;
+      if (tg.closest('input,.volrange')) return;   // 拖音量条时别跟着滚
+      var node = tg.closest(SEL);
+      if (!node) return;
+      rot = viewRot();
+      if (!rot) return;                            // 没旋转：原生滚动更顺
+      stopGlide();
+      el = node; pid = e.pointerId; lx = e.clientX; vel = 0;
+    }, true);
+
+    document.addEventListener('pointermove', function (e) {
+      if (!el || e.pointerId !== pid) return;
+      var dx = e.clientX - lx;
+      lx = e.clientX;
+      var iy = rot === 90 ? -dx : dx;              // 屏幕横向 → 内部纵向
+      if (Math.abs(iy) < 0.5) return;
+      el.scrollTop -= iy;
+      vel = iy * 0.7 + vel * 0.3;
+    }, { passive: true, capture: true });
+
+    function end(e) {
+      if (!el || (e.pointerId != null && e.pointerId !== pid)) return;
+      var node = el;
+      el = null; pid = null;
+      if (Math.abs(vel) > 1.5) glide(node);
+    }
+    document.addEventListener('pointerup', end, true);
+    document.addEventListener('pointercancel', end, true);
   })();
 
   link.connect();

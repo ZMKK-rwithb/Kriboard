@@ -242,7 +242,7 @@
     var pid = pidOf(opt);
     var def = findDef(ctx, pid) || {};
     // 33ms 是 30Hz，旋钮转起来会明显「跟不上手」；12ms 约 83Hz
-    var sender = new KB.Throttle(12, function (v) { sendValue(ctx, pid, v); });
+    var sender = new KB.Throttle(20, function (v) { sendValue(ctx, pid, v); });
 
     var knob = new KB.Knob(host, {
       min: def.min != null ? def.min : (opt.min != null ? opt.min : 1),
@@ -304,7 +304,7 @@
     var max = def.max != null ? def.max : 100;
     var cur = min;
     // 同上：滑块也是连续量，30Hz 的节流能摸出来
-    var sender = new KB.Throttle(12, function (v) { sendValue(ctx, pid, v); });
+    var sender = new KB.Throttle(20, function (v) { sendValue(ctx, pid, v); });
 
     function toT(v) {
       v = Math.min(max, Math.max(min, v));
@@ -337,9 +337,18 @@
       val.textContent = Math.round(cur) + unit;
     }
 
+    // 拖动过程中轨道的几何是固定的，起手读一次就够。
+    // 原来每个 pointermove 都 getBoundingClientRect / clientWidth，等于每帧
+    // 逼浏览器先做一次同步布局再算值——弱机上拖一下就要多花好几毫秒。
+    var rectCache = null;
+    function trackRect() {
+      if (!rectCache) rectCache = track.getBoundingClientRect();
+      return rectCache;
+    }
+
     // 点击 = 跳到该位置（保留这个直觉），拖动 = 沿轨道方向相对调节
     function seekTo(e) {
-      var r = track.getBoundingClientRect();
+      var r = trackRect();
       var f = vertical
         ? 1 - (e.clientY - r.top) / r.height
         : (e.clientX - r.left) / r.width;
@@ -356,7 +365,7 @@
     // 手指横向离开轨道越远，每像素推进得越少 —— 这就是「拖开微调」。
     // 用离开轨道的垂直距离算，和轨道长度无关，横竖两种规格手感一致。
     function precision(e) {
-      var r = track.getBoundingClientRect();
+      var r = trackRect();
       var off = vertical
         ? Math.abs(e.clientX - (r.left + r.width / 2))
         : Math.abs(e.clientY - (r.top + r.height / 2));
@@ -370,6 +379,7 @@
       if (e.button != null && e.button !== 0) return;
       dragging = true;
       moved = false;
+      rectCache = track.getBoundingClientRect();   // 整段拖动只用这一份
       startPos = lastPos = axis(e);
       try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
       e.preventDefault();
@@ -388,18 +398,22 @@
         return;
       }
       lastPos = pos;
-      var len = vertical ? track.clientHeight : track.clientWidth;
+      var r = trackRect();
+      var len = vertical ? r.height : r.width;
       if (!len) return;
       var dt = (vertical ? -delta : delta) / len * precision(e);
       var f = Math.min(1, Math.max(0, toT(cur) + dt));
       cur = fromT(f);
       paint();
       sender.push(Math.round(cur));
-      var now = (window.performance && performance.now) ? performance.now() : Date.now();
-      if (now - lastSfx > 45) {
-        lastSfx = now;
-        // 把当前位置传给音效：摩擦声的中心频率跟着值走，盲操能听出大概在哪
-        if (KB.sfx) KB.sfx.play('slider', f);
+      // 连续音只在「连续」模式下播（默认是抬手响）。位置照样传给音效，
+      // 摩擦声的中心频率跟着值走，盲操能听出大概在哪。
+      if (KB.sfx && KB.sfx.live) {
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        if (now - lastSfx > 45) {
+          lastSfx = now;
+          KB.sfx.play('slider', f);
+        }
       }
       e.preventDefault();
     });
@@ -408,12 +422,13 @@
       if (!dragging) return;
       dragging = false;
       if (!moved) seekTo(e);     // 没拖动 = 点击，跳到点上
+      rectCache = null;
       sender.flush();
       if (KB.buzz) KB.buzz(8);
       if (KB.sfx) KB.sfx.play('slider', toT(cur));
     }
     wrap.addEventListener('pointerup', end);
-    wrap.addEventListener('pointercancel', function () { dragging = false; });
+    wrap.addEventListener('pointercancel', function () { dragging = false; rectCache = null; });
 
     paint();
     return {
@@ -553,16 +568,27 @@
     // 33ms 是 30Hz，手指采样是 60~120Hz，中间一大半帧直接被丢了，
     // 摸上去就是「跟手但慢半拍」。12ms 能给到 ~83Hz，后端一次
     // setForegroundColor 是毫秒级，扛得住。
-    var sender = new KB.Throttle(12, function (rgb) {
-      ctx.link.send('color.set', { rgb: rgb });
+    var sender = new KB.Throttle(20, function (packet) {
+      ctx.link.send('color.set', {
+        model: packet.model, vals: packet.vals,
+        // 兼容仍在运行、尚未重启的旧 server；重启后走上面的原生字段。
+        rgb: packet,
+      });
     });
     // 默认 dir=1，和 Krita 默认环一致（红9点 / 绿12点 / 青3点 / 紫6点）
     var wheel = new KB.ColorWheel(el, {
       dir: opt.dir === -1 ? -1 : 1,
       rot: opt.rot || 0,
       onChange: function (rgb, final) {
-        sender.push(rgb);
-        if (final) sender.flush();
+        // 手机显示色与发送值分开：发送原始 HSV 浮点，绝不做 U8 挪格。
+        var out = rgb;
+        if (KB.board) KB.board.syncColor({ rgb: out, h: wheel.h, s: wheel.s, v: wheel.v,
+          model: 'HSV', vals: [wheel.h / 360, wheel.s, wheel.v] }, item.id);
+        if (final) {
+          if (KB.board) KB.board.noteColorSent(out);
+          sender.push({ model: 'HSV', vals: [wheel.h / 360, wheel.s, wheel.v] });
+          sender.flush();
+        }
       },
     });
     if (opt.preset) wheel.setPreset(opt.preset);
@@ -574,8 +600,14 @@
       setRot: function (r) { wheel.setRot(r); },
       setPreset: function (id) { wheel.setPreset(id); },
       setModel: function (m) { wheel.setModel(m); },
+      // 别的拾色器拖出来的颜色：本机直接落色，不等电脑回包
+      localColor: function (rgb) { wheel.setLocalRGB(rgb); },
       update: function (state) {
-        if (state.color) wheel.setRGB(state.color);
+        // 原生浮点回包可以直接落针；不再从 8 位 RGB 猜色相。
+        if (state.native_precise && state.color_hsx) {
+          wheel.setLocalRGB({ rgb: state.color, h: state.color_hsx[0] * 360,
+            s: state.color_hsx[1], v: state.color_hsx[2] });
+        } else if (state.color && !(KB.board && KB.board.isOwnEcho(state.color))) wheel.setRGB(state.color);
         // 形状只听手机的（面板上也写着「不与电脑同步」），电脑换形状不覆盖这里
       },
     };
@@ -609,6 +641,8 @@
 
     return {
       bars: bars,
+      // 别的拾色器拖出来的颜色：本机直接落色，不等电脑回包
+      localColor: function (rgb) { bars.setLocalColor(rgb); },
       setModel: function (id) {
         opt.link = false;         // 手动选过就不再跟文档走
         bars.setModel(id);
@@ -616,11 +650,16 @@
       },
       resize: function () { bars.resize(); },
       update: function (state) {
-        if (state.color) bars.setColor(state.color);
+        if (state.native_precise && state.color_hsx) {
+          bars.setNativeColor({ rgb: state.color, rgbf: state.color_rgbf,
+            model: 'HSV', vals: state.color_hsx,
+            h: state.color_hsx[0] * 360, s: state.color_hsx[1], v: state.color_hsx[2] });
+        } else if (state.color && !(KB.board && KB.board.isOwnEcho(state.color))) bars.setColor(state.color);
         bars.syncSize(item.h);
 
         var cs = state.colorsel;
         if (!cs) return;
+        if (cs.gamma && KB.setHsyGamma) KB.setHsyGamma(cs.gamma);
         if (opt.link !== false) {
           var want = csModelFromDoc(cs);
           if (want && want !== bars.model) bars.setModel(want);
@@ -672,6 +711,107 @@
           t1.textContent = state.doc.name;
           t2.textContent = state.doc.w + ' × ' + state.doc.h;
         }
+      },
+    };
+  }
+
+  /* ---------------- 图层板（平板 4×7 的常驻图层控件） ----------------
+
+     跟抽屉里那套是同一个 LayersPanel，只是换一组 DOM：抽屉窄、靠滑出来；
+     这块一直摊在面板上，高度固定，列表自己滚。
+     main.js 把所有 layers 回包同时喂给每个实例，两边数据永远一致；
+     多选状态是各自的——在一块上勾选，另一块不会跟着变，省得误删。 */
+  function layerPanelModule(el, ctx, item) {
+    var box = h('div', 'lpanel');
+    el.appendChild(box);
+
+    var head = h('div', 'dhead');
+    var mbtn = h('button', 'chip mbtn', '多选');
+    var dtitle = h('span', 'dtitle', '图层');
+    var selinfo = h('span', 'selinfo');
+    head.appendChild(mbtn);
+    head.appendChild(dtitle);
+    head.appendChild(selinfo);
+    box.appendChild(head);
+
+    var ltop = h('div', 'ltop');
+    var modeBtn = h('button', 'modebtn');
+    modeBtn.appendChild(h('span', null, '—'));
+    modeBtn.appendChild(h('span', 'caret', '▾'));
+    ltop.appendChild(modeBtn);
+    box.appendChild(ltop);
+
+    var opBar = h('div', 'opbar');
+    var opFill = h('div', 'opfill');
+    var opText = h('span', 'optext', '不透明度: —');
+    opBar.appendChild(opFill);
+    opBar.appendChild(opText);
+    box.appendChild(opBar);
+
+    var list = h('div', 'layer-list');
+    box.appendChild(list);
+
+    // 底部七格：和抽屉里那排一字不差
+    var foot = h('div', 'lfooter');
+    [['add', '新建'], ['group', '组'], ['duplicate', '复制'],
+     ['lower', '下移'], ['raise', '上移'], ['props', '属性']].forEach(function (x) {
+      var b = h('button', null, x[1]);
+      b.setAttribute('data-op', x[0]);
+      foot.appendChild(b);
+    });
+    var del = h('button', 'danger', '删除');
+    del.setAttribute('data-op', 'remove');
+    foot.appendChild(del);
+    box.appendChild(foot);
+
+    // 多选态才出现的三格
+    var mbar = h('div', 'lfooter mbar');
+    [['group', '编组'], ['merge', '合并'], ['del', '删除', 'danger']].forEach(function (x) {
+      var b = h('button', x[2] || null, x[1]);
+      b.setAttribute('data-mop', x[0]);
+      mbar.appendChild(b);
+    });
+    box.appendChild(mbar);
+
+    // 两个占位件：LayersPanel 构造时要摸 closeBtn / scrim 并绑事件，
+    // 模块没有「关」这个概念，也不能有遮罩，给两个不挂到页面上的空壳就行。
+    var stubScrim = h('div');
+    var stubClose = h('button');
+
+    var panel = new KB.LayersPanel({
+      drawer: box,
+      scrim: stubScrim,
+      list: list,
+      closeBtn: stubClose,
+      modeBtn: modeBtn,
+      opBar: opBar,
+      opFill: opFill,
+      opText: opText,
+      footer: foot,
+      multiBtn: mbtn,
+      selInfo: selinfo,
+      multiBar: mbar,
+    }, ctx);
+
+    // 常显：render / setData 里有些分支看 open_ 决定要不要画
+    panel.open_ = true;
+    KB.layerMirrors = KB.layerMirrors || [];
+    KB.layerMirrors.push(panel);
+
+    // 让主实例开始轮询（它自己关着抽屉时也会因为这里有镜像而保持拉取）
+    if (KB.layersPanel && KB.layersPanel.ensurePoll) KB.layersPanel.ensurePoll();
+    if (KB.layersLast) panel.setData(KB.layersLast);
+    else panel.render();
+
+    return {
+      update: function (state) {
+        if (state && state.layers) panel.setData(state.layers);
+      },
+      destroy: function () {
+        var arr = KB.layerMirrors || [];
+        var i = arr.indexOf(panel);
+        if (i >= 0) arr.splice(i, 1);
+        panel.open_ = false;
       },
     };
   }
@@ -1005,6 +1145,7 @@
     colorwheel: colorModule,
     colorbars: colorBarsModule,
     layerstrip: layerStripModule,
+    layerpanel: layerPanelModule,
     palette: paletteModule,
     brushboard: brushBoardModule,
   };
@@ -1053,14 +1194,22 @@
       if (d) for (var k in d) if (d.hasOwnProperty(k)) def[k] = d[k];
       next[m.type] = def;
     }
+    // 图层板是前端自己带的：后端清单里没有它（旧插件还没热更）也要能画出来，
+    // 否则默认平板布局右侧会空出 4×7 一大块。后端给了就以后端为准。
+    if (!next.layerpanel && MOUNTS.layerpanel) {
+      next.layerpanel = {
+        label: '图层面板', mount: MOUNTS.layerpanel,
+        sizes: [[4, 7], [4, 6], [4, 5], [3, 7], [3, 6], [3, 5], [2, 6], [2, 5]],
+        defaultSize: [4, 7],
+      };
+    }
     if (!Object.keys(next).length) return false;
     REGISTRY = next;
     KB.REGISTRY = next;
     return true;
   }
-  // 4 × 8 正好铺满的「开发者推荐」布局：
-  // 上排是高频动作和流量，中间是大小/不透明度两个大旋钮，
-  // 左边一列竖着放笔刷板、色板、抓手，右边留给色轮和量化色条。
+  // 两套「开发者推荐」布局。手机 4×8 正好铺满；平板 12×7 铺满，
+  // 高频动作放左手，颜色与笔刷放右手，中间是几个大旋钮。
   var DEFAULT_LAYOUT = {
     v: 2, cols: 4, rows: 8,
     items: [
@@ -1094,11 +1243,71 @@
     ],
   };
 
+  /* 平板横屏 12×7 的「开发者推荐」布局 —— 作者自己在用的那一套，84 格一格不剩。
+     左边 8×7 是手的地盘，右边 4×7（28 格）整块留给常驻图层板：
+     图层树、混合模式、不透明度一直摊在面板上，不用点开抽屉。
+
+     0–3 列：4×4 色轮，下面是 4×1 量化色条；再往下 2×3 笔刷板 + 2×1 抓手；
+             最底一行 4×1 撤销/重做/放大/缩小。
+     4–5 列：两个 2×2 旋钮上下叠（大小、不透明度），底下一格 2×1 的
+             HSV 调整动作条 —— 贴着笔刷板上沿，拇指够得着。
+     6–7 列：顶部两根 1×2 竖滑条（流量、画布旋转），
+             下面 2×1 保存/导出动作条，再往下 2×4 竖色板一直到最低行。
+
+     和上一版比：拆掉了三份重复的动作条和一整块 4×4 的大动作盘，
+     腾出来的格子给了笔刷板、竖色板和竖向滑块；旋钮从横排改成竖排，
+     手指落在 4–5 列这一竖条上，来回拧两个参数不用横移。 */
+  var TABLET_LAYOUT = {
+    v: 3, cols: 12, rows: 7,
+    items: [
+      { id: 'tw1', type: 'colorwheel', x: 0, y: 0, w: 4, h: 4, opts: {} },
+      { id: 'tk1', type: 'knob', x: 4, y: 0, w: 2, h: 2,
+        opts: { bind: 'brush.size', label: '大小', scale: 'log', defaultValue: 24,
+          dbl: { kind: 'app', id: 'eraser', label: '橡皮擦' } } },
+      { id: 'tk2', type: 'knob', x: 4, y: 2, w: 2, h: 2,
+        opts: { bind: 'brush.opacity', label: '不透明度', unit: '%', defaultValue: 100,
+          dbl: { kind: 'app', id: 'eraser', label: '橡皮擦' } } },
+      // 1 格宽 2 格高：竖着推，比横条省地方，也不容易被手掌误蹭
+      { id: 'ts1', type: 'slider', x: 6, y: 0, w: 1, h: 2,
+        opts: { bind: 'brush.flow', label: '流量', unit: '%' } },
+      { id: 'ts2', type: 'slider', x: 7, y: 0, w: 1, h: 2,
+        opts: { bind: 'canvas.rotation', label: '画布旋转' } },
+      // 4 个键塞进 2×1：按键 1×1，格子只装得下两个（宽 2 × 高 1）。
+      // 多填的键不会显示，所以预设里只留真正画得出来的两个。
+      { id: 'ta4', type: 'actions', x: 6, y: 2, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'file_save', label: '保存' },
+          { kind: 'krita', id: 'file_export_file', label: '导出(X)...' },
+        ], cell: [1, 1] } },
+      { id: 'tcb1', type: 'colorbars', x: 0, y: 4, w: 4, h: 1,
+        opts: { model: 'HSV', depth: 'U8', link: false, pct: false } },
+      { id: 'tb1', type: 'brushboard', x: 4, y: 4, w: 2, h: 3, opts: { slots: [] } },
+      // 2 格宽 4 格高：色板竖着排，跟左边的笔刷板、右边的图层板同高
+      { id: 'tp1', type: 'palette', x: 6, y: 3, w: 2, h: 4, opts: { pal: 'default' } },
+      { id: 'th1', type: 'hand', x: 0, y: 5, w: 2, h: 1, opts: { sens: 2, sens2: true } },
+      // 按键 2×1 铺满整块 2×1，所以只放得下一个键（就是 HSV 调整）
+      { id: 'ta3', type: 'actions', x: 2, y: 5, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'krita_filter_hsvadjustment', label: 'HSV 调整...' },
+        ], cell: [2, 1] } },
+      { id: 'ta2', type: 'actions', x: 0, y: 6, w: 4, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'edit_undo', label: '撤销' },
+          { kind: 'krita', id: 'edit_redo', label: '重做' },
+          { kind: 'krita', id: 'view_zoom_in', label: '放大' },
+          { kind: 'krita', id: 'view_zoom_out', label: '缩小' },
+        ] } },
+      { id: 'tlp1', type: 'layerpanel', x: 8, y: 0, w: 4, h: 7, opts: {} },
+    ],
+  };
+
   window.KB = window.KB || {};
   KB.H = h;
   KB.REGISTRY = REGISTRY;
+  KB.MOUNTS = MOUNTS;
   KB.applyRegistry = applyRegistry;
   KB.DEFAULT_LAYOUT = DEFAULT_LAYOUT;
+  KB.DEFAULT_LAYOUTS = { phone: DEFAULT_LAYOUT, tablet: TABLET_LAYOUT };
   KB.PARAMS = FALLBACK_PARAMS;
   KB.pidOf = pidOf;
   KB.findDef = findDef;

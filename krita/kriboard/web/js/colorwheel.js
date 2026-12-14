@@ -10,8 +10,8 @@
  *   HSL  → 平面 S×L，副区 H
  *   RGB  → 平面 R×G，副区 B
  *   CMYK → 平面 C×M，副区 Y（K 恒为 0）
- * 内部唯一真值仍然是 HSV，其它模型都是临时换算出来的，
- * 最后统一给后端发 RGB —— Krita 那边只认这个。
+ * 内部唯一真值仍然是 HSV，其它模型都是临时换算出来的；
+ * 松手时把原始 HSX 浮点交给后端，由 Krita 原生颜色链路写入。
  *
  * 形状只听手机这边：面板上写的就是「独立调节显示面板，不与电脑同步」。
  * 电脑的 [advancedColorSelector] 配置仍然从后端推过来，但不再覆盖手机的选择
@@ -385,6 +385,7 @@
       }
       this._planeCtx.putImageData(img, 0, 0);
       this._planeDirty = false;
+      this._baseDirty = true;
       return;
     }
     for (var y = 0; y < N; y++) {
@@ -400,6 +401,7 @@
     }
     this._planeCtx.putImageData(img, 0, 0);
     this._planeDirty = false;
+    this._baseDirty = true;
   };
 
   /* 副区：环用 360 段拼，条用 48 段渐变 —— 都不依赖 conic-gradient */
@@ -455,6 +457,7 @@
       c.fillRect(s.x, s.y, s.w, s.h);
     }
     this._sub = cv;
+    this._baseDirty = true;
   };
 
   /* 副区铺色时的基色 [h, s, v] */
@@ -474,27 +477,46 @@
     return this.dir * (raw - 180 - this.rot);
   };
 
+  /* 静态底（副区 + 色板 + 描边）离屏画一次，之后每帧只贴一张图。
+     原来每次指针移动都要 clear 整块画布、再重贴副区和色板、再描一遍边，
+     平板上一帧要多花十几毫秒；现在只剩一次 drawImage 加两个光标圈。 */
+  Picker.prototype._renderBase = function () {
+    var g = this.g;
+    if (!g) return;
+    if (!this._base) this._base = document.createElement('canvas');
+    if (this._base.width !== this.canvas.width || this._base.height !== this.canvas.height) {
+      this._base.width = this.canvas.width;
+      this._base.height = this.canvas.height;
+    }
+    var bc = this._base.getContext('2d');
+    var dpr = this.dpr;
+    bc.setTransform(1, 0, 0, 1, 0, 0);
+    bc.clearRect(0, 0, this._base.width, this._base.height);
+    bc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this._sub) bc.drawImage(this._sub, 0, 0, this.w, this.hh);
+    bc.save();
+    this._pathShape(bc, g);
+    bc.clip();
+    bc.imageSmoothingEnabled = true;
+    bc.drawImage(this._plane, g.ax, g.ay, g.aw, g.ah);
+    bc.strokeStyle = 'rgba(255,255,255,.16)';
+    bc.lineWidth = 1;
+    this._pathShape(bc, g);
+    bc.stroke();
+    bc.restore();
+    this._baseDirty = false;
+  };
+
   Picker.prototype.draw = function () {
     var g = this.g, ctx = this.ctx, dpr = this.dpr;
     if (!g) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, this.w, this.hh);
-
-    if (this._sub) ctx.drawImage(this._sub, 0, 0, this.w, this.hh);
-
     if (this._planeDirty) this._paintPlane();
+    if (this._baseDirty || !this._base) this._renderBase();
 
-    // 主体裁剪 + 贴图
-    ctx.save();
-    this._pathShape(ctx, g);
-    ctx.clip();
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this._plane, g.ax, g.ay, g.aw, g.ah);
-    ctx.strokeStyle = 'rgba(255,255,255,.16)';
-    ctx.lineWidth = 1;
-    this._pathShape(ctx, g);
-    ctx.stroke();
-    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(this._base, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // 标记
     var s = g.sub;
@@ -681,7 +703,10 @@
         // 只是淡一点的话，要求新色相跟原来差得不多。
         if (chromaOf(hsv) >= CHROMA_MIN) {
           var dh = Math.abs(hueDiff(hsv[0], self.h));
-          if (chromaOf(hsv) >= 0.40 || dh <= 12) {
+          // 暗部（三角靠底边）一律不拿反推的色相改针：那里 RGB 差 1 就是十几度，
+          // 每挪一像素把针往反推值上拽一下，看起来就是针在慢慢飘。
+          var bright = Math.max(r, gg, bb) >= 96;
+          if (bright && (chromaOf(hsv) >= 0.40 || dh <= 12)) {
             self.h = hsv[0];
             self._hTouchedAt = Date.now();
             self._planeDirty = true;
@@ -733,8 +758,8 @@
       if (e.pointerId != null && self._pointerId != null && e.pointerId !== self._pointerId) return;
       self._lastPointerAt = now();
       applyPoint(e.clientX, e.clientY, true);
-      // 连续音：每次移动都喂一下位置，声音本身有淡入淡出，不用再节流
-      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360);
+      // 星星：每次移动都喂一下位置，走够了才拨下一颗
+      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360, self.s || 0, self.v || 0);
       if (e.cancelable) e.preventDefault();
     }
 
@@ -745,7 +770,7 @@
       if (!e.touches || e.touches.length !== 1) return;
       if (now() - self._lastPointerAt < 16) return;   // 这次移动 pointer 已经处理过了
       applyPoint(e.touches[0].clientX, e.touches[0].clientY, true);
-      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360);
+      if (KB.sfx && KB.sfx.voice) KB.sfx.voice('colorwheel').set((self.h || 0) / 360, self.s || 0, self.v || 0);
       if (e.cancelable) e.preventDefault();
     }
 
@@ -813,9 +838,17 @@
   Picker.prototype.setRGB = function (rgb) {
     if (this._dragging || !rgb) return;
     var now = Date.now();
+    // 松手之后回来的包，就是我们自己刚发出去的那个颜色（Krita 色彩管理
+    // 可能把它挪一两个数）。面板本来就停在这个颜色上，别照着回包重算一遍——
+    // 低明度下这一步会把针甩到别的色相上。不看时间窗口，晚到的也算。
+    var sent = this._sentRgb;
+    if (sent && Math.abs(rgb[0] - sent[0]) <= 3 && Math.abs(rgb[1] - sent[1]) <= 3 && Math.abs(rgb[2] - sent[2]) <= 3) {
+      this._lastRGB = [rgb[0], rgb[1], rgb[2]];
+      return;
+    }
     // 刚推上去的颜色回传会有色彩空间的细微差异，短时间内不理，
-    // 免得手指还没抬起来就被服务器纠正。900ms 覆盖抬手后那几帧回传。
-    if (this._localAt && now - this._localAt < 900) return;
+    // 免得手指还没抬起来就被服务器纠正。1200ms 覆盖抬手后那几帧回传。
+    if (this._localAt && now - this._localAt < 1200) return;
     var last = this._lastRGB;
     if (last && last[0] === rgb[0] && last[1] === rgb[1] && last[2] === rgb[2]) return;
     this._lastRGB = [rgb[0], rgb[1], rgb[2]];
@@ -853,9 +886,47 @@
     this.draw();
   };
 
+  /* 兄弟模块（量化拾色器）拖出来的颜色：同机同步。
+     不走 setRGB 那套「回包校正」的阈值——那些阈值是给 Krita 色彩管理往返用的。
+     c 是 {rgb, h, s, v}：h 有值就直接用，绝不从 RGB 反推。
+     低明度下 RGB 只差一两个数，反推出来的色相能跳十几度——色相环的针就是那样抖起来的。 */
+  Picker.prototype.setLocalRGB = function (c) {
+    if (this._dragging || !c) return;
+    var rgb = c.rgb || c;
+    var h, s, v;
+    if (c.h != null) {
+      h = ((c.h % 360) + 360) % 360;
+      s = c.s != null ? clamp01(c.s) : this.s;
+      v = c.v != null ? clamp01(c.v) : this.v;
+    } else {
+      // 对方没有色相通道：只有颜色本身又亮又浓时，RGB 反推的色相才靠得住。
+      // 20/255 那条线太松了——明度一低，差 1 就能让色相转十几度，针就是那样抖起来的。
+      // 宁可针不动，也不要在暗部猜色相。
+      var mx = Math.max(rgb[0], rgb[1], rgb[2]), mn = Math.min(rgb[0], rgb[1], rgb[2]);
+      var trusted = (mx - mn >= 64) && (mx >= 96);
+      var hsv = rgb2hsv(rgb[0], rgb[1], rgb[2]);
+      h = trusted ? hsv[0] : this.h;
+      s = clamp01(hsv[1]);
+      v = clamp01(hsv[2]);
+    }
+    var oh = this.h, os = this.s, ov = this.v;
+    this.h = h;
+    this.s = s;
+    this.v = v;
+    // 顺手把回包窗口推开：拖动中电脑一直在推旧颜色，不挡就会被拽回去
+    this._localAt = Date.now();
+    this._lastRGB = [rgb[0], rgb[1], rgb[2]];
+    if (this.h === oh && this.s === os && this.v === ov) return;
+    this._planeDirty = true;
+    this._paintPlane();
+    this.draw();
+  };
+
   Picker.prototype._fire = function (final) {
     this._localAt = Date.now();
-    if (this.o.onChange) this.o.onChange(this.rgb(), final);
+    // 记下这一帧真正发出去的颜色，回包回来时按它认领，不重算
+    this._sentRgb = this.rgb();
+    if (this.o.onChange) this.o.onChange(this._sentRgb, final);
   };
 
   window.KB = window.KB || {};
@@ -868,4 +939,7 @@
     var o = [0, 0, 0];
     return hsv2rgbInto(o, h, s, v);
   };
+
+  /* 8 位 RGB 只用于 canvas 色块。原生颜色由 modules.js 直接发送 HSV 浮点，
+     不再在这里把颜色挪到某个 RGB 网格。 */
 })();
