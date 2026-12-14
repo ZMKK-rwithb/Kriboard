@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>更新记录 · Kriboard</title>
+<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta 全部改动、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
+<link rel="icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px">
+      <img class="navlogo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu" alt="Kriboard">
+      <span class="navname">Kriboard</span>
+    </a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="ios.html">iOS 教程</a>
+      <a href="harmony.html">鸿蒙教程</a>
+      <a href="manual.html">使用手册</a>
+      <a href="changelog.html" class="on">更新记录</a>
+      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="glow"></div>
+  <div class="heroinner">
+    <div class="tag">Changelog</div>
+    <h1 class="small">更新记录</h1>
+    <p class="lead">每个版本改了什么、为什么改。下载永远在首页，这里只负责记账。</p>
+  </div>
+</header>
+
+<div class="doc">
+  <aside>
+    <div class="t">版本</div>
+    <a href="#v002">0.0.2-beta · 最新</a>
+    <a href="#v001b2">0.0.1-beta2</a>
+    <a href="#v001b">0.0.1-beta</a>
+    <a href="#upgrade">升级注意</a>
+  </aside>
+
+  <div class="prose">
+    <h2 id="v002" style="margin-top:0">0.0.2-beta</h2>
+    <div class="logmeta">
+      <span class="vpill">最新</span>
+      <span class="datepill">插件 0.0.2-beta · 前端 20261213-120 · 手机端 beta1 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">这一版三件事：网页端变成正式入口，平板有了自己的布局和常驻图层面板，拖放引擎整个重写。</p>
+
+    <div class="loggrid">
+      <div class="lg">
+        <h4>平板布局</h4>
+        <ul>
+          <li>新增 <b>12×7 横屏布局</b>，与手机 4×8 各存一套，首次打开问一次用哪种设备</li>
+          <li>支持<b>强制横屏 / 翻转方向</b>，忽略系统竖屏锁</li>
+          <li>「开发者推荐」换成 13 模块铺满 84 格：左半是手（色轮、两个旋钮、两根竖滑块、竖色板、笔刷板、量化色条、动作条），右半整条 4×7 是图层板</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>图层面板</h4>
+        <ul>
+          <li>新增 <b>layerpanel 模块</b>：与抽屉同一个 <code>LayersPanel</code>，常驻不收起，规格 3×5 ~ 4×7，默认 4×7</li>
+          <li>多选后可<b>编组 / 合并 / 批量删除</b>；长按拖动排序、拖进组；双指捏合 = 合并</li>
+          <li>与 Krita 同一份数据：混合模式、不透明度、可见性、锁、α、继承透明度</li>
+          <li>抽屉仍在，需要大图或手机模式时照旧点顶栏「图层」</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>网页端（免安装）</h4>
+        <ul>
+          <li>手机 / 平板不装任何东西，浏览器打开 <code>192.168.x.x:8765</code> 即可，iOS 与鸿蒙适用</li>
+          <li><b>固定入口</b>：<code>index.html</code> 管版本号与横屏，<code>app.html</code> 是唯一权威面板；地址后不加文件名，刷新即最新，旧地址自动跳转</li>
+          <li>Krita 菜单新增<b>「Kriboard 网页端地址」</b>：可开关小窗口，大字地址、一键复制、四步说明，带端口与版本</li>
+          <li>顶栏新增<b>全屏按钮</b>（齿轮左边），设置里也有；iOS 上给「添加到主屏幕」的指路</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>拖放重写</h4>
+        <ul>
+          <li>放置引擎改成单一入口 <code>resolveDrop()</code>：先判定再放置，预览与落地调同一个函数；删掉原来五级兜底</li>
+          <li><b>落点被占就拒绝</b>：红框 + 一句「这一格被『旋钮』占着」，不再把模块挪到别处。全 84 格扫描：0 越界、0 重叠、0 落到手指下方</li>
+          <li>拖动时锁住面板滚动（<code>body.traydrag</code>），格子不会在手底下移位；抖动阈值 6px</li>
+          <li>修掉<b>拾色器不管拖到哪都掉到面板下方</b>：主题样式把模块从绝对定位踢回文档流，现在定位写死并在文件末尾加兜底</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>外观 / 音效</h4>
+        <ul>
+          <li><b>液态玻璃重做</b>：透底 + 左上亮、右下淡的折射边，投影收浅；删除「铝」档，现在四档</li>
+          <li>界面布局整理：顶栏、外观四档排一行、滑块改成标签在上 / 数值右上 / 轨道在下</li>
+          <li>色相环等连续拖动改成<b>连续音</b>（停手静音），<code>AudioContext</code> 改低延迟，混响 0.11 → 0.05</li>
+          <li>新增<b>省电外观</b>：手指按下时采帧，持续掉帧自动关模糊与折射，帧率恢复再切回；三档 自动 / 省电 / 完整</li>
+          <li>关掉 Krita 不再一直响掉线音，只在真掉线那一下响</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>颜色</h4>
+        <ul>
+          <li>新增 <code>native_color.py</code>：按 Krita <code>KoColorConversions.cpp</code> 实现 HSV / HSL / HSI / HSY 互转</li>
+          <li><code>color.set</code> 支持 <code>model + vals</code>，直接走 Krita 原生 HSX 链路，不再由前端换算</li>
+          <li>量化拾色器与色轮读数与 Krita 取色器一致</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>交互与设置</h4>
+        <ul>
+          <li>平板设置页可纵向滚动（外壳旋转后原生滚动失效，改为旋转感知的指针接管 + 惯性）</li>
+          <li>顶栏常显版本号胶囊</li>
+          <li>诊断浮层默认关闭，长按版本号与设置里的入口移除（控制台 <code>KB.diag = true</code> 仍可开）</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>其它</h4>
+        <ul>
+          <li>新增 <code>packaging/安装说明.txt</code>，随插件包分发</li>
+          <li>服务端存档 <code>~/.kriboard/layout.json</code> 时间戳归零：设备本地优先，服务器不再反盖用户布局</li>
+          <li>新增网页版连接指南（iOS / 鸿蒙），以及本官网的多页文档</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="v001b2">0.0.1-beta2</h2>
+    <div class="logmeta"><span class="datepill">上一个版本</span></div>
+    <ul>
+      <li>新增音效：九种控件各一种音色，可开关、可调音量</li>
+      <li>设置页新增「断开连接」，方便换 Wi‑Fi / USB / 蓝牙</li>
+      <li>启动时不再自动浮出地址提示</li>
+      <li>修复 USB 自动转发每 12 秒弹 adb 黑窗</li>
+      <li>外观改拟物、音效加响、旋钮改转圈拧、面板装不下可滚</li>
+    </ul>
+
+    <h2 id="v001b">0.0.1-beta</h2>
+    <div class="logmeta"><span class="datepill">首次公开发布</span></div>
+    <ul>
+      <li>4×8 模块网格、取色器、旋钮、滑块、图层抽屉、笔刷板</li>
+      <li>蓝牙 / 无线 / USB 有线三种连接</li>
+      <li>APK 壳与说明站</li>
+    </ul>
+
+    <h2 id="upgrade">升级注意</h2>
+    <ul>
+      <li><b>必须完全退出 Krita 再启动</b>。0.0.2 新增了图层面板模块与地址窗口，不重启不会注册，菜单里也看不到。</li>
+      <li>覆盖安装即可，布局不受影响（存在浏览器本地与 <code>~/.kriboard/layout.json</code>）。</li>
+      <li>还停在旧版 16 模块那套布局的，首次打开会自动迁到新的 12×7 推荐布局。</li>
+      <li>菜单名从「Kriboard in PC 面板地址」改成了「<b>Kriboard 网页端地址</b>」。</li>
+      <li>手机端 APK 本版没重打：前端由插件现发，旧 APK 不用重装，刷新即新。</li>
+    </ul>
+
+    <p style="margin-top:30px"><a href="index.html" style="color:var(--accent2)">← 回首页下载</a>　<a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:var(--accent2)">→ 仓库里的原始 CHANGELOG</a></p>
+  </div>
+</div>
+
+<footer>
+  <div class="flinks">
+    <a href="index.html">首页</a>
+    <a href="ios.html">iOS 教程</a>
+    <a href="harmony.html">鸿蒙教程</a>
+    <a href="manual.html">使用手册</a>
+    <a href="changelog.html">更新记录</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <p>Kriboard 0.0.2-beta · 公共领域</p>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

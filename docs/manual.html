@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使用手册 · Kriboard</title>
+<meta name="description" content="Kriboard 完整使用手册：四种连接方式、顶栏每个按钮、十个模块怎么用、布局怎么编辑、图层面板操作、设置项逐条解释。">
+<link rel="icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px">
+      <img class="navlogo" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RleybGVxBoq2DtxOMJAcqNMLnWu" alt="Kriboard">
+      <span class="navname">Kriboard</span>
+    </a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="ios.html">iOS 教程</a>
+      <a href="harmony.html">鸿蒙教程</a>
+      <a href="manual.html" class="on">使用手册</a>
+      <a href="changelog.html">更新记录</a>
+      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="glow"></div>
+  <div class="heroinner">
+    <div class="tag">Manual · 0.0.2-beta</div>
+    <h1 class="small">使用手册</h1>
+    <p class="lead">从连上到改布局，把十个模块、每个设置项和每条手势讲清楚。看完这一页，面板上就没有你不知道的按钮了。</p>
+  </div>
+</header>
+
+<div class="doc">
+  <aside>
+    <div class="t">目录</div>
+    <a href="#connect">一、连接</a>
+    <a href="#ui">二、界面与顶栏</a>
+    <a href="#modules">三、十个模块</a>
+    <a href="#layout">四、布局编辑</a>
+    <a href="#layers">五、图层面板</a>
+    <a href="#settings">六、设置项</a>
+    <a href="#gestures">七、手势速查</a>
+    <a href="#perf">八、性能与延迟</a>
+    <a href="#limits">九、边界与排错</a>
+  </aside>
+
+  <div class="prose">
+    <h2 id="connect">一、连接</h2>
+    <p>四条路，按你的设备挑一条。全部是<b>电脑主动提供服务、手机去连</b>，不需要在手机上开任何服务器。</p>
+
+    <h3>1. Wi‑Fi（最常用）</h3>
+    <p>手机和电脑连同一个路由器，面板里填 <code>192.168.x.x:8765</code> 点连接。地址从 Krita 菜单「工具 → 脚本 → Kriboard 网页端地址」里复制最稳。Win 第一次会弹防火墙，必须允许专用网络。</p>
+
+    <h3>2. USB 有线（最快，约 6ms）</h3>
+    <p>数据线连上，手机开「开发者选项 → USB 调试」，面板里点「有线连接（USB）」。插件检测到设备会自己执行 <code>adb reverse</code> 建端口转发，不用敲命令。电脑上要有可用的 <code>adb</code>。这条通道比 Wi‑Fi 低一个数量级，画细节时体感差别明显。</p>
+
+    <h3>3. 蓝牙（没有路由器时）</h3>
+    <p>手机和电脑先配对，手机开「蓝牙网络共享」，电脑在蓝牙设置里加入这个网络，然后面板点「蓝牙连接」自动扫 192.168 网段。<b>关键是电脑必须先加入那个网络</b>，否则手机扫不到 8765。</p>
+
+    <h3>4. 浏览器（iOS / 纯血鸿蒙）</h3>
+    <p>不装 App，浏览器打开同一串地址即可。详细步骤见 <a href="ios.html" style="color:var(--accent2)">iOS 教程</a> 和 <a href="harmony.html" style="color:var(--accent2)">鸿蒙教程</a>。浏览器里只能用 Wi‑Fi，USB 与蓝牙是 APK 壳的功能。</p>
+
+    <hr>
+
+    <h2 id="ui">二、界面与顶栏</h2>
+    <p>顶栏从左到右：连接状态、版本胶囊，右边一排按钮。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>控件</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><b>连接状态</b></td><td>「已连接 · N ms」显示往返延迟；掉线变「重连中」，再失败变「未连接」</td></tr>
+          <tr><td><b>版本胶囊</b></td><td>当前前端构建号，例如 <code>20261213-120</code>。排查问题时先看它</td></tr>
+          <tr><td><b>四角箭头</b></td><td>全屏。安卓 / 鸿蒙 / 桌面直接生效；iOS 会提示「添加到主屏幕」</td></tr>
+          <tr><td><b>齿轮</b></td><td>设置页：布局、外观、性能、壁纸、音效、网页版</td></tr>
+          <tr><td><b>图层</b></td><td>从右侧滑出图层面板抽屉（平板布局里也可以常驻一块，见第五节）</td></tr>
+          <tr><td><b>编辑</b></td><td>进入编辑模式：拖模块、缩放、增删。再点「完成」存盘</td></tr>
+          <tr><td><b>重置</b></td><td>只在编辑模式出现：把当前这套布局恢复成开发者推荐</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>面板本身是网格：手机 <b>4 列 × 8 行</b>，平板 <b>12 列 × 7 行</b>。所有模块都对齐格子，不存在自由浮动的半个格子。</p>
+
+    <hr>
+
+    <h2 id="modules">三、十个模块</h2>
+    <p>模块从哪来：编辑模式下底部会升起一条托盘，按住托盘里的模块拖到想放的格子上松手。<b>落点被占会红框拒绝</b>并告诉你被谁占着，不会自动把别人挤走。</p>
+
+    <h3>取色器（色轮）</h3>
+    <p>规格 4×4 / 4×3 / 4×2 / 3×3 / 3×2 / 2×2。主区有三种形状（三角、方块、宽幅）可选，色彩模型四种：HSV、HSL、HSI、HSY。拖动即改 Krita 前景色；颜色变化走 Krita 原生换算，读数和 Krita 自己的取色器一致。</p>
+
+    <h3>量化拾色器（色条组）</h3>
+    <p>规格 4×1 / 3×1 / 2×1 / 4×2 / 3×2 / 2×2，实际可选规格跟通道数走。把颜色拆成几条通道条，每条单独拖；深度默认 U8，可以锁定与色轮联动。适合做配色时精确推数值，不适合盲拧。</p>
+
+    <h3>色板</h3>
+    <p>规格自由，1×1 到 4×4。默认跟着 Krita 当前选中的色板走，在 Krita 里换色板，面板下一帧就换。点一格即取色。</p>
+
+    <h3>旋钮</h3>
+    <p>固定 2×2。默认绑笔刷大小（对数刻度），可以改绑不透明度、流量、旋转等。操作是<b>按住盘面绕圆心转</b>：顺时针变大，转满一圈走完整个量程；按在盘面任何位置都不会跳值。双击默认切橡皮擦预设，再双击切回来，这个行为可以改绑到任意 Krita 动作。</p>
+
+    <h3>滑块</h3>
+    <p>规格 4×1 / 3×1 / 2×1 横放，或 1×4 / 1×3 / 1×2 竖放。默认绑流量，单位 %。按住轨道拖，松手前数值实时下发。</p>
+
+    <h3>动作条</h3>
+    <p>规格 1×1 到 4×4，内部按键规格四档：1×1 / 1×2 / 2×1 / 2×2。<b>整条统一换规格</b>，按钮永远对齐格子。默认给撤销、重做、图层、专注四个；编辑态下点按键可以换成任意 Krita 动作或应用动作（图层抽屉、专注模式）。</p>
+
+    <h3>笔刷板</h3>
+    <p>规格自由。一格一个笔刷预设槽，点一下即切换 Krita 预设；在编辑态里可以指定每格放哪个预设。适合把常用的三五支笔钉在面板上。</p>
+
+    <h3>图层条</h3>
+    <p>规格 4×1 / 3×1 / 2×1。横向一条图层缩略图，点一下切当前层，不占用整块面板的空间。平板上有常驻图层面板时，它一般用不上。</p>
+
+    <h3>图层面板</h3>
+    <p>规格 4×7 / 4×6 / 4×5 / 3×7 / 3×6 / 3×5，默认 4×7。就是抽屉里那块控件的常驻版，操作见第五节。</p>
+
+    <h3>抓手</h3>
+    <p>规格自由。按住拖动即<b>平移画布</b>，灵敏度在模块设置里调。它的意义是让你在不碰画笔的情况下挪画面 —— 手小、单手拿平板时很实用。</p>
+
+    <hr>
+
+    <h2 id="layout">四、布局编辑</h2>
+    <ol class="steps2">
+      <li>点顶栏「<b>编辑</b>」。底部升起模块托盘，已有模块出现选中框和右下角手柄。</li>
+      <li><b>移动</b>：按住模块拖到目标格。松手前会实时预览落点，被占就是红框 + 一句「这一格被『旋钮』占着」，此时松手什么也不会发生。</li>
+      <li><b>缩放</b>：拖右下角手柄。规格是预设档位，不是任意拉伸 —— 松手会吸附到最近的合法尺寸。</li>
+      <li><b>加模块</b>：从底部托盘按住一个模块，拖到空格上松手。</li>
+      <li><b>删 / 复制</b>：模块自己的菜单（右上角小点）里有。</li>
+      <li>点「<b>完成</b>」存盘。布局存在设备本地，同时同步给电脑端一份备份。</li>
+    </ol>
+    <p>两套布局互不干扰：手机 4×8 和平板 12×7 各存各的，第一次打开问一次用哪种，之后在「设置 → 设备布局」里切。切到还没摆过的设备时它会问你一句，不会悄悄把现有布局覆盖掉。</p>
+    <p>「设置 → 布局 → 恢复标准布局」回到当前设备的推荐布局；「保存当前布局为预设」把现在这套存成你自己的预设，换设备时能一键还原。</p>
+
+    <hr>
+
+    <h2 id="layers">五、图层面板</h2>
+    <p>抽屉和常驻面板是同一个控件、同一份数据。顶部一栏是混合模式与不透明度，中间是图层树，底部一排操作口。</p>
+    <ul>
+      <li><b>点</b>：切当前层。</li>
+      <li><b>点眼睛 / 锁</b>：切可见性、可编辑状态，改完 Krita 立刻变。</li>
+      <li><b>长按</b>：进入多选，每行左边出现钩选框；再长按退出。</li>
+      <li><b>拖动</b>：长按后拖动可以调顺序，拖到组上松手即放进组。</li>
+      <li><b>双指捏合</b>：把相邻两层合并。</li>
+      <li><b>底部七口</b>：新建 / 建组 / 复制 / 下移 / 上移 / 属性 / 删除。</li>
+      <li><b>多选态</b>：底栏换成编组、合并、删除三个批量动作。</li>
+    </ul>
+    <p>图层数量多时，面板高度决定能看到几行，往下滑即可。缩略图跟着图层树一起下发，不额外占带宽。</p>
+
+    <hr>
+
+    <h2 id="settings">六、设置项</h2>
+    <h3>设备布局</h3>
+    <p>手机（4×8）/ 平板（12×7）切换。两套布局各存各的。</p>
+
+    <h3>布局</h3>
+    <p>恢复标准布局、保存当前布局为预设、清空、刷新电脑端预设。</p>
+
+    <h3>屏幕方向</h3>
+    <p>跟随系统 / 强制横屏 / 翻转。平板横着用选强制横屏，可以压掉系统的竖屏锁。</p>
+
+    <h3>网页版</h3>
+    <p>全屏开关（等同顶栏那个四角箭头），以及当前入口地址的提示。iOS 上这里给的是「添加到主屏幕」的指路。</p>
+
+    <h3>外观</h3>
+    <p>四档材质：<b>拟物 / 简洁 / 磨砂 / 液态</b>，只换材质不动布局。下面是强调色（七个预设加自定义），换的是按钮、轨道、选中态的色相，不影响画布颜色。选完立刻生效，不用重连。</p>
+
+    <h3>性能</h3>
+    <p>三档：<b>自动 / 省电 / 完整</b>。自动会在你按下手指时采两秒帧率，持续掉帧才临时切省电外观（关模糊与玻璃折射），跑顺来自动切回；省电是长期硬边；完整是永不简化，弱机可能掉帧。</p>
+
+    <h3>壁纸</h3>
+    <p>七张内置 + 从相册选一张。壁纸铺在最底层，玻璃档透过来的就是它。壁纸是每帧合成的一部分，弱机建议纯色。</p>
+
+    <h3>音效</h3>
+    <p>开关、音量、「拖动音效：连续 / 抬手响」。默认连续 —— 拖滑块、拧旋钮都跟着手指一直响。兼容层、蓝牙耳机这类高延迟环境切成「抬手响」，只响一下。</p>
+
+    <hr>
+
+    <h2 id="gestures">七、手势速查</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>动作</th><th>哪里</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>按住绕圈</td><td>旋钮</td><td>连续改值，一圈走完量程</td></tr>
+          <tr><td>双击</td><td>旋钮</td><td>默认切橡皮擦预设，可改绑</td></tr>
+          <tr><td>横向 / 纵向拖</td><td>滑块</td><td>改值，实时下发</td></tr>
+          <tr><td>拖动</td><td>抓手</td><td>平移画布</td></tr>
+          <tr><td>长按</td><td>图层行</td><td>进多选</td></tr>
+          <tr><td>双指捏合</td><td>图层树</td><td>合并相邻两层</td></tr>
+          <tr><td>拖动手柄</td><td>编辑态模块右下角</td><td>换规格档位</td></tr>
+          <tr><td>拖动托盘项</td><td>编辑态底部</td><td>新增模块，落点被占则拒绝</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h2 id="perf">八、性能与延迟</h2>
+    <p>延迟主要来自三处：链路、渲染、Krita 本身。</p>
+    <ul>
+      <li><b>链路</b>：USB 约 6ms，同一 Wi‑Fi 下 20–40ms，蓝牙共享网络更差。画细节优先有线。</li>
+      <li><b>渲染</b>：模糊、玻璃折射、壁纸是每帧最贵的三项。掉帧先换材质、再换纯色壁纸，最后才考虑省电档。</li>
+      <li><b>Krita</b>：笔刷引擎本身慢的时候，面板再快也没用。大笔刷 + 湿边这类组合，桌面端自己都会卡。</li>
+    </ul>
+    <p>弱机（麒麟 9020 级平板、兼容层环境）的经验值：自动性能 + 磨砂材质 + 纯色壁纸 + 平板 12×7，拖动和色轮都能跟手。</p>
+
+    <hr>
+
+    <h2 id="limits">九、边界与排错</h2>
+    <ul>
+      <li>笔刷参数只覆盖大小、不透明度、流量、旋转，画布只覆盖缩放与旋转 —— Krita 的 Python API 就这一层，再细要改 C++。</li>
+      <li>非 RGB 文档（CMYK 等）读不出前景色，<code>state.color_ok</code> 会是 <code>false</code>，拾色器会退化成只读。</li>
+      <li>不推整张画布的图流：那是延迟和耗电的双重灾难。只推图层缩略图。</li>
+      <li>关掉 Krita、断网、电脑睡眠都会让面板掉线；重连是自动的，回来时等一两秒。</li>
+      <li>连不上的排查顺序见 <a href="ios.html#trouble" style="color:var(--accent2)">iOS 教程的排查表</a>，那八条对所有设备通用。</li>
+    </ul>
+
+    <p style="margin-top:30px"><a href="index.html" style="color:var(--accent2)">← 回首页</a>　<a href="changelog.html" style="color:var(--accent2)">→ 更新记录</a></p>
+  </div>
+</div>
+
+<footer>
+  <div class="flinks">
+    <a href="index.html">首页</a>
+    <a href="ios.html">iOS 教程</a>
+    <a href="harmony.html">鸿蒙教程</a>
+    <a href="manual.html">使用手册</a>
+    <a href="changelog.html">更新记录</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <p>Kriboard 0.0.2-beta · 公共领域</p>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
