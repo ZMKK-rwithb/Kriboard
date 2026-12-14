@@ -166,6 +166,11 @@ h2{font-size:clamp(23px,3.4vw,32px);font-weight:800;letter-spacing:-.6px;line-he
 /* ---------- 截图 ---------- */
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:38px;align-items:start}
 .shots.one{grid-template-columns:minmax(0,340px);justify-content:center}
+.shots.two{grid-template-columns:minmax(0,2.2fr) minmax(0,0.9fr);align-items:start}
+.shot.phone{max-width:270px;margin:26px auto 0}
+@media(max-width:760px){.shots{grid-template-columns:1fr;gap:20px}
+  .shots.two{grid-template-columns:1fr}
+  .shot.phone{max-width:250px;margin:6px auto 0}}
 @media(max-width:760px){.shots{grid-template-columns:1fr;gap:20px}}
 .shot{
   border-radius:22px;overflow:hidden;border:1px solid var(--line2);
