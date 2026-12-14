@@ -462,6 +462,7 @@
     if (!KB.MODES[mode]) return;
     KB.setDeviceMode(mode);
     board.setMode(mode);
+    if (KB.rebuildTray) KB.rebuildTray();
     if (!board.layout) layoutLoaded = board.load();   // 清单已经到了的话，这里直接按模式取默认
     document.body.dataset.mode = mode;
     gateEl.hidden = true;
@@ -703,6 +704,7 @@
         if (board.mode === k) return;
         var go = function () {
           var ok = board.setMode(k);
+          if (KB.rebuildTray) KB.rebuildTray();   // 托盘跟着设备换：手机不给图层面板
           renderSettings();
           closeSettings();
           if (ok) toast('已切到「' + m.name + '」布局');
@@ -1101,9 +1103,15 @@
   // 手指按在项上根本滑不动——后面的规格既看不到也摸不到。
   // 托盘内容完全跟着后端下发的注册表走。连上之前是空的，
   // welcome 到了重建一次——所以这里必须是可重入的
+  // 图层面板最小规格 2×5，手机 4×8 一共才 32 格，塞进去等于把调色区挤没，手机不给。
+  function trayVisible(type) {
+    if (type === 'layerpanel' && board.mode === 'phone') return false;
+    return true;
+  }
+
   function buildTray(emptyMsg) {
     trayList.innerHTML = '';
-    var types = Object.keys(KB.REGISTRY);
+    var types = Object.keys(KB.REGISTRY).filter(trayVisible);
     if (!types.length) {
       trayList.appendChild(H('div', 'tray-wait', emptyMsg || '等待后端下发模块…'));
       return;
