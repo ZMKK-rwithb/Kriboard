@@ -40,8 +40,8 @@
 
     <div class="btnrow">
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip">
-        <span class="zh">下载 Krita 插件 <span class="sm">230 KB · 国内加速</span></span>
-        <span class="en">Get Krita plugin <span class="sm">230 KB · CN mirror</span></span>
+        <span class="zh">下载 Krita 插件 <span class="sm">231 KB · 国内加速</span></span>
+        <span class="en">Get Krita plugin <span class="sm">231 KB · CN mirror</span></span>
       </a>
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/kriboard-beta1.apk">
         <span class="zh">下载安卓 APK <span class="sm">125 KB · 国内加速</span></span>
@@ -98,7 +98,12 @@
     <h2 class="rise"><span class="zh">0.0.2-beta 改了什么</span><span class="en">What changed in 0.0.2-beta</span></h2>
     <div class="logmeta rise">
       <span class="vpill">v0.0.2-beta</span>
-      <span class="datepill">插件 0.0.2-beta · 前端 20261214-122 · 手机端 beta1 · 后端协议 0.4.2</span>
+      <span class="datepill">插件 0.0.2-beta · 前端 20261216-123 · 手机端 beta1 · 后端协议 0.4.2</span>
+    </div>
+    <div class="lg rise" style="border-left:3px solid var(--accent);margin:18px 0 6px">
+      <h4>2026-12-16 补丁 · 前端 20261216-123</h4>
+      <p style="margin:0 0 8px"><span class="zh">修复<b>历史色彩不同步</b>：以前只有点色板色块才记历史，用色轮、色条、量化拾色器选出来的颜色不会进「历史色彩」模块。现在松手即记，新颜色排第一格；在电脑端 Krita 里换前景色，停稳 0.6 秒后也会自动记入。</span><span class="en">Patch 2026-12-16 — fixes <b>history colors not syncing</b>: colors picked with the wheel, bars or quantized picker were never written to the history palette. They are now recorded on release, and colors changed inside Krita join the history after holding still for 0.6 s.</span></p>
+      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">只改了插件后端：覆盖安装插件、刷新手机页面即可，APK 不用重装。</span><span class="en">Backend-only fix: reinstall the plugin and refresh the phone page; no APK reinstall needed.</span></p>
     </div>
     <p class="sub rise">
       <span class="zh">这一版把网页端做成了正式入口（iOS、鸿蒙不用装东西），平板有了自己的 12×7 布局和常驻图层面板，拖放逻辑整个重写。</span>
@@ -250,7 +255,7 @@
       <div class="step rise">
         <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
         <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta.zip · 230 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta.zip · 230 KB · direct download</span></a>
+          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta.zip · 231 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta.zip · 231 KB · direct download</span></a>
         </p>
         <ol>
           <li><span class="zh">点上面那行直接下载压缩包，解压得到 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code>。</span><span class="en">Download the zip above and unzip it — you get a <code>kriboard</code> folder and <code>kriboard.desktop</code>.</span></li>

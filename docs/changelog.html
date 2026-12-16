@@ -40,16 +40,37 @@
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v002">0.0.2-beta · 最新</a>
+    <a href="#v002p1">0.0.2-beta 补丁 12-16 · 最新</a>
+    <a href="#v002">0.0.2-beta</a>
     <a href="#v001b2">0.0.1-beta2</a>
     <a href="#v001b">0.0.1-beta</a>
     <a href="#upgrade">升级注意</a>
   </aside>
 
   <div class="prose">
-    <h2 id="v002" style="margin-top:0">0.0.2-beta</h2>
+    <h2 id="v002p1" style="margin-top:0">0.0.2-beta 补丁（2026-12-16）</h2>
     <div class="logmeta">
       <span class="vpill">最新</span>
+      <span class="datepill">插件 0.0.2-beta · 前端 20261216-123 · 手机端 beta1 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">只改插件后端的一个补丁：<b>「历史色彩」不同步</b>。APK 与前端界面没有改动，覆盖安装插件、刷新手机页面即可。</p>
+
+    <div class="loggrid">
+      <div class="lg">
+        <h4>历史色彩不同步</h4>
+        <ul>
+          <li><b>现象</b>：用色轮、色条、量化拾色器选了颜色，1×1 的「历史色彩」模块不变，只有点色板色块才会进历史</li>
+          <li><b>修复</b>：色轮 / 色条 / 量化拾色器松手落色后立即记入历史，新颜色排第一格</li>
+          <li><b>电脑端</b>：在 Krita 里自己换前景色，停稳 0.6 秒后也会自动记入；连续拖动中的中间色不记</li>
+          <li>去重带 ±2 容差（防色彩管理来回差 1～2 时重复），上限 64 条；手机、平板、电脑看到的是同一份</li>
+          <li>只改后端：覆盖安装插件、刷新手机页面即生效，<b>APK 不用重装</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="v002">0.0.2-beta</h2>
+    <div class="logmeta">
+      <span class="vpill">0.0.2-beta</span>
       <span class="datepill">插件 0.0.2-beta · 前端 20261214-122 · 手机端 beta1 · 后端协议 0.4.2</span>
     </div>
     <p style="margin-top:14px">这一版三件事：网页端变成正式入口，平板有了自己的布局和常驻图层面板，拖放引擎整个重写。</p>
