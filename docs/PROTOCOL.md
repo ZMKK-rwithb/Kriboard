@@ -172,6 +172,20 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
 - `hist` 存在 `kritarc` 的 `[kriboard] palette.history`，新的在前、自动去重、上限 64。
 - `list` 里同时有 `Krita.instance().resources("palette")` 认识的色板和磁盘上新出现还没被扫到的（刚在手机上新建设的那种）。
 
+**历史色彩只认 `_pal_hist_push` 一个写入口**，所有「真的用到了这个颜色」的路径都汇到它，
+所以手机、平板、电脑看到的是同一份、同一帧的列表：
+
+| 来源 | 走到写入口的路 |
+|---|---|
+| 色轮松手 | `color.set {model, vals}` → `color_set_hsx` → push |
+| 量化拾色器松手 | `color.set`（HSV 系带 `model+vals`，其余带 `rgb`）→ `color_set` / `color_set_hsx` → push |
+| 点色板色块 | `pal.use` → `color_set` → push |
+| 电脑端在 Krita 里换前景色（拾色器 / 吸管） | `snapshot()` 每帧读 `_read_color()` → `_hist_watch`，**停稳 0.6s** 才 push |
+
+- 去重带容差：三个通道差都 ≤2 算同一个色（色彩管理来回一趟会差 1～2，死比 `==` 会攒出一堆近似色）。
+- 电脑端拖动 Krita 色轮时前景色每秒变十几次，`_hist_watch` 只在同一个颜色连续停住 `PAL_HIST_SETTLE`（0.6s）后记一笔；中途色不记。
+- 后端启动后的第一帧前景色只当基准，不算「刚用过」。
+
 **写操作走 `param.set`**，`id` 以 `pal.` 开头，后端会分流到色板处理器：
 
 | id | v | 作用 |

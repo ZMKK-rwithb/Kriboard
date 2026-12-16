@@ -83,6 +83,9 @@ VERSION = "0.4.2"
 # 手机端和电脑端看的是同一份。
 PAL_HIST_KEY = "palette.history"
 PAL_CUR_KEY = "palette.current"
+# 电脑端在 Krita 里换色时，同一个颜色要连续停住这么久才记进历史。
+# Krita 的色轮拖一下前景色每秒变十几次，不设门槛会把历史灌满中间色。
+PAL_HIST_SETTLE = 0.6
 
 
 def _as_rgb(v):
@@ -95,6 +98,16 @@ def _as_rgb(v):
                 max(0, min(255, int(round(float(v[2])))))]
     except (TypeError, ValueError):
         return None
+
+
+def _rgb_near(a, b, tol=2):
+    """两个 8 位 RGB 是不是同一个色。色彩管理来回一圈会差 1～2，不能死比 ==。"""
+    try:
+        return max(abs(int(a[0]) - int(b[0])),
+                   abs(int(a[1]) - int(b[1])),
+                   abs(int(a[2]) - int(b[2]))) <= tol
+    except (TypeError, ValueError, IndexError):
+        return False
 
 
 RANGES = {
@@ -391,9 +404,8 @@ class MockBackend(BaseBackend):
             rgb = _as_rgb(value)
             if not rgb:
                 return False
-            self._color = rgb
-            self._pal_hist = [x for x in self._pal_hist if x != rgb][:63]
-            self._pal_hist.insert(0, rgb)
+            # 和真后端一样：color_set 里统一记历史
+            self.color_set(rgb)
             return True
         pid = self._pal_id
         if act == "add":
@@ -487,7 +499,37 @@ class MockBackend(BaseBackend):
 
     def color_set(self, rgb):
         if rgb and len(rgb) == 3:
-            self._color = [int(clamp(c, 0, 255)) for c in rgb]
+            rgb = [int(clamp(c, 0, 255)) for c in rgb]
+            self._color = rgb
+            self._pal_hist_note(rgb)
+
+    def color_set_hsx(self, model, vals):
+        """mock 版 HSX→RGB：够把色轮 / 量化拾色器拖出来的颜色落下来。
+        真机走 native_color.py 的浮点链路，这里只是让 devserver 行为同构。"""
+        import colorsys
+        try:
+            u = float(vals[0]) % 1.0
+            a = clamp(vals[1], 0.0, 1.0)
+            b = clamp(vals[2], 0.0, 1.0)
+        except (TypeError, ValueError, IndexError):
+            return False
+        model = str(model or "HSV").upper()
+        if model == "HSV":
+            rgb = colorsys.hsv_to_rgb(u, a, b)
+        elif model == "HSL":
+            rgb = colorsys.hls_to_rgb(u, b, a)
+        elif model in ("HSI", "HSY"):
+            # mock 不细算这两个模型；devserver 只是看交互，HSV 近似足够
+            rgb = colorsys.hsv_to_rgb(u, a, b)
+        else:
+            return False
+        self.color_set([int(round(c * 255)) for c in rgb])
+        return {"model": model, "rgb": list(self._color)}
+
+    def _pal_hist_note(self, rgb):
+        cur = [x for x in self._pal_hist if not _rgb_near(x, rgb)]
+        cur.insert(0, list(rgb))
+        self._pal_hist = cur[:64]
 
     def canvas_pan(self, dx, dy):
         self._pan = [self._pan[0] + int(dx or 0), self._pan[1] + int(dy or 0)]
@@ -680,6 +722,10 @@ class KritaBackend(BaseBackend):
         self._pal_cache = {}
         self._pal_hist_val = []
         self._pal_hist_at = 0.0
+        # 历史色彩跟当前前景色对齐用：_hist_last 是最近一笔记进历史的颜色，
+        # _hist_settle 是电脑端刚变、还没停稳的 (色, 时刻)。
+        self._hist_last = None
+        self._hist_settle = None
         # 图层拖动后「一次撤销 / 一次重做」用到的状态（见 _on_edit_undo / _on_edit_redo）
         self._undo_move = None
         self._undo_hook = False
@@ -1593,15 +1639,46 @@ class KritaBackend(BaseBackend):
         return list(out)
 
     def _pal_hist_push(self, rgb):
+        """记一笔「用过的颜色」：新的排最前、自动去重（容差 2 防色彩管理抖动）、上限 64。
+
+        这是历史色彩唯一的写入口。面板的色轮 / 色条 / 量化拾色器（color.set）、
+        点色板（pal.use）、电脑端在 Krita 里换色（snapshot → _hist_watch），
+        最后都汇到这里——手机、平板、电脑用的是同一份 kritarc 记录，同一帧推出去。
+        """
         try:
-            cur = [x for x in self._pal_hist() if x != rgb]
-            cur.insert(0, list(rgb))
+            rgb = [int(rgb[0]), int(rgb[1]), int(rgb[2])]
+            cur = [x for x in self._pal_hist() if not _rgb_near(x, rgb)]
+            cur.insert(0, rgb)
             cur = cur[:64]
             Krita.instance().writeSetting("kriboard", PAL_HIST_KEY, json.dumps(cur))
             self._pal_hist_val = cur
             self._pal_hist_at = time.time()
+            self._hist_last = list(rgb)
+            self._hist_settle = None
         except Exception:  # noqa: BLE001
             pass
+
+    def _hist_watch(self, rgb):
+        """电脑端（Krita 自己的拾色器 / 吸管）换了前景色：停稳后也记进历史。
+
+        面板来的颜色在 color_set / color_set_hsx 里当场记；这一条专管
+        「不是从面板来的」变化。第一帧看到的只当基准，不算刚用过。
+        """
+        if not rgb:
+            return
+        if self._hist_last is None:
+            self._hist_last = list(rgb)
+            return
+        if _rgb_near(rgb, self._hist_last):
+            self._hist_settle = None
+            return
+        now = time.time()
+        pend = self._hist_settle
+        if pend and _rgb_near(rgb, pend[0]):
+            if now - pend[1] >= PAL_HIST_SETTLE:
+                self._pal_hist_push(rgb)
+            return
+        self._hist_settle = (list(rgb), now)
 
     def _pal_current(self):
         if self._pal_id:
@@ -1683,8 +1760,8 @@ class KritaBackend(BaseBackend):
             rgb = _as_rgb(value)
             if not rgb:
                 return False
+            # 记历史统一交给 color_set：颜色真落到 Krita 上了才记，不重复写两份
             self.color_set(rgb)
-            self._pal_hist_push(rgb)
             return True
         pid = self._pal_current()
         if act == "add":
@@ -1840,6 +1917,8 @@ class KritaBackend(BaseBackend):
             if c is not None:
                 self._color = c
                 self._color_ok = True
+                # 电脑端在 Krita 里换了前景色也要进历史（停稳才记，见 _hist_watch）
+                self._hist_watch(c)
 
         # 上限 = max(Krita 配置的最大笔刷, 当前笔刷)。
         # 不乘 1.1、不落盘：乘系数会让手机每拖一次都把上限顶高一截，最后能滑到上万。
@@ -2024,6 +2103,8 @@ class KritaBackend(BaseBackend):
         if ok:
             self._color = list(rgb)
             self._color_ok = True
+            # 面板上真的用到了这个颜色 → 进历史色彩
+            self._pal_hist_push(self._color)
 
     def color_set_hsx(self, model, vals):
         """松手一次：Krita 原生 HSX 分量 → 浮点前景色 → 实际分量验收。"""
@@ -2055,6 +2136,8 @@ class KritaBackend(BaseBackend):
         self._color_native = actual
         self._color = list(actual["rgb"])
         self._color_ok = True
+        # 色轮 / 量化拾色器松手落下来的颜色也要进历史色彩（跟 pal.use 同一份）
+        self._pal_hist_push(self._color)
         return actual
 
     def layer_select(self, lid):
