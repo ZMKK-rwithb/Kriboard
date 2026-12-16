@@ -169,29 +169,32 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
 - `id` 是 `.gpl` 的文件名去掉扩展名；`*hist` 是虚拟色板「历史色彩」，只读。
 - `colors` **只推前 64 个**——4×4 模块一屏最多 64 块，多的推了也用不上。要摸到后面的，先删前面几个。
 - `n` 是色板里颜色总数，用来显示「这一屏放得下几个」。
-- `hist` 存在 `kritarc` 的 `[kriboard] palette.history`，新的在前、自动去重、上限 64。
+- `hist` 存在 `kritarc` 的 `[kriboard] palette.history`，新的在前、自动去重（±2 容差）、上限 64。
 - `list` 里同时有 `Krita.instance().resources("palette")` 认识的色板和磁盘上新出现还没被扫到的（刚在手机上新建设的那种）。
 
-**历史色彩只认 `_pal_hist_push` 一个写入口**，所有「真的用到了这个颜色」的路径都汇到它，
-所以手机、平板、电脑看到的是同一份、同一帧的列表：
+**历史色彩只认「真正用过一次」的颜色**：直接跟 Krita 原生「历史色彩」同源——多功能拾色器旁边那排色块
+（`KisColorHistory`）。Krita 只在**一笔画完**（`KisToolPaint::sigPaintingFinished` →
+`KisCanvasResourceProvider::slotPainting` → `sigFGColorUsed`）且前景色自上次用过之后变过时才往里加色
+（橡皮擦模式跳过）。后端不自己判断「用过」，只读它：
 
-| 来源 | 走到写入口的路 |
+| 环节 | 做什么 |
 |---|---|
-| 色轮松手 | `color.set {model, vals}` → `color_set_hsx` → push |
-| 量化拾色器松手 | `color.set`（HSV 系带 `model+vals`，其余带 `rgb`）→ `color_set` / `color_set_hsx` → push |
-| 点色板色块 | `pal.use` → `color_set` → push |
-| 电脑端在 Krita 里换前景色（拾色器 / 吸管） | `snapshot()` 每帧读 `_read_color()` → `_hist_watch`，**停稳 0.6s** 才 push |
+| 读原生列表 | `snapshot()` → `_hist_sync()` → `_hist_native()`：找 `ColorSelectorNg` docker 里的 `KisColorHistory` 控件，读它那个 `KisColorPatchesTableView` 的 `QStandardItemModel`（每格 `UserRole` 存 QColor，第 0 格是清空按钮占位）；读不到控件就什么都不动 |
+| 合并落盘 | `hist` = 原生列表（顺序照抄）+ `kritarc` 里以前真用过、这轮还没出现的旧颜色，上限 64；有变化才写 `palette.history` |
+| 清空 | 本会话里原生非空过、后来空了（连续空 ≥0.35s 才当真）→ 用户在 Krita 点了「清空历史色彩」，这边跟着清 |
+| 重启 | Krita 重启后原生列表是空的 → 不动 `kritarc`，`hist` 继续显示以前的记录，直到又用新颜色 |
+| 迁移 | `palette.history.ver` 不是 `"2"` → 先清一次旧版「选中即记」攒下的历史（只做一次） |
 
+- 选色入口 `color_set` / `color_set_hsx`（以及 `pal.use`）**只改前景色，不写历史**。
+- `pal.use` 的效果就是换前景色；画下去之后由 Krita 自己收进历史色彩，下一帧 `snapshot()` 同步过来。
 - 去重带容差：三个通道差都 ≤2 算同一个色（色彩管理来回一趟会差 1～2，死比 `==` 会攒出一堆近似色）。
-- 电脑端拖动 Krita 色轮时前景色每秒变十几次，`_hist_watch` 只在同一个颜色连续停住 `PAL_HIST_SETTLE`（0.6s）后记一笔；中途色不记。
-- 后端启动后的第一帧前景色只当基准，不算「刚用过」。
 
 **写操作走 `param.set`**，`id` 以 `pal.` 开头，后端会分流到色板处理器：
 
 | id | v | 作用 |
 |---|---|---|
 | `pal.sel` | `"default"` / `"*hist"` | 换当前色板，同时写进 `kritarc` 的 `palette.current` |
-| `pal.use` | `[r,g,b]` | 设为前景色，并记进历史 |
+| `pal.use` | `[r,g,b]` | 设为前景色（不算用过；真画了才进历史） |
 | `pal.add` | `[r,g,b]` | 追加到当前色板末尾（写文件 + 打进 Krita 的活对象） |
 | `pal.del` | `8` | 删掉第 8 个，后面的整体前移 |
 | `pal.new` | `"名字"` | 在 palettes 目录建一个 `.gpl`，并切过去 |

@@ -906,7 +906,7 @@
       if (!p) return;
       var arr = p.colors || [];
       if (arr[idx]) {
-        // 已有颜色：直接当前景色用，顺手记进历史
+        // 已有颜色：只改前景色，不算用过；真画下去之后由 Krita 原生「历史色彩」收进去
         ctx.link.send('param.set', { id: 'pal.use', v: arr[idx] });
         if (KB.buzz) KB.buzz(8);
         if (KB.sfx) KB.sfx.play('palette');

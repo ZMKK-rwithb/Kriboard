@@ -83,9 +83,11 @@ VERSION = "0.4.2"
 # 手机端和电脑端看的是同一份。
 PAL_HIST_KEY = "palette.history"
 PAL_CUR_KEY = "palette.current"
-# 电脑端在 Krita 里换色时，同一个颜色要连续停住这么久才记进历史。
-# Krita 的色轮拖一下前景色每秒变十几次，不设门槛会把历史灌满中间色。
-PAL_HIST_SETTLE = 0.6
+# 历史色彩只认「真的画下去用过」的颜色：直接跟 Krita 原生「历史色彩」（多功能拾色器
+# 旁边那排色块，KisColorHistory）同源。旧版是「选中就记」，kritarc 里攒了一堆没画过
+# 的颜色；用这个版本号标记做一次清理迁移。
+PAL_HIST_VER_KEY = "palette.history.ver"
+PAL_HIST_VER = "2"
 
 
 def _as_rgb(v):
@@ -404,7 +406,7 @@ class MockBackend(BaseBackend):
             rgb = _as_rgb(value)
             if not rgb:
                 return False
-            # 和真后端一样：color_set 里统一记历史
+            # 和真后端一样：选色只改前景色，不记历史
             self.color_set(rgb)
             return True
         pid = self._pal_id
@@ -498,10 +500,11 @@ class MockBackend(BaseBackend):
         self.brush_set(key, self._brush.get(key, 0) + delta)
 
     def color_set(self, rgb):
+        # 只改前景色。真机上「用了一次」要等 Krita 画完一笔才认（原生历史色彩），
+        # mock 没有笔画，所以选色不记历史；自测时手动调 _pal_hist_note 模拟。
         if rgb and len(rgb) == 3:
             rgb = [int(clamp(c, 0, 255)) for c in rgb]
             self._color = rgb
-            self._pal_hist_note(rgb)
 
     def color_set_hsx(self, model, vals):
         """mock 版 HSX→RGB：够把色轮 / 量化拾色器拖出来的颜色落下来。
@@ -527,6 +530,7 @@ class MockBackend(BaseBackend):
         return {"model": model, "rgb": list(self._color)}
 
     def _pal_hist_note(self, rgb):
+        """mock 没有笔画可画，自测/演示时手动调它模拟「用了一次」。"""
         cur = [x for x in self._pal_hist if not _rgb_near(x, rgb)]
         cur.insert(0, list(rgb))
         self._pal_hist = cur[:64]
@@ -722,10 +726,14 @@ class KritaBackend(BaseBackend):
         self._pal_cache = {}
         self._pal_hist_val = []
         self._pal_hist_at = 0.0
-        # 历史色彩跟当前前景色对齐用：_hist_last 是最近一笔记进历史的颜色，
-        # _hist_settle 是电脑端刚变、还没停稳的 (色, 时刻)。
-        self._hist_last = None
-        self._hist_settle = None
+        # 历史色彩跟 Krita 原生「历史色彩」控件（KisColorHistory）对齐用的状态：
+        # _hist_w / _hist_model 是控件和它内部 QStandardItemModel（懒找、缓存）；
+        # _hist_has_seen 记「本会话里原生列表非空过」，用来区分「用户点了清空」和「刚重启还是空的」。
+        self._hist_w = None
+        self._hist_model = None
+        self._hist_scan_at = 0.0
+        self._hist_has_seen = False
+        self._hist_empty_at = 0.0
         # 图层拖动后「一次撤销 / 一次重做」用到的状态（见 _on_edit_undo / _on_edit_redo）
         self._undo_move = None
         self._undo_hook = False
@@ -1638,47 +1646,157 @@ class KritaBackend(BaseBackend):
         self._pal_hist_at = now
         return list(out)
 
-    def _pal_hist_push(self, rgb):
-        """记一笔「用过的颜色」：新的排最前、自动去重（容差 2 防色彩管理抖动）、上限 64。
-
-        这是历史色彩唯一的写入口。面板的色轮 / 色条 / 量化拾色器（color.set）、
-        点色板（pal.use）、电脑端在 Krita 里换色（snapshot → _hist_watch），
-        最后都汇到这里——手机、平板、电脑用的是同一份 kritarc 记录，同一帧推出去。
-        """
+    def _pal_hist_store(self, lst):
+        """历史色彩唯一的落盘口：收口成 0~255 整数、上限 64、写 kritarc、刷缓存。"""
+        out = []
+        for c in (lst or [])[:64]:
+            try:
+                out.append([int(c[0]), int(c[1]), int(c[2])])
+            except (TypeError, ValueError, IndexError):
+                continue
         try:
-            rgb = [int(rgb[0]), int(rgb[1]), int(rgb[2])]
-            cur = [x for x in self._pal_hist() if not _rgb_near(x, rgb)]
-            cur.insert(0, rgb)
-            cur = cur[:64]
-            Krita.instance().writeSetting("kriboard", PAL_HIST_KEY, json.dumps(cur))
-            self._pal_hist_val = cur
-            self._pal_hist_at = time.time()
-            self._hist_last = list(rgb)
-            self._hist_settle = None
+            Krita.instance().writeSetting("kriboard", PAL_HIST_KEY, json.dumps(out))
         except Exception:  # noqa: BLE001
             pass
+        self._pal_hist_val = out
+        self._pal_hist_at = time.time()
 
-    def _hist_watch(self, rgb):
-        """电脑端（Krita 自己的拾色器 / 吸管）换了前景色：停稳后也记进历史。
+    def _hist_widget(self):
+        """找「多功能拾色器」docker 里那个 KisColorHistory 控件（找不到返回 None）。"""
+        try:
+            from PyQt5.QtCore import QObject
+        except Exception:  # noqa: BLE001
+            return None
+        try:
+            for d in (Krita.instance().dockers() or []):
+                try:
+                    if str(d.objectName()) != "ColorSelectorNg":
+                        continue
+                    dw = d.widget()
+                    if dw is None:
+                        continue
+                    for c in dw.findChildren(QObject):
+                        if c.metaObject().className() == "KisColorHistory":
+                            return c
+                except Exception:  # noqa: BLE001
+                    continue
+        except Exception:  # noqa: BLE001
+            pass
+        return None
 
-        面板来的颜色在 color_set / color_set_hsx 里当场记；这一条专管
-        「不是从面板来的」变化。第一帧看到的只当基准，不算刚用过。
+    def _hist_native(self):
+        """读 Krita 原生「历史色彩」当前那排颜色（最近用过的排最前），读不到返回 None。
+
+        那排色块就在多功能拾色器里：KisColorHistory 底下一个 QTableView
+        （KisColorPatchesTableView），每格 UserRole 存着 QColor，第 0 格是清空按钮的占位。
+        Krita 只在一笔真正画完（KisToolPaint::sigPaintingFinished → sigFGColorUsed，
+        且前景色自上次用过之后变过）才往里加色 —— 这就是「用了一次」的定义，吸管/换色不算。
         """
-        if not rgb:
+        try:
+            from PyQt5.QtCore import Qt
+            from PyQt5.QtWidgets import QTableView
+        except Exception:  # noqa: BLE001
+            return None
+        try:
+            md = self._hist_model
+            if md is None:
+                now = time.time()
+                if now - self._hist_scan_at < 2.0:
+                    return None
+                self._hist_scan_at = now
+                w = self._hist_widget()
+                if w is None:
+                    return None
+                tvs = w.findChildren(QTableView)
+                if not tvs:
+                    return None
+                md = tvs[0].model()
+                if md is None:
+                    return None
+                self._hist_w = w
+                self._hist_model = md
+            rows, cols = md.rowCount(), md.columnCount()
+            if rows <= 0 or cols <= 0:
+                return []
+            # 摊平顺序照搬 KisColorPatchesTableView::colorPatchAt：
+            # 竖排 = 行优先（row*cols+col），横排 = 列优先（col*rows+row）。
+            if rows == 1 or cols == 1:
+                order = [(r, c) for r in range(rows) for c in range(cols)]
+            else:
+                try:
+                    wgt = self._hist_w
+                    vert = wgt.height() >= wgt.width()
+                except Exception:  # noqa: BLE001
+                    vert = True
+                if vert:
+                    order = [(r, c) for r in range(rows) for c in range(cols)]
+                else:
+                    order = [(r, c) for c in range(cols) for r in range(rows)]
+            out = []
+            for r, c in order:
+                v = md.data(md.index(r, c), Qt.UserRole)
+                if v is None:
+                    continue
+                try:
+                    out.append([int(v.red()), int(v.green()), int(v.blue())])
+                except Exception:  # noqa: BLE001
+                    continue
+            return out
+        except Exception:  # noqa: BLE001
+            # 控件被销毁 / 重建（切窗口、重开 docker）→ 清缓存，2s 后重找
+            self._hist_w = None
+            self._hist_model = None
+            return None
+
+    def _hist_migrate(self):
+        """旧版「选中即记」攒下的历史一笔清掉（只做一次）；之后历史只来自真正用过的颜色。"""
+        try:
+            ver = str(Krita.instance().readSetting("kriboard", PAL_HIST_VER_KEY, "") or "")
+            if ver == PAL_HIST_VER:
+                return
+            Krita.instance().writeSetting("kriboard", PAL_HIST_VER_KEY, PAL_HIST_VER)
+        except Exception:  # noqa: BLE001
             return
-        if self._hist_last is None:
-            self._hist_last = list(rgb)
+        self._pal_hist_store([])
+
+    def _hist_sync(self):
+        """把 Krita 原生历史色彩同步进 kriboard 的历史（每次 snapshot 调一次，在主线程跑）。
+
+        * 原生列表非空 → 历史 = 原生列表（顺序照抄）+ kritarc 里以前真用过、
+          这轮还没重新用到的旧颜色（跨会话保留）；
+        * 本会话里见过原生非空、现在却空了 → 用户在 Krita 点了「清空历史色彩」，这边跟着清；
+        * 刚重启 Krita 原生本来就是空的 → 不动 kritarc，历史继续显示以前的记录。
+        """
+        self._hist_migrate()
+        cur = self._hist_native()
+        if cur is None:
             return
-        if _rgb_near(rgb, self._hist_last):
-            self._hist_settle = None
-            return
-        now = time.time()
-        pend = self._hist_settle
-        if pend and _rgb_near(rgb, pend[0]):
-            if now - pend[1] >= PAL_HIST_SETTLE:
-                self._pal_hist_push(rgb)
-            return
-        self._hist_settle = (list(rgb), now)
+        if not cur:
+            # Krita 的 redraw 是先 clear() 再逐格填，12Hz 轮询偶尔会撞上半截空表，
+            # 连续空 0.35s 以上才当真。
+            now = time.time()
+            if not self._hist_empty_at:
+                self._hist_empty_at = now
+                return
+            if now - self._hist_empty_at < 0.35:
+                return
+        else:
+            self._hist_empty_at = 0.0
+        if cur:
+            self._hist_has_seen = True
+            old = self._pal_hist()
+            merged = [list(c) for c in cur]
+            for c in old:
+                if not any(_rgb_near(c, n) for n in cur):
+                    merged.append([int(c[0]), int(c[1]), int(c[2])])
+            merged = merged[:64]
+            if merged != old:
+                self._pal_hist_store(merged)
+        elif self._hist_has_seen:
+            # Krita 那边的「清空历史色彩」被点了
+            self._hist_has_seen = False
+            if self._pal_hist():
+                self._pal_hist_store([])
 
     def _pal_current(self):
         if self._pal_id:
@@ -1917,8 +2035,7 @@ class KritaBackend(BaseBackend):
             if c is not None:
                 self._color = c
                 self._color_ok = True
-                # 电脑端在 Krita 里换了前景色也要进历史（停稳才记，见 _hist_watch）
-                self._hist_watch(c)
+                # 换前景色不算用；历史色彩只在 snapshot 末尾跟 Krita 原生历史对（_hist_sync）
 
         # 上限 = max(Krita 配置的最大笔刷, 当前笔刷)。
         # 不乘 1.1、不落盘：乘系数会让手机每拖一次都把上限顶高一截，最后能滑到上万。
@@ -1948,6 +2065,9 @@ class KritaBackend(BaseBackend):
         self._cache_layers = layers
         self._cache_rev = sig
         self._cache_at = time.time()
+
+        # 历史色彩只认 Krita 真正用过的颜色：每帧对一下原生历史色彩控件（见 _hist_sync）
+        self._hist_sync()
 
         return {
             "brush": dict(self._brush),
@@ -2103,8 +2223,7 @@ class KritaBackend(BaseBackend):
         if ok:
             self._color = list(rgb)
             self._color_ok = True
-            # 面板上真的用到了这个颜色 → 进历史色彩
-            self._pal_hist_push(self._color)
+            # 这里只改前景色，不记历史：等真的画下一笔，Krita 自己会把它收进历史色彩
 
     def color_set_hsx(self, model, vals):
         """松手一次：Krita 原生 HSX 分量 → 浮点前景色 → 实际分量验收。"""
@@ -2136,8 +2255,7 @@ class KritaBackend(BaseBackend):
         self._color_native = actual
         self._color = list(actual["rgb"])
         self._color_ok = True
-        # 色轮 / 量化拾色器松手落下来的颜色也要进历史色彩（跟 pal.use 同一份）
-        self._pal_hist_push(self._color)
+        # 松手只是选了色，不算用过；真画下去之后由 _hist_sync 从 Krita 原生历史里同步进来
         return actual
 
     def layer_select(self, lid):
