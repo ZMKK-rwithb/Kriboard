@@ -11,6 +11,8 @@ Kriboard in PC · 0.0.2-beta
   新的排最前；在电脑端 Krita 里换前景色也不算
 - 旧版「选中就记」攒下的历史会自动清一次；之后跨会话保留，上限 64、±2 去重
 - 只改了插件后端：覆盖安装插件、刷新手机页面即可，APK 不用重装
+- 压缩包已重打：根目录直接是 kriboard.desktop 和 kriboard 文件夹（带目录项），
+  可以直接用 Krita 的「从文件导入 Python 插件…」导入整个 zip，不再提示找不到插件
 
 本版改动
 --------
@@ -54,13 +56,15 @@ Kriboard in PC · 0.0.2-beta
 
 安装 / 升级
 -----------
-1. 打开 Krita → 设置 → 配置 Krita → Python 插件管理器 → 「从文件安装插件」
-2. 选本压缩包里的 kriboard.desktop，或整个 kriboard 文件夹
-   手动安装：把 kriboard 文件夹和 kriboard.desktop 一起放进
-   %APPDATA%\krita\pykrita\  （Linux: ~/.local/share/krita/pykrita/）
-3. 完全退出 Krita 再启动。本版新增了图层面板模块和地址面板，
-   不重启不会注册，菜单里也看不到新窗口
-4. 菜单 工具 → 脚本 → Kriboard 网页端地址，弹出地址窗口
+方法一（推荐，不用解压）：Krita 菜单 工具 → 脚本 → 从文件导入 Python 插件…
+  选整包 Kriboard-in-PC-0.0.2-beta.zip；提示是否覆盖时选覆盖。
+方法二（手动）：解压后把 kriboard 文件夹和 kriboard.desktop 一起放进
+  %APPDATA%\krita\pykrita\  （Linux: ~/.local/share/krita/pykrita/）
+  放好后应是 pykrita\kriboard\__init__.py 与 pykrita\kriboard.desktop 平级，
+  不要多套一层 Kriboard-in-PC 或 kriboard\kriboard。
+无论哪种方法：设置 → 配置 Krita → Python 插件管理器 → 勾选 Kriboard in PC
+  → 确定 → 完全退出 Krita 再启动；不勾选它不会加载，菜单里也看不到。
+启动后：菜单 工具 → 脚本 → Kriboard 网页端地址，弹出地址窗口
 
 升级注意
 --------

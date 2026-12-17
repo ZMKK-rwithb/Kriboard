@@ -39,6 +39,8 @@ python tools/install.py
 3. 画面里会浮出手机要访问的地址，例如 `http://192.168.0.100:8765`
 4. 找不到地址了？`工具 → 脚本 → kriboard 面板地址`
 
+用发布包 `Kriboard-in-PC-0.0.2-beta.zip` 安装：不用解压，Krita 菜单 `工具 → 脚本 → 从文件导入 Python 插件…` 直接选这个 zip（包根目录是 `kriboard/` 和 `kriboard.desktop`，且写入了显式目录项，Krita 的 plugin_importer 才认得出）；然后同样在 Python 插件管理器里勾选 **Kriboard in PC** 并完全退出重启。
+
 改完插件想验证会不会加载失败，不用开 Krita：
 
 ```bash

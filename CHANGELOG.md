@@ -15,6 +15,15 @@
 - 旧版「选中就记」攒下的历史自动清一次（`palette.history.ver` 标记），之后只留真正用过的。
 - `MockBackend` 同步：`color_set` 不再记历史。
 
+### 插件包结构修正（同日重打）
+
+- 旧 zip 用 Python `zipfile` 只写了文件条目、没写目录条目，而 Krita 的「从文件导入 Python 插件…」
+  （`plugins/python/plugin_importer/plugin_importer.py::get_source_module`）要求压缩包里出现以
+  `/kriboard/` 结尾的目录项才会认；结果报「未在压缩文件中找到插件」。
+- 现 zip 根目录直接是 `kriboard.desktop` + `kriboard/` + `安装说明.txt`，显式写入目录项，
+  并去掉模块目录里重复打包的 `kriboard.desktop`；用 Krita 5.2.13 的 `PluginImporter` 实测可识别并解到
+  `pykrita/kriboard.desktop` + `pykrita/kriboard/`。
+
 ## 0.0.2-beta — 2026-12-14
 
 从 2026-12-12 11:15 起的工作。插件本体 `PLUGIN_VERSION = 0.0.2-beta`，

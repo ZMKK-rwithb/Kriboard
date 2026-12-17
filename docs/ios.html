@@ -64,7 +64,7 @@
 
     <h2 id="pc">一、电脑端准备</h2>
     <h3>1. 装插件并重启 Krita</h3>
-    <p>插件包在首页可以直接下载（<code>Kriboard-in-PC-0.0.2-beta.zip</code>），解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>，然后在「设置 → 配置 Krita → Python 插件管理器」里勾选，<b>完全退出 Krita 再启动</b>。插件加载后会自己在本机 <code>0.0.0.0:8765</code> 起服务，不用你开任何程序。</p>
+    <p>插件包在首页可以直接下载（<code>Kriboard-in-PC-0.0.2-beta.zip</code>）。两种装法任选：① 不用解压，Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip；② 解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（放好后是 <code>pykrita\kriboard\__init__.py</code> 与 <code>pykrita\kriboard.desktop</code> 平级）。装完打开「设置 → 配置 Krita → Python 插件管理器」<b>勾选 Kriboard in PC</b>，再<b>完全退出 Krita 重新启动</b>——只放文件不勾选不会加载。插件加载后会自己在本机 <code>0.0.0.0:8765</code> 起服务，不用你开任何程序。</p>
 
     <h3>2. 拿到电脑的局域网地址</h3>
     <p>要的是路由分给这台电脑的地址（形如 <code>192.168.1.102</code>），不是 <code>127.0.0.1</code>。三个办法，任选：</p>

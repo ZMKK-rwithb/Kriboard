@@ -40,8 +40,8 @@
 
     <div class="btnrow">
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip">
-        <span class="zh">下载 Krita 插件 <span class="sm">233 KB · 国内加速</span></span>
-        <span class="en">Get Krita plugin <span class="sm">233 KB · CN mirror</span></span>
+        <span class="zh">下载 Krita 插件 <span class="sm">232 KB · 国内加速</span></span>
+        <span class="en">Get Krita plugin <span class="sm">232 KB · CN mirror</span></span>
       </a>
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/kriboard-beta1.apk">
         <span class="zh">下载安卓 APK <span class="sm">125 KB · 国内加速</span></span>
@@ -103,7 +103,7 @@
     <div class="lg rise" style="border-left:3px solid var(--accent);margin:18px 0 6px">
       <h4>2026-12-16 补丁 · 前端 20261216-124</h4>
       <p style="margin:0 0 8px"><span class="zh">修正<b>历史色彩的入账时机</b>：以前选个颜色就记进历史，哪怕根本没画。现在和 Krita 多功能拾色器旁边那排<b>原生「历史色彩」</b>同源——选色只改前景色、不算数，<b>真画下一笔</b>之后才进历史，新的排最前；旧版攒下的历史会自动清一次。</span><span class="en">Patch 2026-12-16 — history colors now record only colors you actually paint with: the list mirrors Krita's own native color history next to the Advanced Color Selector. Picking a color no longer adds it; it joins the history after a real stroke.</span></p>
-      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">只改了插件后端：覆盖安装插件、刷新手机页面即可，APK 不用重装。</span><span class="en">Backend-only fix: reinstall the plugin and refresh the phone page; no APK reinstall needed.</span></p>
+      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">只改了插件后端：覆盖安装插件、刷新手机页面即可，APK 不用重装。压缩包同日重打——根目录直接是 kriboard.desktop 和 kriboard/，可以用「从文件导入 Python 插件…」直接导入。</span><span class="en">Backend-only fix: reinstall the plugin and refresh the phone page; no APK reinstall needed. The zip was repacked the same day so Tools → Scripts → Import Python plugin from file… works directly.</span></p>
     </div>
     <p class="sub rise">
       <span class="zh">这一版把网页端做成了正式入口（iOS、鸿蒙不用装东西），平板有了自己的 12×7 布局和常驻图层面板，拖放逻辑整个重写。</span>
@@ -255,12 +255,12 @@
       <div class="step rise">
         <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
         <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta.zip · 233 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta.zip · 233 KB · direct download</span></a>
+          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta/Kriboard-in-PC-0.0.2-beta.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta.zip · 232 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta.zip · 232 KB · direct download</span></a>
         </p>
         <ol>
-          <li><span class="zh">点上面那行直接下载压缩包，解压得到 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code>。</span><span class="en">Download the zip above and unzip it — you get a <code>kriboard</code> folder and <code>kriboard.desktop</code>.</span></li>
-          <li><span class="zh">两个一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Put both into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
-          <li><span class="zh">重启 Krita，在「设置 → 配置 Krita → Python 插件管理器」里勾选它。</span><span class="en">Restart Krita, then enable it in Settings → Configure Krita → Python Plugin Manager.</span></li>
+          <li><span class="zh">点上面那行直接下载压缩包。<b>不用解压</b>：Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip 即可；也可以解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Download the zip above — no unzip needed: in Krita choose Tools → Scripts → Import Python plugin from file… and pick the zip. Or unzip and put both the <code>kriboard</code> folder and <code>kriboard.desktop</code> into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
+          <li><span class="zh">打开「设置 → 配置 Krita → Python 插件管理器」，勾选 <b>Kriboard in PC</b>，确定。只放文件不勾选不会加载。</span><span class="en">Open Settings → Configure Krita → Python Plugin Manager, tick <b>Kriboard in PC</b>, OK. It will not load unless ticked.</span></li>
+          <li><span class="zh"><b>完全退出 Krita 再启动</b>（关掉窗口不行，要退出进程）。</span><span class="en"><b>Quit Krita completely and start it again.</b></span></li>
           <li><span class="zh">菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出可开关的地址窗口：大字地址、一键复制、四步说明。</span><span class="en">Tools → Scripts → Kriboard 网页端地址 opens a toggleable panel with the address in large type, one-click copy and four steps.</span></li>
         </ol>
         <p class="note"><span class="zh">Windows 第一次会弹防火墙，必须允许「专用网络」，否则手机永远连不上。</span><span class="en">Windows will ask about the firewall on first run. You must allow private networks, or the phone will never connect.</span></p>
