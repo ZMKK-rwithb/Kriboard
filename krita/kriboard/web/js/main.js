@@ -1260,11 +1260,62 @@
     });
     sec7.appendChild(dc);
     sec7.appendChild(H('div', 'setempty', '断开只是离开当前地址，电脑上的 Krita 不受影响。'));
-    // 版本号和延迟也留一份在这里：顶栏挤的时候仍能核对
-    sec7.appendChild(H('div', 'setmeta',
-      '版本 ' + (($('ver') && $('ver').textContent) || '—') +
-      ' · 延迟 ' + (($('rtt') && $('rtt').textContent) || '—')));
+    // 延迟留在「连接」这一节；版本号挪到下面独立的「版本与更新」
+    sec7.appendChild(H('div', 'setmeta', '延迟 ' + (($('rtt') && $('rtt').textContent) || '—')));
     body.appendChild(sec7);
+
+    /* 版本与更新：现在装的是哪版、最新版本是什么、有没有更新公告。
+       检查结果由后端推送（update 消息）；点「检查更新」会立刻让后端再查一次。 */
+    var secU = H('div', 'setsec');
+    secU.appendChild(H('div', 'sh', '版本与更新'));
+    var vrows = H('div', 'verrows');
+    vrows.appendChild(verRow('插件', ctx.plugin || '—'));
+    vrows.appendChild(verRow('构建', ($('ver') && $('ver').textContent) || '—'));
+    var avc = appVerCode();
+    if (avc) vrows.appendChild(verRow('APP', 'beta2 · v' + avc));
+    secU.appendChild(vrows);
+
+    if (!updInfo || updInfo.pending) {
+      secU.appendChild(H('div', 'setempty', '正在检查更新…'));
+    } else if (!updInfo.ok) {
+      secU.appendChild(H('div', 'setempty', '这次没查到更新信息（网络不通）。稍后再点「检查更新」，不影响面板使用。'));
+    } else if (updInfo.hasUpdate) {
+      var ucard = H('div', 'updcard ' + (updInfo.kind || 'regular'));
+      var utop = H('div', 'updcard-top');
+      utop.appendChild(H('span', 'upd-kind ' + (updInfo.kind || 'regular'), kindLabel(updInfo)));
+      utop.appendChild(H('b', 'updcard-ver', 'v' + updInfo.latest));
+      ucard.appendChild(utop);
+      if (updInfo.summary) ucard.appendChild(H('div', 'updcard-sum', updInfo.summary));
+      ucard.appendChild(H('div', 'updcard-note',
+        '当前插件 ' + (updInfo.current || ctx.plugin || '—') + ' 不是最新，电脑端插件与安卓 APP 要一起升级。'));
+      secU.appendChild(ucard);
+      var seeBtn = H('button', 'setbtn pri', '查看更新提醒');
+      seeBtn.addEventListener('click', function () { showUpd(); });
+      secU.appendChild(seeBtn);
+    } else {
+      secU.appendChild(H('div', 'setempty',
+        '已是最新版本（v' + updInfo.latest + '）' +
+        (updInfo.checked ? ' · ' + fmtStamp(updInfo.checked) + ' 检查' : '') + '。'));
+    }
+    var chkBtn = H('button', 'setbtn', updChecking ? '正在检查…' : '检查更新');
+    chkBtn.addEventListener('click', function () {
+      if (updChecking) return;
+      updChecking = true;
+      renderSettings();
+      link.cmd('update.check', {}, 5000).then(function (ret) {
+        if (!ret || !ret.started) {
+          updChecking = false;
+          toast('这个版本没开更新检查');
+          if ($('settingsPage').classList.contains('on')) renderSettings();
+        }
+      }).catch(function () {
+        updChecking = false;
+        toast('检查更新失败');
+        if ($('settingsPage').classList.contains('on')) renderSettings();
+      });
+    });
+    secU.appendChild(chkBtn);
+    body.appendChild(secU);
   }
 
   /* ---------- 全屏 ----------
@@ -2421,6 +2472,8 @@
 
   link.on('welcome', function (msg) {
     ctx.modes = msg.modes || [];
+    // 插件版本号：新版本提醒拿它和最新 Release 比，设置页也会显示
+    ctx.plugin = msg.plugin || '';
     // 后端如果带参数表，旋钮/滑块就能绑到更多项
     if (msg.params && msg.params.length) {
       ctx.paramDefs = msg.params;
@@ -2482,6 +2535,84 @@
     ctx.activeLayer = msg.active;
     setLayerData(msg);
     board.update(state);
+  });
+
+  /* ---------- 新版本提醒 ----------
+     插件版本落后于 GitHub 最新 Release 时，后端会推 update 消息（国内走 gh-proxy）。
+     这里只做两件事：连上后第一次收到就弹一次提醒卡；设置页「版本与更新」里还能再看。 */
+  var updEl = $('upd');
+  var updInfo = null;         // 最近一次检查结果
+  var updAutoShown = '';      // 这次打开页面已经自动弹过的版本
+  var updChecking = false;    // 设置页点了「检查更新」，正在等结果
+
+  function kindLabel(info) {
+    if (info && info.kindLabel) return info.kindLabel;
+    var k = (info && info.kind) || 'regular';
+    return ({ regular: '常规更新', fix: '修复更新', enhance: '增强版' })[k] || '常规更新';
+  }
+
+  // 安卓外壳（v69 起）报版本号；桌面浏览器 / 老外壳没有这个方法，返回 0
+  function appVerCode() {
+    try {
+      if (window.KBNative && typeof KBNative.appVersionCode === 'function') {
+        return parseInt(KBNative.appVersionCode(), 10) || 0;
+      }
+    } catch (e) { /* 忽略 */ }
+    return 0;
+  }
+
+  function fmtStamp(sec) {
+    if (!sec) return '';
+    var d = new Date(sec * 1000);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function verRow(k, v) {
+    var r = H('div', 'verrow');
+    r.appendChild(H('span', 'verk', k));
+    r.appendChild(H('b', 'verv', v));
+    return r;
+  }
+
+  function updFill(info) {
+    var kind = info.kind || 'regular';
+    var kb = $('updKind');
+    kb.textContent = kindLabel(info);
+    kb.className = 'upd-kind ' + kind;
+    $('updVer').textContent = 'v' + (info.latest || '—');
+    $('updSum').textContent = info.summary || '这一版没有附带公告。';
+    $('updCur').textContent = info.current || ctx.plugin || '—';
+    $('updNew').textContent = 'v' + (info.latest || '—');
+    var names = (info.assets || []).map(function (a) { return a && a.name; }).filter(Boolean);
+    var tip = '电脑端插件与安卓 APP 要一起升级。';
+    if (names.length) tip = '本次发布：' + names.join(' · ') + '。' + tip;
+    $('updTip').textContent = tip;
+    var a = $('updLink');
+    if (info.url) { a.href = info.url; a.hidden = false; } else { a.hidden = true; }
+  }
+
+  function showUpd() {
+    if (!updInfo || !updInfo.ok || !updInfo.hasUpdate) return;
+    updFill(updInfo);
+    updEl.classList.add('on');
+  }
+  function hideUpd() { updEl.classList.remove('on'); }
+
+  $('updOk').addEventListener('click', hideUpd);
+  $('updX').addEventListener('click', hideUpd);
+  updEl.addEventListener('click', function (e) { if (e.target === updEl) hideUpd(); });
+
+  link.on('update', function (msg) {
+    if (!msg) return;
+    updInfo = msg;
+    updChecking = false;
+    if (msg.ok && msg.hasUpdate && updAutoShown !== msg.latest) {
+      updAutoShown = msg.latest;
+      showUpd();
+    }
+    if ($('settingsPage').classList.contains('on')) renderSettings();
   });
 
   $('btnEdit').addEventListener('click', function () {

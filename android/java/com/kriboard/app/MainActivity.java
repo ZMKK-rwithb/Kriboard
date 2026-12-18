@@ -401,6 +401,16 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
+            // 设置页显示 APP 版本用（versionName 固定 beta2，versionCode 每版递增）
+            @android.webkit.JavascriptInterface
+            public int appVersionCode() {
+                try {
+                    return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                } catch (Exception e) {
+                    return 0;
+                }
+            }
         }, "KBNative");
 
         // 默认的 WebChromeClient 不实现文件选择，<input type="file"> 点了毫无反应。
@@ -429,6 +439,34 @@ public class MainActivity extends Activity {
         });
         web.setWebViewClient(new WebViewClient() {
             private boolean failed = false;
+
+            // 面板里的外链（更新公告的「查看发布页」等）交给系统浏览器；
+            // 指向面板自己（同一个局域网地址）的跳转仍留在 WebView 里
+            private boolean openOutside(String url) {
+                if (url == null) return false;
+                Uri u = Uri.parse(url);
+                String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+                if (!scheme.equals("http") && !scheme.equals("https")) return true;
+                String au = u.getAuthority() == null ? "" : u.getAuthority();
+                if (au.equalsIgnoreCase(addr)) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception e) {
+                    // 没装浏览器就算了，别把面板带离当前页
+                }
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return openOutside(url);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest req) {
+                if (Build.VERSION.SDK_INT >= 21 && req != null) return openOutside(req.getUrl().toString());
+                return false;
+            }
 
             @Override
             public void onPageFinished(WebView v, String url) {

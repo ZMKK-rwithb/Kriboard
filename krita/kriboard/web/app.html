@@ -10,7 +10,7 @@
 <title>kriboard</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="css/app.css?v=20261218-125">
+<link rel="stylesheet" href="css/app.css?v=20261218-126">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
     </div>
     <div class="bar-right">
       <!-- 版本号是排查用的，不该占顶栏：挪到设置页「连接」那一节 -->
-      <span id="ver" class="ver">20261218-125</span>
+      <span id="ver" class="ver">20261218-126</span>
       <button id="btnReset" class="chip only-edit">重置</button>
       <button id="btnFull" class="chip full" title="全屏">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/></svg>
@@ -169,19 +169,41 @@
     </div>
   </div>
 
+  <!-- 新版本提醒：插件版本落后于最新 Release 时，由后端推 update 消息弹出 -->
+  <div id="upd" class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+    <div class="upd-box">
+      <div class="upd-top">
+        <span id="updKind" class="upd-kind regular">常规更新</span>
+        <span id="updVer" class="upd-ver">—</span>
+        <button id="updX" class="upd-x" type="button" title="关闭" data-nosfx>×</button>
+      </div>
+      <div id="updTitle" class="upd-title">发现新版本</div>
+      <div id="updSum" class="upd-sum"></div>
+      <div class="upd-meta">
+        <div class="upd-row"><span>当前插件</span><b id="updCur">—</b></div>
+        <div class="upd-row"><span>最新版本</span><b id="updNew">—</b></div>
+      </div>
+      <div id="updTip" class="upd-tip"></div>
+      <div class="upd-acts">
+        <a id="updLink" class="upd-link" href="#" target="_blank" rel="noopener" hidden>发布页 ↗</a>
+        <button id="updOk" class="upd-btn" type="button" data-nosfx>知道了</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
 </div>
 
-<script src="js/sfx.js?v=20261218-125"></script>
-<script src="js/transport.js?v=20261218-125"></script>
-<script src="js/knob.js?v=20261218-125"></script>
-<script src="js/colorwheel.js?v=20261218-125"></script>
-<script src="js/colorbars.js?v=20261218-125"></script>
-<script src="js/modules.js?v=20261218-125"></script>
-<script src="js/board.js?v=20261218-125"></script>
-<script src="js/layers.js?v=20261218-125"></script>
-<script src="js/presets.js?v=20261218-125"></script>
-<script src="js/main.js?v=20261218-125"></script>
+<script src="js/sfx.js?v=20261218-126"></script>
+<script src="js/transport.js?v=20261218-126"></script>
+<script src="js/knob.js?v=20261218-126"></script>
+<script src="js/colorwheel.js?v=20261218-126"></script>
+<script src="js/colorbars.js?v=20261218-126"></script>
+<script src="js/modules.js?v=20261218-126"></script>
+<script src="js/board.js?v=20261218-126"></script>
+<script src="js/layers.js?v=20261218-126"></script>
+<script src="js/presets.js?v=20261218-126"></script>
+<script src="js/main.js?v=20261218-126"></script>
 </body>
 </html>

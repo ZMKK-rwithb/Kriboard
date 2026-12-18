@@ -40,12 +40,12 @@
 
     <div class="btnrow">
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/Kriboard-in-PC-0.0.2-beta-enhance.zip">
-        <span class="zh">下载 Krita 插件 <span class="sm">241 KB · 国内加速</span></span>
-        <span class="en">Get Krita plugin <span class="sm">241 KB · CN mirror</span></span>
+        <span class="zh">下载 Krita 插件 <span class="sm">249 KB · 国内加速</span></span>
+        <span class="en">Get Krita plugin <span class="sm">249 KB · CN mirror</span></span>
       </a>
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/kriboard-beta2.apk">
-        <span class="zh">下载安卓 APK <span class="sm">125 KB · v68 · 国内加速</span></span>
-        <span class="en">Download Android APK <span class="sm">125 KB · v68 · CN mirror</span></span>
+        <span class="zh">下载安卓 APK <span class="sm">125 KB · v69 · 国内加速</span></span>
+        <span class="en">Download Android APK <span class="sm">125 KB · v69 · CN mirror</span></span>
       </a>
       <a class="btn ghost" href="ios.html">
         <span class="zh">iOS / 鸿蒙免安装 →</span><span class="en">iOS / HarmonyOS, no install →</span>
@@ -98,12 +98,12 @@
     <h2 class="rise"><span class="zh">0.0.2-beta-enhance 改了什么</span><span class="en">What changed in 0.0.2-beta-enhance</span></h2>
     <div class="logmeta rise">
       <span class="vpill">v0.0.2-beta-enhance</span>
-      <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-125 · 安卓 68 · 后端协议 0.4.2</span>
+      <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-126 · 安卓 69 · 后端协议 0.4.2</span>
     </div>
     <div class="lg rise" style="border-left:3px solid var(--accent);margin:18px 0 6px">
-      <h4>2026-12-18 · 前端 20261218-125</h4>
-      <p style="margin:0 0 8px"><span class="zh">本版集中处理手机端与编辑态的可用性：四套布局各自保存，手机横屏把状态栏与顶部按钮收进左侧竖轨、编辑态工具托盘移到右侧，编辑态改尺寸合为一个手柄、可向任意方向拖动，并在拖动过程中按落定规格重新排版。</span><span class="en">This release focuses on phone ergonomics and layout editing: four independent layouts, a left-side rail in phone landscape, a two-column tray on the right, and single-handle resizing that re-lays out the module live while dragging.</span></p>
-      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">改动跨插件与安卓两端，<b>APK 需同时重装</b>（kriboard-beta2.apk，versionCode 68）。旧 APK 不含本版的四态外壳与旋转兜底，只升级插件会出现方向与可操作区域不一致。</span><span class="en">The change spans the plugin and the Android shell — <b>reinstall the APK as well</b> (kriboard-beta2.apk, versionCode 68). The previous shell lacks this release's orientation handling.</span></p>
+      <h4>2026-12-18 · 前端 20261218-126</h4>
+      <p style="margin:0 0 8px"><span class="zh">本版集中处理手机端与编辑态的可用性：四套布局各自保存，手机横屏把状态栏与顶部按钮收进左侧竖轨、编辑态工具托盘移到右侧，编辑态改尺寸合为一个手柄、可向任意方向拖动，并在拖动过程中按落定规格重新排版。同时内置<b>新版本提醒</b>：插件版本落后于最新 Release 时，移动端面板弹出提醒卡，写明更新性质与精简公告；设置页新增「版本与更新」。</span><span class="en">This release focuses on phone ergonomics and layout editing: four independent layouts, a left-side rail in phone landscape, a two-column tray on the right, and single-handle resizing that re-lays out the module live while dragging. It also adds an in-app update notice: the panel shows a reminder card with the release kind and a short changelog whenever a newer Release is published, and Settings gains a Version &amp; Updates section.</span></p>
+      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">改动跨插件与安卓两端，<b>APK 需同时重装</b>（kriboard-beta2.apk，versionCode 69）。旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也无法在「版本与更新」里显示 APP 版本，只升级插件会出现方向与可操作区域不一致。</span><span class="en">The change spans the plugin and the Android shell — <b>reinstall the APK as well</b> (kriboard-beta2.apk, versionCode 69). Older shells lack this release's orientation handling and the version bridge.</span></p>
     </div>
     <div class="lg" style="margin:12px 0 6px">
       <h4>2026-12-16 补丁 · 前端 20261216-124</h4>
@@ -146,6 +146,15 @@
         <ul>
           <li>拾色器、量化拾色器移除整块闪光特效</li>
           <li>滑条与列表去掉松手惯性：拖动跟手，抬手即停</li>
+        </ul>
+      </div>
+      <div class="lg rise">
+        <h4>新版本提醒</h4>
+        <ul>
+          <li>插件检查 GitHub Release，有更新时移动端面板弹出<b>提醒卡</b>：更新性质、版本号、精简公告与两份包，并提示插件与安卓 APP 要一起升级</li>
+          <li>性质按版本号判断：<code>enhance</code> 后缀为增强版，<code>0.0.2-1</code> 这类数字后缀为修复更新，其余为常规更新；Release 正文可写「更新性质」「精简公告」覆盖</li>
+          <li>抓取走国内可达的加速节点，并保留直连与 Atom 两条退路；失败不影响使用</li>
+          <li>设置页新增<b>「版本与更新」</b>：插件 / 构建 / APP 三行版本，可手动检查更新</li>
         </ul>
       </div>
       <div class="lg rise">
@@ -292,7 +301,7 @@
       <div class="step rise">
         <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
         <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/Kriboard-in-PC-0.0.2-beta-enhance.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta-enhance.zip · 241 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta-enhance.zip · 241 KB · direct download</span></a>
+          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/Kriboard-in-PC-0.0.2-beta-enhance.zip"><span class="zh">Kriboard-in-PC-0.0.2-beta-enhance.zip · 249 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.0.2-beta-enhance.zip · 249 KB · direct download</span></a>
         </p>
         <ol>
           <li><span class="zh">点上面那行直接下载压缩包。<b>不用解压</b>：Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip 即可；也可以解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Download the zip above — no unzip needed: in Krita choose Tools → Scripts → Import Python plugin from file… and pick the zip. Or unzip and put both the <code>kriboard</code> folder and <code>kriboard.desktop</code> into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
@@ -306,7 +315,7 @@
       <div class="step rise">
         <h3><span class="zh">② 手机：APK</span><span class="en">2. Phone: the APK</span> <span class="pill">Android 5.0+</span></h3>
         <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/kriboard-beta2.apk"><span class="zh">kriboard-beta2.apk · 125 KB · v68 · 点此直接下载</span><span class="en">kriboard-beta2.apk · 125 KB · v68 · direct download</span></a>
+          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.0.2-beta-enhance/kriboard-beta2.apk"><span class="zh">kriboard-beta2.apk · 125 KB · v69 · 点此直接下载</span><span class="en">kriboard-beta2.apk · 125 KB · v69 · direct download</span></a>
         </p>
         <ol>
           <li><span class="zh">点上面那行下载 APK，传到手机装好，遇到「未知来源」允许一次。</span><span class="en">Download the APK above, copy it over and install, allowing "unknown sources" once.</span></li>
@@ -412,7 +421,7 @@
     <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
     <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/LICENSE" target="_blank" rel="noopener">Unlicense</a>
   </div>
-  <p><span class="zh">Kriboard 0.0.2-beta-enhance · 安卓 v68 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.0.2-beta-enhance · Android v68 · public domain · drawn in Krita, for Krita</span></p>
+  <p><span class="zh">Kriboard 0.0.2-beta-enhance · 安卓 v69 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.0.2-beta-enhance · Android v69 · public domain · drawn in Krita, for Krita</span></p>
 </footer>
 
 <script src="assets/site.js"></script>

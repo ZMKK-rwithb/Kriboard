@@ -18,6 +18,20 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+try:
+    from . import updatecheck
+except ImportError:  # 脱离包单独 import（调试脚本）时退回绝对导入
+    import updatecheck
+
+
+def _plugin_version():
+    """当前插件版本号：以 __init__.py 的 PLUGIN_VERSION 为准，新版本检查拿它做比较。"""
+    try:
+        from . import PLUGIN_VERSION
+        return PLUGIN_VERSION
+    except Exception:  # noqa: BLE001
+        return ""
+
 
 # -- 有线连接（USB）-------------------------------------------------
 
@@ -247,7 +261,7 @@ class Connection:
 # ---------------------------------------------------------------- 桥接
 
 class Bridge:
-    def __init__(self, backend, pump, web_root, port=8765, host="0.0.0.0", state_hz=12):
+    def __init__(self, backend, pump, web_root, port=8765, host="0.0.0.0", state_hz=12, plugin_version=None):
         self.backend = backend
         self.pump = pump
         self.web_root = os.path.abspath(web_root)
@@ -263,6 +277,19 @@ class Bridge:
         self._ops = self._build_ops()
         # 布局落盘在 PC 上：手机换端口/IP、清缓存、换浏览器都不会把摆好的模块弄丢
         self._layout_path = self._pick_layout_path(backend)
+        # 新版本检查：插件版本落后于 GitHub 最新 Release 时，把结果推给移动端提醒
+        self.plugin_version = plugin_version if plugin_version is not None else _plugin_version()
+        self.update_enabled = (os.environ.get("KRIBOARD_UPDATE") or "1") != "0"
+        try:
+            self.update_interval = max(30.0, float(os.environ.get("KRIBOARD_UPDATE_INTERVAL") or 1800))
+        except ValueError:
+            self.update_interval = 1800.0
+        try:
+            self.update_timeout = max(1.0, float(os.environ.get("KRIBOARD_UPDATE_TIMEOUT") or 5.0))
+        except ValueError:
+            self.update_timeout = 5.0
+        self._update_info = None
+        self._update_wake = threading.Event()
 
     @staticmethod
     def _pick_layout_path(backend):
@@ -324,6 +351,8 @@ class Bridge:
             threading.Thread(target=self._httpd.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True),
             threading.Thread(target=self._push_loop, daemon=True),
         ]
+        if self.update_enabled:
+            self._threads.append(threading.Thread(target=self._update_loop, daemon=True))
         for t in self._threads:
             t.start()
         self._watch_usb()
@@ -355,6 +384,7 @@ class Bridge:
 
     def stop(self):
         self._running = False
+        self._update_wake.set()
         if self._httpd:
             try:
                 self._httpd.shutdown()
@@ -398,6 +428,7 @@ class Bridge:
             "ver": 1,
             "mock": bool(getattr(self.backend, "mock", False)),
             "port": self.port,
+            "plugin": self.plugin_version,
             "modes": modes,
             "params": params,
             "registry": MODULE_REGISTRY,
@@ -406,6 +437,37 @@ class Bridge:
         # 之前只在 revision 变化时推，导致后连上的手机永远收到空列表。
         self._send_layers(conn)
         self._push_state(conn)
+        # 已经查到过新版本信息就顺手补一份，不用等下一轮检查
+        if self._update_info is not None:
+            conn.send(dict(self._update_info, t="update"))
+
+    # -- 新版本检查 --------------------------------------------------
+
+    def _update_loop(self):
+        """后台查 GitHub 最新 Release：插件版本落后就推 update 消息提醒移动端。
+        每半小时一轮；设置页点「检查更新」时 _update_wake 会把它立刻叫醒。"""
+        self._update_wake.wait(1.5)
+        while self._running:
+            self._update_wake.clear()
+            try:
+                info = updatecheck.check(self.plugin_version, timeout=self.update_timeout)
+            except Exception:  # noqa: BLE001
+                info = None
+            if info is None:
+                info = {"ok": False, "current": self.plugin_version, "checked": int(time.time())}
+            if not self._running:
+                break
+            # 每轮都推：update.check 唤醒后的那一轮哪怕是同一份结果，
+            # 界面也在等这条消息把「正在检查…」收尾
+            self._update_info = info
+            self.broadcast(dict(info, t="update"))
+            self._update_wake.wait(self.update_interval)
+
+    def update_snapshot(self):
+        """给设置页用的当前检查结果；还没查完时标 pending。"""
+        if self._update_info is not None:
+            return self._update_info
+        return {"ok": False, "pending": True, "current": self.plugin_version}
 
     def _send_layers(self, conn=None):
         try:
@@ -515,7 +577,15 @@ class Bridge:
             "sys.layers": lambda a: p.submit(b.layers, wait=True),
             "ui.icons": lambda a: p.submit((lambda: b.icons(a.get("names") or [])), wait=True),
             "ui.docker_icons": lambda a: p.submit(b.docker_icons, wait=True),
+            "update.get": lambda a: self.update_snapshot(),
+            "update.check": lambda a: self._wake_update(),
         }
+
+    def _wake_update(self):
+        if self.update_enabled and self._running:
+            self._update_wake.set()
+            return {"started": True}
+        return {"started": False}
 
     def _reload(self):
         """热重载后端模块，改完代码不用关 Krita（避免丢未保存的画）。"""

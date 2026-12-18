@@ -52,9 +52,9 @@
     <h2 id="v002enh" style="margin-top:0">0.0.2-beta-enhance（2026-12-18）</h2>
     <div class="logmeta">
       <span class="vpill">最新</span>
-      <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-125 · 安卓 68 · 后端协议 0.4.2</span>
+      <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-126 · 安卓 69 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67）不含本版的四态外壳与旋转兜底，只升级插件会出现面板方向与可操作区域不一致。</p>
+    <p style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也不支持在「版本与更新」里显示 APP 版本，只升级插件会出现面板方向与可操作区域不一致。本版起内置<b>新版本提醒</b>。</p>
 
     <div class="loggrid">
       <div class="lg">
@@ -88,6 +88,16 @@
           <li>拾色器、量化拾色器移除整块闪光特效</li>
           <li>滑条与列表移除松手惯性：拖动跟手，抬手即停</li>
           <li>模块重挂载时释放旧绘制上下文与尺寸监听；改尺寸回滚时尺寸牌同步恢复</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>新版本提醒（本版起）</h4>
+        <ul>
+          <li>插件检查 GitHub Release，发现比当前插件更新的版本时向移动端面板推送<b>提醒卡</b>：更新性质、新版本号、精简公告、本次发布的两份包，并提示插件与安卓 APP 要一起升级</li>
+          <li>性质按版本号判断：<code>enhance</code> 后缀为增强版，<code>0.0.2-1</code> 这类数字后缀为修复更新，其余为常规更新；Release 正文可写「更新性质：…」「精简公告：…」覆盖，未写公告时取正文首段</li>
+          <li>抓取走国内可达的加速节点（gh-proxy），并保留直连 API 与 Atom 两条退路；失败不影响面板使用</li>
+          <li>设置页新增<b>「版本与更新」</b>：插件版本、前端构建号、APP versionCode，可手动检查更新；同一版本在一次页面会话内只自动提醒一次</li>
+          <li>安卓端新增 <code>appVersionCode</code> 桥接；提醒卡里的「发布页」链接交给系统浏览器打开</li>
         </ul>
       </div>
     </div>
