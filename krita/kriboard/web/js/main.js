@@ -32,16 +32,6 @@
      只改 --ac / --acd / --tint 三个变量：
      简洁档靠 --ac 染控件高亮，玻璃档靠 --tint 染背景光晕 */
   var HUEKEY = 'kriboard.hue.v1';
-  /* 平板强制横屏：页面在 iframe 里按横屏排版，外层只负责转 90°。
-     off 时跟随系统（系统锁竖屏就还是竖屏）。 */
-  var FORCEKEY = 'kriboard.forceLand.v1';
-  var FLIPKEY = 'kriboard.landFlip.v1';
-  function curForce() {
-    try { return localStorage.getItem(FORCEKEY) === 'off' ? 'off' : 'on'; } catch (e) { return 'on'; }
-  }
-  function curFlip() {
-    try { return localStorage.getItem(FLIPKEY) === '1'; } catch (e) { return false; }
-  }
   function curHue() {
     try { return localStorage.getItem(HUEKEY) || 'blue'; } catch (e) { return 'blue'; }
   }
@@ -183,8 +173,12 @@
   function toast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('on');
+    document.body.classList.add('toast-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 1800);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('on');
+      document.body.classList.remove('toast-on');
+    }, 1800);
   }
 
   KB.haptics = true;
@@ -416,58 +410,187 @@
   /* 版本号胶囊只显示版本，不再挂长按开诊断的手势：用户会误触，
      一按下去就弹一整屏浮层挡住面板。 */
 
-  /* 外层 index.html 负责把平板竖屏转成横屏。里面只报三件事：
-     当前是手机还是平板、是否强制横屏、横屏要往哪边转。 */
-  function notifyShell(msg) {
+  /* 外壳与 APP 方向联动：
+     APP 新版通过 KBNative.setOrientation 让原生层按四态自动转屏；
+     网页端（以及没带方向接口的旧版 APP）转不动时，外壳把 iframe 整体 CSS 旋转 90° 兜底。
+     用户在提示条点「旋转画面」，或者在设置页选顺/逆时针，外壳都会立刻执行并记住。 */
+  var ROTATE_KEY = 'kriboard.rotatetip.v1';
+  var MANUAL_ROT_KEY = 'kriboard.manualrot.v1';
+  var IN_SHELL = !!(window.parent && window.parent !== window);
+  function nativeOrientOk() {
+    return !!(window.KBNative && typeof window.KBNative.setOrientation === 'function');
+  }
+  function orientMismatch(mode) {
+    var m = KB.MODES[mode] || KB.MODES.phoneP;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    return m.orient === 'landscape' ? (vh > vw) : (vh < vw);
+  }
+  var manualRot = 'none';
+  var manualRotActive = false;
+  try {
+    var mr = localStorage.getItem(MANUAL_ROT_KEY);
+    if (mr === 'cw' || mr === 'ccw') manualRot = mr;
+  } catch (e) { /* 忽略 */ }
+  function setManualRot(v) {
+    manualRot = (v === 'cw' || v === 'ccw') ? v : 'none';
+    if (!IN_SHELL) return;
     try {
-      if (!window.parent || window.parent === window) return;
-      var d = { kriboard: true, type: 'mode', mode: board.mode };
-      if (msg) for (var k in msg) d[k] = msg[k];
-      window.parent.postMessage(d, '*');
+      window.parent.postMessage({ kriboard: true, type: 'manualrot', value: manualRot }, '*');
+    } catch (e) { /* 忽略 */ }
+    paintRotRow();
+  }
+  function rotRowVisible() {
+    return IN_SHELL && (manualRot !== 'none' || orientMismatch(board.mode));
+  }
+  function paintRotRow() {
+    var box = $('rotWrap');
+    if (box) box.classList.toggle('off', !rotRowVisible());
+    var opts = document.querySelectorAll('.rotopt');
+    for (var i = 0; i < opts.length; i++) {
+      var k = opts[i].dataset.rot;
+      var on = manualRotActive ? (k === manualRot) : (k === 'none');
+      opts[i].classList.toggle('on', on);
+    }
+  }
+  function notifyNative(mode) {
+    var m = KB.MODES[mode] || KB.MODES.phoneP;
+    // 页面在 index.html 的 iframe 里：两个通道都报一次（iframe 内能拿到 KBNative 就直接调，
+    // 拿不到就由外层页面代调），Web 端没有 KBNative 时两边都是空操作。
+    if (window.KBNative && typeof window.KBNative.setOrientation === 'function') {
+      try { window.KBNative.setOrientation(mode); } catch (e) { /* 忽略 */ }
+    }
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ kriboard: true, type: 'state', mode: mode, orient: m.orient }, '*');
+      }
     } catch (e) { /* 独立打开 app.html 时没有父页面，忽略 */ }
   }
-  notifyShell();
-  notifyShell({ type: 'orient', value: curForce() });
+  function syncRotateHint(mode) {
+    var tip = $('rotateTip'), txt = $('rotateTipText');
+    if (!tip) return;
+    var m = KB.MODES[mode] || KB.MODES.phoneP;
+    var mismatch = orientMismatch(mode);
+    if (txt) txt.textContent = m.orient === 'landscape' ? '横屏面板 · 把设备横过来用' : '竖屏面板 · 把设备竖起来用';
+    var go = $('rotateTipGo');
+    if (go) go.hidden = !IN_SHELL;
+    document.body.classList.toggle('rot-mismatch', mismatch);
+    paintRotRow();
+  }
+  function onStateChrome(mode) {
+    notifyNative(mode);
+    syncRotateHint(mode);
+  }
+  onStateChrome(board.mode);
   try {
-    new MutationObserver(function () { notifyShell(); }).observe(document.body, {
+    new MutationObserver(function () { onStateChrome(board.mode); }).observe(document.body, {
       attributes: true, attributeFilter: ['data-mode'],
     });
   } catch (e) { /* 忽略 */ }
+  window.addEventListener('resize', function () { syncRotateHint(board.mode); });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { syncRotateHint(board.mode); }, 60);
+  });
 
-  /* 竖屏平板上的横屏版式提示，点掉后记住，不再打扰。 */
+  /* 外壳把 iframe 整体转好之后会回报 rot：active 表示这次是不是真的转了（而不是设备本来方向就对）。 */
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.kriboard !== true || d.type !== 'rot') return;
+    manualRot = (d.value === 'cw' || d.value === 'ccw') ? d.value : 'none';
+    manualRotActive = !!d.active;
+    paintRotRow();
+    syncRotateHint(board.mode);
+    setTimeout(function () { syncRotateHint(board.mode); }, 80);
+  });
+
+  /* 方向不对时的轻提示：点「旋转画面」直接让外壳转 90°，点 × 后记住不再提醒。 */
   (function () {
-    var tip = $('rotateTip'), x = $('rotateTipClose');
+    var tip = $('rotateTip'), x = $('rotateTipClose'), go = $('rotateTipGo');
     if (!tip) return;
     try {
-      if (localStorage.getItem('kriboard.rotatetip.v1') === 'off') tip.classList.add('off');
+      if (localStorage.getItem(ROTATE_KEY) === 'off') tip.classList.add('off');
     } catch (e) { /* 忽略 */ }
+    if (go) go.addEventListener('click', function () {
+      if (!IN_SHELL) return;
+      setManualRot(manualRot === 'ccw' ? 'ccw' : 'cw');
+    });
     if (x) x.addEventListener('click', function () {
       tip.classList.add('off');
-      try { localStorage.setItem('kriboard.rotatetip.v1', 'off'); } catch (e) { /* 忽略 */ }
+      try { localStorage.setItem(ROTATE_KEY, 'off'); } catch (e) { /* 忽略 */ }
     });
   })();
 
-  /* ---------- 首次进入：手机 / 平板 ---------- */
-  // 老用户已经有布局，直接按手机进来，不弹这一页；第一次装的人先选握法。
-  // 首启关键：先别 load，否则会在选之前把手机默认布局装进来，
-  // 选平板时就会变成「把 4×8 的 11 个模块重排进 12×7」，而不是用平板预设。
+  /* ---------- 首次进入：设备 + 方向 ---------- */
+  // 老用户已经有布局，直接按旧状态进来，不弹这一页；第一次装的人先选设备和方向。
+  // 首启关键：先别 load，否则会在选之前把默认布局装进来，
+  // 选另一个状态时就会变成「把现有模块重排进去」，而不是用它自己的预设。
   var firstRun = !KB.hasDeviceMode() && !KB.hasStoredLayout();
   var gateEl = $('modeGate');
   gateEl.hidden = !firstRun;
-  if (!firstRun) layoutLoaded = board.load();   // 清单多来自后端，这一下多半是空转，真正的首次载入在 welcome 里
-  gateEl.addEventListener('click', function (e) {
-    var btn = e.target.closest ? e.target.closest('.mg-opt') : null;
-    if (!btn) return;
-    var mode = btn.dataset.mode;
-    if (!KB.MODES[mode]) return;
+  var gateDevice = 'phone';
+
+  function enterState(mode, opts) {
+    var m = KB.MODES[mode];
+    if (!m) return false;
     KB.setDeviceMode(mode);
-    board.setMode(mode);
+    var ok = board.setMode(mode);
     if (KB.rebuildTray) KB.rebuildTray();
-    if (!board.layout) layoutLoaded = board.load();   // 清单已经到了的话，这里直接按模式取默认
+    if (!board.layout) layoutLoaded = board.load();   // 清单已经到了的话，这里直接按状态取默认
     document.body.dataset.mode = mode;
+    if (!opts || !opts.quiet) toast('已选「' + m.name + ' · ' + m.orientName + '」');
+    return ok;
+  }
+  function renderGateDirs() {
+    var box = $('mgDirs');
+    if (!box) return;
+    box.innerHTML = '';
+    gateEl.querySelectorAll('.mg-opt').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.device === gateDevice);
+    });
+    var dev = KB.DEVICES && KB.DEVICES[gateDevice];
+    if (!dev) return;
+    dev.states.forEach(function (k) {
+      var m = KB.MODES[k];
+      if (!m) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mg-dir';
+      b.dataset.mode = k;
+      b.dataset.orient = m.orient;
+      var ico = document.createElement('span');
+      ico.className = 'mg-dir-ico';
+      b.appendChild(ico);
+      var txt = document.createElement('span');
+      txt.className = 'mg-dir-txt';
+      var nm = document.createElement('span');
+      nm.className = 'mg-dir-name';
+      nm.textContent = m.orientName;
+      var mt = document.createElement('span');
+      mt.className = 'mg-dir-meta';
+      mt.textContent = m.cols + ' × ' + m.rows;
+      txt.appendChild(nm);
+      txt.appendChild(mt);
+      b.appendChild(txt);
+      box.appendChild(b);
+    });
+  }
+
+  if (firstRun) renderGateDirs();
+  else layoutLoaded = board.load();   // 清单多来自后端，这一下多半是空转，真正的首次载入在 welcome 里
+  gateEl.addEventListener('click', function (e) {
+    var db = e.target.closest ? e.target.closest('.mg-opt[data-device]') : null;
+    if (db) {
+      gateDevice = db.dataset.device === 'tablet' ? 'tablet' : 'phone';
+      renderGateDirs();
+      if (KB.sfx) KB.sfx.play('page', 0);
+      return;
+    }
+    var ob = e.target.closest ? e.target.closest('.mg-dir[data-mode]') : null;
+    if (!ob) return;
+    var mode = ob.dataset.mode;
+    if (!KB.MODES[mode]) return;
+    enterState(mode);
     gateEl.hidden = true;
     if (KB.sfx) KB.sfx.play('page', 0);
-    toast(mode === 'tablet' ? '平板布局 · 横屏使用更顺手' : '手机布局');
   });
 
   // 混合模式直接从 Krita 的下拉框导出来（modes.json），132 个、14 个分组。
@@ -557,37 +680,48 @@
     toast('已恢复标准布局');
   });
 
-  /* ---------- 设置页：模块组预设（按设备分开存） ---------- */
+  /* ---------- 设置页：模块组预设（按状态分开存） ---------- */
 
-  /* 预设属于设备，不属于账号：手机 4×8 的一套东西拿到 12×7 上必然错位，
-     所以分两个桶存。v1 是老的单列表，读到时按 cols/rows 推断归属搬过来。 */
-  var PKEY = 'kriboard.presets.v2';
+  /* 预设属于状态，不属于账号：手机竖屏、手机横屏、平板横屏、平板竖屏四套东西
+     尺寸和布局都不同，所以分四个桶存。v2 的 phone/tablet 迁到 phoneP/tabletL；
+     v1 是老的单列表，读到时按 cols/rows 推断归属搬过来。 */
+  var PKEY = 'kriboard.presets.v3';
+  var PKEY_V2 = 'kriboard.presets.v2';
   var PKEY_OLD = 'kriboard.presets.v1';
 
   function inferPresetMode(p) {
-    if (p && (p.mode === 'phone' || p.mode === 'tablet')) return p.mode;
+    if (!p) return 'phoneP';
+    if (KB.MODES[p.mode]) return p.mode;
+    if (p.mode === 'phone') return 'phoneP';
+    if (p.mode === 'tablet') return 'tabletL';
     // 老版本存预设时 cols/rows 一律写 4×8，靠不住；先看模块实际占到的列
     var maxX = 0;
-    (p && Array.isArray(p.items) ? p.items : []).forEach(function (it) {
+    (Array.isArray(p.items) ? p.items : []).forEach(function (it) {
       if (!it) return;
       maxX = Math.max(maxX, (Number(it.x) || 0) + (Number(it.w) || 1));
     });
-    if (maxX > 4) return 'tablet';
+    if (maxX > 4) return 'tabletL';
     var cols = Number(p && p.cols) || 0;
     var rows = Number(p && p.rows) || 0;
-    var hit = null;
-    Object.keys(KB.MODES).forEach(function (k) {
-      var m = KB.MODES[k];
-      if (m && m.cols === cols && m.rows === rows) hit = k;
-    });
-    if (hit === 'tablet') return 'tablet';
-    return 'phone';
+    if (cols === 12 && rows === 7) return 'tabletL';
+    return 'phoneP';
   }
 
-  function blankPresetStore() { return { phone: [], tablet: [] }; }
+  function blankPresetStore() {
+    return { phoneP: [], phoneL: [], tabletL: [], tabletP: [] };
+  }
 
   function storePresetStore(store) {
     try { localStorage.setItem(PKEY, JSON.stringify(store)); } catch (e) { /* 忽略 */ }
+  }
+
+  function cleanPresetBucket(arr, key) {
+    return (Array.isArray(arr) ? arr : []).filter(function (p) {
+      return p && p.id && Array.isArray(p.items);
+    }).map(function (p) {
+      p.mode = key;
+      return p;
+    });
   }
 
   function loadPresetStore() {
@@ -595,18 +729,20 @@
     try { raw = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { raw = null; }
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       var store = blankPresetStore();
-      ['phone', 'tablet'].forEach(function (k) {
-        var arr = Array.isArray(raw[k]) ? raw[k] : [];
-        store[k] = arr.filter(function (p) {
-          return p && p.id && Array.isArray(p.items);
-        }).map(function (p) {
-          p.mode = k;
-          return p;
-        });
-      });
+      KB.MODE_ORDER.forEach(function (k) { store[k] = cleanPresetBucket(raw[k], k); });
       return store;
     }
-    // 首次升级：把 v1 的单列表按网格尺寸分到两个桶里
+    // v2 的双桶：phone → phoneP，tablet → tabletL
+    var v2 = null;
+    try { v2 = JSON.parse(localStorage.getItem(PKEY_V2) || 'null'); } catch (e) { v2 = null; }
+    if (v2 && typeof v2 === 'object' && !Array.isArray(v2)) {
+      var s2 = blankPresetStore();
+      s2.phoneP = cleanPresetBucket(v2.phone, 'phoneP');
+      s2.tabletL = cleanPresetBucket(v2.tablet, 'tabletL');
+      storePresetStore(s2);
+      return s2;
+    }
+    // 首次升级：把 v1 的单列表按网格尺寸分到桶里
     var old = null;
     try { old = JSON.parse(localStorage.getItem(PKEY_OLD) || 'null'); } catch (e) { old = null; }
     var fresh = blankPresetStore();
@@ -639,14 +775,48 @@
     return JSON.parse(JSON.stringify(items || []));
   }
 
+  /* 设备布局是「机器 + 横竖屏」的复合设定：
+     在设置里改了机器卡片、还没选方向时，不允许直接关掉设置页；
+     要么把方向选完（切到那套状态），要么把机器卡片点回当前设备。 */
+  var setPickedDevice = null;
+  var dirNeedTimer = 0;
+  function currentDeviceKey() {
+    var cur = KB.MODES[board.mode] || KB.MODES.phoneP;
+    return cur.device;
+  }
+  function layoutPickIncomplete() {
+    return !!(setPickedDevice && setPickedDevice !== currentDeviceKey());
+  }
+  function flashDirNeed() {
+    var el = $('dirNeed');
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {
+      try { el.scrollIntoView(); } catch (e2) { /* 忽略 */ }
+    }
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+    clearTimeout(dirNeedTimer);
+    dirNeedTimer = setTimeout(function () { el.classList.remove('pulse'); }, 900);
+  }
+
   function openSettings() {
+    setPickedDevice = currentDeviceKey();
     renderSettings();
     $('settingsPage').classList.add('on');
     if (KB.sfx) KB.sfx.play('page', 0);
   }
   function closeSettings() {
+    if (layoutPickIncomplete()) {
+      var dev = KB.DEVICES[setPickedDevice];
+      toast('还差一步：给「' + (dev ? dev.name : '设备') + '」选横屏还是竖屏');
+      flashDirNeed();
+      return false;
+    }
     $('settingsPage').classList.remove('on');
+    setPickedDevice = null;
     if (KB.sfx) KB.sfx.play('page', 1);
+    return true;
   }
 
   function applyPreset(p) {
@@ -661,13 +831,13 @@
     if (p.cols && (p.cols !== board.cols || p.rows !== board.rows)) board.refit(items);
     board.render();
     board.save();
-    closeSettings();
-    toast('已应用「' + p.name + '」');
+    var closed = closeSettings();
+    if (closed) toast('已应用「' + p.name + '」');
   }
 
   function saveCurrentPreset() {
     var mode = board.mode;
-    var m = KB.MODES[mode] || { cols: 4, rows: 8, name: '手机' };
+    var m = KB.MODES[mode] || { cols: 4, rows: 8, name: '手机', orientName: '竖屏' };
     var list = presetsFor(mode);
     var used = {};
     list.forEach(function (p) { used[p.name] = 1; });
@@ -684,46 +854,135 @@
     });
     storePresetsFor(mode, list);
     renderSettings();
-    toast('已保存「预设 ' + n + '」· ' + m.name + '专用');
+    toast('已保存「预设 ' + n + '」· ' + m.name + m.orientName + '专用');
+  }
+
+  function switchState(k) {
+    var m = KB.MODES[k];
+    if (!m || board.mode === k) return;
+    var go = function () {
+      KB.setDeviceMode(k);
+      var ok = board.setMode(k);
+      if (KB.rebuildTray) KB.rebuildTray();   // 托盘跟着状态换：手机不给图层面板
+      if (!board.layout) layoutLoaded = board.load();
+      renderSettings();
+      closeSettings();
+      if (ok) toast('已切到「' + m.name + ' · ' + m.orientName + '」布局');
+    };
+    if (board.hasModeLayout(k)) go();
+    else askConfirm('「' + m.name + ' · ' + m.orientName + '」还没有布局，切过去会按 ' + m.cols + ' × ' + m.rows +
+      ' 重新排一套。当前这套会保留。', '切换', go);
   }
 
   function renderSettings() {
     var body = $('setBody');
     body.innerHTML = '';
 
-    /* 设备布局：两套网格各存各的，切换不会覆盖对方 */
+    /* 设备布局：先选手机/平板，选中设备后在下面选竖屏/横屏。
+       四种状态各存一套布局，切换不会覆盖对方。 */
     var secMode = H('div', 'setsec');
     secMode.appendChild(H('div', 'sh', '设备布局'));
+    secMode.appendChild(H('div', 'setlead', '机器和横竖屏是同一项设定：两个都选定，才算确定布局。'));
+    var curState = KB.MODES[board.mode] || KB.MODES.phoneP;
+    if (!setPickedDevice || !KB.DEVICES[setPickedDevice]) setPickedDevice = curState.device;
+    var pickedDevice = setPickedDevice;
+    var cardEls = {};
     var mrow = H('div', 'moderow');
-    Object.keys(KB.MODES).forEach(function (k) {
-      var m = KB.MODES[k];
-      var b = H('button', 'modeopt' + (board.mode === k ? ' on' : ''), '');
-      b.appendChild(H('span', 'mo-name', m.name));
-      b.appendChild(H('span', 'mo-meta', m.cols + ' × ' + m.rows));
-      b.addEventListener('click', function () {
-        if (board.mode === k) return;
-        var go = function () {
-          var ok = board.setMode(k);
-          if (KB.rebuildTray) KB.rebuildTray();   // 托盘跟着设备换：手机不给图层面板
-          renderSettings();
-          closeSettings();
-          if (ok) toast('已切到「' + m.name + '」布局');
-        };
-        // 目标设备第一次用：说清楚会重排，别让人以为布局丢了
-        if (board.hasModeLayout(k)) go();
-        else askConfirm('「' + m.name + '」还没有布局，切过去会按 ' + m.cols + ' × ' + m.rows +
-          ' 重新排一套。当前这套会保留。', '切换', go);
+    var dirrow = H('div', 'dirrow');
+    var needEl = H('div', 'dirneed', '');
+    needEl.id = 'dirNeed';
+    needEl.setAttribute('role', 'status');
+    function paintDeviceLayout() {
+      Object.keys(cardEls).forEach(function (dk) {
+        cardEls[dk].classList.toggle('on', dk === pickedDevice);
       });
+      dirrow.innerHTML = '';
+      var dev = KB.DEVICES[pickedDevice];
+      if (!dev) return;
+      dev.states.forEach(function (k) {
+        var m = KB.MODES[k];
+        var b = H('button', 'diropt' + (board.mode === k ? ' on' : ''), '');
+        b.appendChild(H('span', 'di-name', m.orientName));
+        b.appendChild(H('span', 'di-meta', m.cols + ' × ' + m.rows));
+        b.addEventListener('click', function () {
+          if (board.mode === k) return;
+          switchState(k);
+        });
+        dirrow.appendChild(b);
+      });
+      var needPick = currentDeviceKey() !== pickedDevice;
+      needEl.classList.toggle('on', needPick);
+      needEl.textContent = needPick
+        ? '还差一步：给「' + dev.name + '」选横屏还是竖屏（点上面两个方向之一完成设定）'
+        : '';
+      var closeBtn = $('btnSetClose');
+      if (closeBtn) {
+        closeBtn.classList.toggle('pending', needPick);
+        closeBtn.title = needPick ? '还差一步：先选横屏还是竖屏' : '';
+      }
+    }
+    Object.keys(KB.DEVICES).forEach(function (dk) {
+      var dev = KB.DEVICES[dk];
+      var b = H('button', 'modeopt', '');
+      b.appendChild(H('span', 'mo-name', dev.name));
+      var metas = dev.states.map(function (k) {
+        var mm = KB.MODES[k];
+        return mm.orientName + ' ' + mm.cols + '×' + mm.rows;
+      });
+      b.appendChild(H('span', 'mo-meta', metas.join(' · ')));
+      // 先选设备：只切换下方要显示哪一组方向，不马上离开设置页
+      b.addEventListener('click', function () {
+        if (pickedDevice === dk) return;
+        pickedDevice = dk;
+        setPickedDevice = dk;
+        paintDeviceLayout();
+        if (currentDeviceKey() === dk) {
+          needEl.classList.remove('pulse');
+          if (toastEl.classList.contains('on') && toastEl.textContent.indexOf('还差一步') === 0) {
+            clearTimeout(toastTimer);
+            toastEl.classList.remove('on');
+            document.body.classList.remove('toast-on');
+          }
+        }
+        if (KB.sfx) KB.sfx.play('page', 0);
+      });
+      cardEls[dk] = b;
       mrow.appendChild(b);
     });
     secMode.appendChild(mrow);
-    secMode.appendChild(H('div', 'setempty',
-      '手机 4×8 适合竖握；平板 12×7 适合横握。两套布局各存各的，来回切不会互相覆盖。'));
+    secMode.appendChild(dirrow);
+    secMode.appendChild(needEl);
+    paintDeviceLayout();
+    if (IN_SHELL) {
+      var rotBox = H('div', 'rotwrap');
+      rotBox.id = 'rotWrap';
+      rotBox.appendChild(H('div', 'rot-title', '画面旋转'));
+      var rotRow = H('div', 'rotrow');
+      [['none', '跟随设备'], ['cw', '顺时针 90°'], ['ccw', '逆时针 90°']].forEach(function (o) {
+        var rb = H('button', 'rotopt', o[1]);
+        rb.type = 'button';
+        rb.dataset.rot = o[0];
+        rb.addEventListener('click', function () { setManualRot(o[0]); });
+        rotRow.appendChild(rb);
+      });
+      rotBox.appendChild(rotRow);
+      rotBox.appendChild(H('div', 'rot-hint', '只在画面方向和面板对不上时生效；转完想还原就选「跟随设备」。'));
+      secMode.appendChild(rotBox);
+    }
+    var secTip = '手机分竖屏 4×8 / 横屏 8×4，平板分横屏 12×7 / 竖屏 7×12。' +
+      '四种状态各存一套布局，来回切不会互相覆盖。';
+    secTip += nativeOrientOk()
+      ? 'APP 会按所选状态自动转屏。'
+      : (IN_SHELL
+        ? '网页端或设备转不动时，用上面或提示条里的「旋转画面」手动转 90°。'
+        : '网页端从主地址打开后，转不动可以用「旋转画面」手动转 90°。');
+    secMode.appendChild(H('div', 'setempty', secTip));
     body.appendChild(secMode);
+    paintRotRow();
 
     var sec = H('div', 'setsec');
-    var curMode = KB.MODES[board.mode] || { name: '手机', cols: 4, rows: 8 };
-    sec.appendChild(H('div', 'sh', '模块组预设 · ' + curMode.name + ' ' + curMode.cols + '×' + curMode.rows));
+    var curMode = KB.MODES[board.mode] || { name: '手机', orientName: '竖屏', cols: 4, rows: 8 };
+    sec.appendChild(H('div', 'sh', '模块组预设 · ' + curMode.name + curMode.orientName + ' ' + curMode.cols + '×' + curMode.rows));
     var list = presetsFor(board.mode);
     // 「开发者推荐」写在代码里，跟着版本走，删不掉；「恢复标准布局」用的也是同一份
     var devDefault = (KB.DEFAULT_LAYOUTS && KB.DEFAULT_LAYOUTS[board.mode]) || KB.DEFAULT_LAYOUT;
@@ -761,10 +1020,10 @@
     });
     if (!list.length) {
       sec.appendChild(H('div', 'setempty',
-        '这台设备还没有自己的预设。手机和平板各存一份，互不出现。'));
+        '这个状态还没有自己的预设。手机竖屏、手机横屏、平板横屏、平板竖屏各存一份，互不出现。'));
     } else {
       sec.appendChild(H('div', 'setempty',
-        '只显示' + curMode.name + '的预设；手机做的那套不会出现在平板上，反过来也一样。'));
+        '只显示「' + curMode.name + ' · ' + curMode.orientName + '」的预设；其它状态的预设不会出现在这里。'));
     }
 
     var save = H('button', 'setbtn pri', '保存当前布局为预设');
@@ -777,48 +1036,14 @@
     var reset = H('button', 'setbtn', '恢复标准布局');
     reset.addEventListener('click', function () {
       var m = KB.MODES[board.mode];
-      askConfirm('把当前这套恢复成「' + m.name + '」预设？另一套布局不动。', '恢复', function () {
+      askConfirm('把当前这套恢复成「' + m.name + ' · ' + m.orientName + '」的标准布局？其它状态不动。', '恢复', function () {
         board.reset();
-        closeSettings();
-        toast('已恢复标准布局');
+        if (closeSettings()) toast('已恢复标准布局');
       });
     });
     sec2.appendChild(reset);
-    sec2.appendChild(H('div', 'setempty', '只重置当前设备这一套；手机和平板的存档互相独立。'));
+    sec2.appendChild(H('div', 'setempty', '只重置当前状态这一套；四种状态的存档互相独立。'));
     body.appendChild(sec2);
-
-    /* 平板锁竖屏时，外层会把整个面板转成横屏。这里给一个开关，
-       万一想竖着用，不用去改系统旋转锁。 */
-    if (board.mode === 'tablet') {
-      var secO = H('div', 'setsec');
-      secO.appendChild(H('div', 'sh', '屏幕方向'));
-      var orow = H('div', 'rowbtns two');
-      var bon = H('button', 'setbtn' + (curForce() === 'on' ? ' on' : ''), '强制横屏');
-      var boff = H('button', 'setbtn' + (curForce() === 'off' ? ' on' : ''), '跟随设备');
-      bon.addEventListener('click', function () {
-        try { localStorage.setItem(FORCEKEY, 'on'); } catch (e) { /* 忽略 */ }
-        notifyShell({ type: 'orient', value: 'on' });
-        renderSettings();
-      });
-      boff.addEventListener('click', function () {
-        try { localStorage.setItem(FORCEKEY, 'off'); } catch (e) { /* 忽略 */ }
-        notifyShell({ type: 'orient', value: 'off' });
-        renderSettings();
-      });
-      orow.appendChild(bon);
-      orow.appendChild(boff);
-      secO.appendChild(orow);
-      var fb = H('button', 'setbtn', curFlip() ? '翻转横屏方向（当前逆时针）' : '翻转横屏方向（当前顺时针）');
-      fb.addEventListener('click', function () {
-        var v = !curFlip();
-        try { localStorage.setItem(FLIPKEY, v ? '1' : '0'); } catch (e) { /* 忽略 */ }
-        notifyShell({ type: 'flip', value: v });
-        renderSettings();
-      });
-      secO.appendChild(fb);
-      secO.appendChild(H('div', 'setempty', '强制横屏会忽略系统的竖屏锁定；横着拿平板就是正常方向。如果方向反了，点翻转。'));
-      body.appendChild(secO);
-    }
 
     /* 网页版：全屏。顶栏那个图标按钮才是主入口，这里留一份同样的开关，
        顺带把 iOS 的「添加到主屏幕」讲清楚——那句话在设置里比在 toast 里有用。 */
@@ -1103,9 +1328,10 @@
   // 手指按在项上根本滑不动——后面的规格既看不到也摸不到。
   // 托盘内容完全跟着后端下发的注册表走。连上之前是空的，
   // welcome 到了重建一次——所以这里必须是可重入的
-  // 图层面板最小规格 2×5，手机 4×8 一共才 32 格，塞进去等于把调色区挤没，手机不给。
+  // 图层面板最小规格 2×5，手机 4×8 一共才 32 格，塞进去等于把调色区挤没，手机两种方向都不给。
   function trayVisible(type) {
-    if (type === 'layerpanel' && board.mode === 'phone') return false;
+    var m = KB.MODES[board.mode];
+    if (type === 'layerpanel' && m && m.device === 'phone') return false;
     return true;
   }
 
@@ -2285,16 +2511,25 @@
         board.setEdit(true);
       } else if (hook === 'tablet') {
         // 平板布局预览：强制切到 12×7，方便大屏截图
-        KB.setDeviceMode('tablet');
-        board.setMode('tablet');
+        KB.setDeviceMode('tabletL');
+        board.setMode('tabletL');
+        if (KB.rebuildTray) KB.rebuildTray();
+        if (!board.layout) board.load();
+      } else if (hook === 'phoneL' || hook === 'tabletP') {
+        // 新方向预览：强制切到对应状态
+        var hm = hook;
+        KB.setDeviceMode(hm);
+        board.setMode(hm);
+        if (KB.rebuildTray) KB.rebuildTray();
+        if (!board.layout) board.load();
       } else if (hook === 'blank') {
         // 空白模块基预览：整片空格 + 托盘，不写进 localStorage
-        board.layout = { v: 3, cols: board.cols, rows: board.rows, items: [] };
+        board.layout = { v: 4, cols: board.cols, rows: board.rows, items: [] };
         board.render();
         board.setEdit(true);
       } else if (hook === 'specs') {
         // 规格预览：所有尺寸摆一遍，方便看竖版滑块、紧凑图层条长什么样
-        board.layout = { v: 3, cols: board.cols, rows: board.rows, items: [
+        board.layout = { v: 4, cols: board.cols, rows: board.rows, items: [
           { id: 'sa', type: 'actions', x: 0, y: 0, w: 1, h: 1, opts: { items: [
             { kind: 'krita', id: 'edit_undo', label: '撤销' }] } },
           { id: 's1', type: 'slider', x: 1, y: 0, w: 3, h: 1, opts: { bind: 'brush.opacity', label: '不透明度', unit: '%' } },
@@ -2450,11 +2685,12 @@
      平板锁竖屏时，外壳把 iframe 整体转了 90°：视觉上是横屏，可 iframe 内部的
      原生滚动不知道这件事。手指在屏幕上往上推，在内部坐标系里是横向，
      纵向容器（设置页、模块设置面板、图层列表）一动不动——这就是「设置页拖不动」。
-     这里在旋转状态下接管 pointer，把手势先换回内部坐标，再自己改 scrollTop，
-     松手补一点惯性。直连（没旋转）时完全不接管，交给浏览器原生滚，手感最好。 */
+     这里在旋转状态下接管 pointer，把手势先换回内部坐标，再自己改 scrollTop。
+     抬手即停，不补惯性（滑条惯性没必要，停了就是停了）。
+     直连（没旋转）时完全不接管，交给浏览器原生滚，手感最好。 */
   (function panScroll() {
     var SEL = '#setBody,#sheetBody,.layer-list,.picker-list,.modegroups';
-    var el = null, pid = null, lx = 0, vel = 0, rot = 0, raf = 0;
+    var el = null, pid = null, lx = 0, rot = 0;
 
     function viewRot() {
       if (window.parent === window) return 0;
@@ -2471,21 +2707,6 @@
       } catch (e) { return 0; }
     }
 
-    function stopGlide() {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    }
-
-    function glide(node) {
-      var v = vel;
-      stopGlide();
-      raf = requestAnimationFrame(function step() {
-        v *= 0.95;
-        if (Math.abs(v) < 0.4) { raf = 0; return; }
-        node.scrollTop -= v;
-        raf = requestAnimationFrame(step);
-      });
-    }
-
     document.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse') return;       // 桌面用滚轮，别抢
       if (e.button != null && e.button !== 0) return;
@@ -2496,8 +2717,7 @@
       if (!node) return;
       rot = viewRot();
       if (!rot) return;                            // 没旋转：原生滚动更顺
-      stopGlide();
-      el = node; pid = e.pointerId; lx = e.clientX; vel = 0;
+      el = node; pid = e.pointerId; lx = e.clientX;
     }, true);
 
     document.addEventListener('pointermove', function (e) {
@@ -2507,14 +2727,11 @@
       var iy = rot === 90 ? -dx : dx;              // 屏幕横向 → 内部纵向
       if (Math.abs(iy) < 0.5) return;
       el.scrollTop -= iy;
-      vel = iy * 0.7 + vel * 0.3;
     }, { passive: true, capture: true });
 
     function end(e) {
       if (!el || (e.pointerId != null && e.pointerId !== pid)) return;
-      var node = el;
       el = null; pid = null;
-      if (Math.abs(vel) > 1.5) glide(node);
     }
     document.addEventListener('pointerup', end, true);
     document.addEventListener('pointercancel', end, true);

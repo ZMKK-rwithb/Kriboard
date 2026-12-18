@@ -10,7 +10,7 @@
 <title>kriboard</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="css/app.css?v=20261216-124">
+<link rel="stylesheet" href="css/app.css?v=20261218-125">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
     </div>
     <div class="bar-right">
       <!-- 版本号是排查用的，不该占顶栏：挪到设置页「连接」那一节 -->
-      <span id="ver" class="ver">20261216-124</span>
+      <span id="ver" class="ver">20261218-125</span>
       <button id="btnReset" class="chip only-edit">重置</button>
       <button id="btnFull" class="chip full" title="全屏">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/></svg>
@@ -58,7 +58,8 @@
 
   <div id="rotateTip" class="rotate-tip">
     <span class="rt-ico">↻</span>
-    <span>平板面板按横屏 12×7 设计，横过来更顺手</span>
+    <span id="rotateTipText">把设备转到对应方向使用</span>
+    <button id="rotateTipGo" class="rt-go" type="button" data-nosfx>旋转画面</button>
     <button id="rotateTipClose" class="rt-x" title="知道了" data-nosfx>×</button>
   </div>
 
@@ -135,25 +136,26 @@
     </div>
   </div>
 
-  <!-- 首次进入：先选设备。之后随时能在设置里换，两套布局各存各的 -->
+  <!-- 首次进入：先选设备，再选方向。之后随时能在设置里换，四种状态各存各的 -->
   <div id="modeGate" class="modegate" hidden>
     <div class="mg-card">
       <div class="mg-brand">kriboard</div>
       <div class="mg-title">先选一种握法</div>
-      <div class="mg-sub">布局密度会跟着设备走。选错了也没关系，设置里随时能换。</div>
+      <div class="mg-sub">先选手机或平板，再选竖屏还是横屏。选错了也没关系，设置里随时能换。</div>
       <div class="mg-opts">
-        <button class="mg-opt" data-mode="phone">
+        <button class="mg-opt" data-device="phone" type="button">
           <span class="mg-stage"><span class="mg-prev phone"></span></span>
           <span class="mg-name">手机</span>
-          <span class="mg-meta">竖屏 · 4 × 8</span>
+          <span class="mg-meta">4×8 / 8×4</span>
         </button>
-        <button class="mg-opt" data-mode="tablet">
+        <button class="mg-opt" data-device="tablet" type="button">
           <span class="mg-stage"><span class="mg-prev tablet"></span></span>
           <span class="mg-name">平板</span>
-          <span class="mg-meta">横屏 · 12 × 7</span>
+          <span class="mg-meta">12×7 / 7×12</span>
         </button>
       </div>
-      <div class="mg-note">两种设备各存一套布局，来回切不会互相覆盖。</div>
+      <div id="mgDirs" class="mg-dirs"></div>
+      <div class="mg-note">四种状态各存一套布局，来回切不会互相覆盖。</div>
     </div>
   </div>
 
@@ -171,15 +173,15 @@
 
 </div>
 
-<script src="js/sfx.js?v=20261216-124"></script>
-<script src="js/transport.js?v=20261216-124"></script>
-<script src="js/knob.js?v=20261216-124"></script>
-<script src="js/colorwheel.js?v=20261216-124"></script>
-<script src="js/colorbars.js?v=20261216-124"></script>
-<script src="js/modules.js?v=20261216-124"></script>
-<script src="js/board.js?v=20261216-124"></script>
-<script src="js/layers.js?v=20261216-124"></script>
-<script src="js/presets.js?v=20261216-124"></script>
-<script src="js/main.js?v=20261216-124"></script>
+<script src="js/sfx.js?v=20261218-125"></script>
+<script src="js/transport.js?v=20261218-125"></script>
+<script src="js/knob.js?v=20261218-125"></script>
+<script src="js/colorwheel.js?v=20261218-125"></script>
+<script src="js/colorbars.js?v=20261218-125"></script>
+<script src="js/modules.js?v=20261218-125"></script>
+<script src="js/board.js?v=20261218-125"></script>
+<script src="js/layers.js?v=20261218-125"></script>
+<script src="js/presets.js?v=20261218-125"></script>
+<script src="js/main.js?v=20261218-125"></script>
 </body>
 </html>

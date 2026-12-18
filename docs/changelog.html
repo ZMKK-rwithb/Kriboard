@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>更新记录 · Kriboard</title>
-<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta 全部改动、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
+<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta-enhance、0.0.2-beta 及其补丁、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
 <link rel="icon" href="assets/icon.jpg">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
@@ -40,7 +40,8 @@
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v002p1">0.0.2-beta 补丁 12-16 · 最新</a>
+    <a href="#v002enh">0.0.2-beta-enhance 12-18 · 最新</a>
+    <a href="#v002p1">0.0.2-beta 补丁 12-16</a>
     <a href="#v002">0.0.2-beta</a>
     <a href="#v001b2">0.0.1-beta2</a>
     <a href="#v001b">0.0.1-beta</a>
@@ -48,9 +49,52 @@
   </aside>
 
   <div class="prose">
-    <h2 id="v002p1" style="margin-top:0">0.0.2-beta 补丁（2026-12-16）</h2>
+    <h2 id="v002enh" style="margin-top:0">0.0.2-beta-enhance（2026-12-18）</h2>
     <div class="logmeta">
       <span class="vpill">最新</span>
+      <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-125 · 安卓 68 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67）不含本版的四态外壳与旋转兜底，只升级插件会出现面板方向与可操作区域不一致。</p>
+
+    <div class="loggrid">
+      <div class="lg">
+        <h4>四套独立布局</h4>
+        <ul>
+          <li>手机竖屏 <code>4×8</code>、手机横屏 <code>8×4</code>、平板横屏 <code>12×7</code>、平板竖屏 <code>7×12</code>，各自保存、互不覆盖</li>
+          <li>启动页依次确认设备与方向，两项未选全不能进入；设置页同样禁用关闭按钮并给出提示</li>
+          <li>安卓端按所选方向自动转屏；系统限制时设置页提供手动旋转</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>手机横屏</h4>
+        <ul>
+          <li>状态栏与顶部按钮改为左侧 44px 竖轨、文字竖排，横向空间还给面板</li>
+          <li>编辑态工具托盘由底部单行改为右侧两列竖排，不再压缩面板高度</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>编辑态改尺寸</h4>
+        <ul>
+          <li>每个模块只保留右下角<b>一个拉伸手柄</b>，可向任意方向拖：横向右边缘跟手，纵向按首次拖动方向锁定伸缩边，左上角始终为锚点</li>
+          <li>拖动中按目标规格<b>重新挂载内容</b>，网格、横竖滑条、按钮排列即时重排</li>
+          <li>尺寸只落在合法规格内；某方向无更大规格时取最接近的合法档（<code>2×1</code> 横滑条下拖变为 <code>1×2</code> 竖滑条）</li>
+          <li>放不下时外框与尺寸牌转警示色，松手回滚并保留原排版</li>
+          <li>取色器补充 <code>3×4</code>、<code>2×4</code>、<code>2×3</code> 竖版规格，共 9 种</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>观感与修复</h4>
+        <ul>
+          <li>拾色器、量化拾色器移除整块闪光特效</li>
+          <li>滑条与列表移除松手惯性：拖动跟手，抬手即停</li>
+          <li>模块重挂载时释放旧绘制上下文与尺寸监听；改尺寸回滚时尺寸牌同步恢复</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="v002p1">0.0.2-beta 补丁（2026-12-16）</h2>
+    <div class="logmeta">
+      <span class="vpill">0.0.2-beta</span>
       <span class="datepill">插件 0.0.2-beta · 前端 20261216-124 · 手机端 beta1 · 后端协议 0.4.2</span>
     </div>
     <p style="margin-top:14px">只改插件后端的一个补丁：<b>「历史色彩」只记真正用过的颜色</b>。APK 与前端界面没有改动，覆盖安装插件、刷新手机页面即可。</p>

@@ -596,6 +596,7 @@
 
     return {
       wheel: wheel,
+      destroy: function () { if (wheel.destroy) wheel.destroy(); },
       setDir: function (d) { wheel.setDir(d); },
       setRot: function (r) { wheel.setRot(r); },
       setPreset: function (id) { wheel.setPreset(id); },
@@ -1208,10 +1209,10 @@
     KB.REGISTRY = next;
     return true;
   }
-  // 两套「开发者推荐」布局。手机 4×8 正好铺满；平板 12×7 铺满，
-  // 高频动作放左手，颜色与笔刷放右手，中间是几个大旋钮。
+  // 四套「开发者推荐」布局：手机竖屏 4×8、手机横屏 8×4、平板横屏 12×7、平板竖屏 7×12。
+  // 四套都刚好铺满自己的网格，高频动作放拇指顺手的一侧。
   var DEFAULT_LAYOUT = {
-    v: 2, cols: 4, rows: 8,
+    v: 4, cols: 4, rows: 8,
     items: [
       { id: 'a1', type: 'actions', x: 0, y: 0, w: 2, h: 1,
         opts: { items: [
@@ -1258,7 +1259,7 @@
      腾出来的格子给了笔刷板、竖色板和竖向滑块；旋钮从横排改成竖排，
      手指落在 4–5 列这一竖条上，来回拧两个参数不用横移。 */
   var TABLET_LAYOUT = {
-    v: 3, cols: 12, rows: 7,
+    v: 4, cols: 12, rows: 7,
     items: [
       { id: 'tw1', type: 'colorwheel', x: 0, y: 0, w: 4, h: 4, opts: {} },
       { id: 'tk1', type: 'knob', x: 4, y: 0, w: 2, h: 2,
@@ -1301,13 +1302,96 @@
     ],
   };
 
+  /* 手机横屏 8×4 的「开发者推荐」布局 —— 32 格铺满。
+     手机竖屏那套的模块原样带过来，按横向的 4 行重排：
+     左上是 3×3 色轮，下面 3×1 色条；中间两列上下叠两个大旋钮；
+     右上是 1×2 历史色板和两条 2×1 动作条，右下是流量、笔刷板、图层条和抓手。 */
+  var PHONE_LAND_LAYOUT = {
+    v: 4, cols: 8, rows: 4,
+    items: [
+      { id: 'a1', type: 'actions', x: 6, y: 0, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'edit_undo', label: '撤销' },
+          { kind: 'krita', id: 'edit_redo', label: '重做' },
+        ], cell: [1, 1] } },
+      { id: 's1', type: 'slider', x: 5, y: 2, w: 2, h: 1,
+        opts: { bind: 'brush.flow', label: '流量', unit: '%' } },
+      { id: 'k1', type: 'knob', x: 3, y: 0, w: 2, h: 2,
+        opts: { bind: 'brush.size', label: '大小', scale: 'log', defaultValue: 24 } },
+      { id: 'k2', type: 'knob', x: 3, y: 2, w: 2, h: 2,
+        opts: { bind: 'brush.opacity', label: '不透明度', unit: '%', defaultValue: 100 } },
+      { id: 'b1', type: 'brushboard', x: 7, y: 2, w: 1, h: 1, opts: { slots: [] } },
+      { id: 'c1', type: 'colorwheel', x: 0, y: 0, w: 3, h: 3, opts: {} },
+      { id: 'p1', type: 'palette', x: 5, y: 0, w: 1, h: 2, opts: { pal: '*hist' } },
+      { id: 'h1', type: 'hand', x: 7, y: 3, w: 1, h: 1, opts: { sens: 2, sens2: true } },
+      { id: 'cb1', type: 'colorbars', x: 0, y: 3, w: 3, h: 1,
+        opts: { model: 'HSV', depth: 'U8', link: false, pct: false } },
+      { id: 'a2', type: 'actions', x: 6, y: 1, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'view_zoom_in', label: '放大' },
+          { kind: 'krita', id: 'view_zoom_out', label: '缩小' },
+        ], cell: [1, 1] } },
+      { id: 'l1', type: 'layerstrip', x: 5, y: 3, w: 2, h: 1, opts: {} },
+    ],
+  };
+
+  /* 平板竖屏 7×12 的「开发者推荐」布局 —— 84 格铺满。
+     从平板横屏那套改过来：左上 4×4 色轮，右边 3×4 竖色板；
+     色轮下面并排两个 2×2 旋钮，右侧 3×7 常驻图层板；
+     左半区往下依次是 4×1 色条、保存/导出 + HSV 调整两条动作、
+     1 宽竖滑条（流量/画布旋转）夹着 3×3 笔刷板，
+     最底一行是 2×1 抓手 + 4×1 撤销/重做/放大/缩小。 */
+  var TABLET_PORTRAIT_LAYOUT = {
+    v: 4, cols: 7, rows: 12,
+    items: [
+      { id: 'tw1', type: 'colorwheel', x: 0, y: 0, w: 4, h: 4, opts: {} },
+      { id: 'tp1', type: 'palette', x: 4, y: 0, w: 3, h: 4, opts: { pal: 'default' } },
+      { id: 'tk1', type: 'knob', x: 0, y: 4, w: 2, h: 2,
+        opts: { bind: 'brush.size', label: '大小', scale: 'log', defaultValue: 24,
+          dbl: { kind: 'app', id: 'eraser', label: '橡皮擦' } } },
+      { id: 'tk2', type: 'knob', x: 2, y: 4, w: 2, h: 2,
+        opts: { bind: 'brush.opacity', label: '不透明度', unit: '%', defaultValue: 100,
+          dbl: { kind: 'app', id: 'eraser', label: '橡皮擦' } } },
+      { id: 'tlp1', type: 'layerpanel', x: 4, y: 4, w: 3, h: 7, opts: {} },
+      { id: 'tcb1', type: 'colorbars', x: 0, y: 6, w: 4, h: 1,
+        opts: { model: 'HSV', depth: 'U8', link: false, pct: false } },
+      { id: 'ta4', type: 'actions', x: 0, y: 7, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'file_save', label: '保存' },
+          { kind: 'krita', id: 'file_export_file', label: '导出(X)...' },
+        ], cell: [1, 1] } },
+      { id: 'ta3', type: 'actions', x: 2, y: 7, w: 2, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'krita_filter_hsvadjustment', label: 'HSV 调整...' },
+        ], cell: [2, 1] } },
+      { id: 'ts1', type: 'slider', x: 0, y: 8, w: 1, h: 2,
+        opts: { bind: 'brush.flow', label: '流量', unit: '%' } },
+      { id: 'tb1', type: 'brushboard', x: 1, y: 8, w: 3, h: 3, opts: { slots: [] } },
+      { id: 'ts2', type: 'slider', x: 0, y: 10, w: 1, h: 2,
+        opts: { bind: 'canvas.rotation', label: '画布旋转' } },
+      { id: 'th1', type: 'hand', x: 1, y: 11, w: 2, h: 1, opts: { sens: 2, sens2: true } },
+      { id: 'ta2', type: 'actions', x: 3, y: 11, w: 4, h: 1,
+        opts: { items: [
+          { kind: 'krita', id: 'edit_undo', label: '撤销' },
+          { kind: 'krita', id: 'edit_redo', label: '重做' },
+          { kind: 'krita', id: 'view_zoom_in', label: '放大' },
+          { kind: 'krita', id: 'view_zoom_out', label: '缩小' },
+        ] } },
+    ],
+  };
+
   window.KB = window.KB || {};
   KB.H = h;
   KB.REGISTRY = REGISTRY;
   KB.MOUNTS = MOUNTS;
   KB.applyRegistry = applyRegistry;
   KB.DEFAULT_LAYOUT = DEFAULT_LAYOUT;
-  KB.DEFAULT_LAYOUTS = { phone: DEFAULT_LAYOUT, tablet: TABLET_LAYOUT };
+  KB.DEFAULT_LAYOUTS = {
+    phoneP: DEFAULT_LAYOUT,
+    phoneL: PHONE_LAND_LAYOUT,
+    tabletL: TABLET_LAYOUT,
+    tabletP: TABLET_PORTRAIT_LAYOUT,
+  };
   KB.PARAMS = FALLBACK_PARAMS;
   KB.pidOf = pidOf;
   KB.findDef = findDef;

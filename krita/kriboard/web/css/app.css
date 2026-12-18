@@ -84,6 +84,100 @@ body.editing #rtt{display:none}
 .chip.full svg path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .chip.full.on{background:var(--acd);border-color:var(--ac);color:#cfe4ff}
 
+/* 手机横屏（8×4）：顶栏不占上方整行，改成贴着左侧的竖轨，把高度全还给面板。
+   状态信息在上、操作按钮在下，位置关系沿用竖屏顶栏；只是文字竖排，从上到下读。
+   编辑态的模块托盘也贴右侧、按两列竖排往下（9 项铺成 5 行），不再横在底部压扁面板。
+   #app 是三列网格：bar 在左、board 居中、tray 在右；托盘关闭时第三列宽度为 0。 */
+body[data-mode="phoneL"] #app{
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) auto;
+  grid-template-rows:minmax(0,1fr);
+  grid-template-areas:"bar board tray";
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+body[data-mode="phoneL"] #bar{
+  grid-area:bar;width:44px;height:auto;min-height:0;
+  flex-direction:column;align-items:center;justify-content:space-between;
+  padding:8px 6px;gap:6px;
+}
+body[data-mode="phoneL"] #board{grid-area:board;min-width:0}
+body[data-mode="phoneL"] .tray{
+  grid-area:tray;min-width:0;min-height:0;
+  padding:5px;border-top:0;border-left:1px solid var(--line);
+  background:var(--s1);
+}
+body[data-mode="phoneL"] .tray-list{
+  display:grid;grid-template-columns:repeat(2,68px);grid-auto-rows:44px;
+  gap:5px;justify-content:center;align-content:start;
+  width:auto;max-width:none;margin:0;
+  flex:1 1 auto;min-height:0;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  padding-bottom:0;
+  scrollbar-width:thin;scrollbar-color:var(--s3) transparent;
+}
+body[data-mode="phoneL"] .tray-item{
+  flex:none;width:auto;height:44px;min-width:0;
+}
+/* 9 项两列会剩一个单：末项横跨两列，整块对齐不偏左 */
+body[data-mode="phoneL"] .tray-item:last-child:nth-child(odd){grid-column:1 / -1}
+body[data-mode="phoneL"] .brand{
+  flex-direction:column;align-items:center;gap:5px;flex:0 0 auto;
+}
+body[data-mode="phoneL"] .brand .conn{
+  writing-mode:vertical-rl;text-orientation:upright;
+  font-size:11.5px;line-height:1.05;letter-spacing:1px;
+  overflow:visible;text-overflow:clip;
+}
+body[data-mode="phoneL"] .brand .rtt{
+  writing-mode:vertical-rl;text-orientation:mixed;
+  font-size:10px;line-height:1.05;letter-spacing:.3px;
+}
+body[data-mode="phoneL"] .brand .rtt::before{display:none}
+body[data-mode="phoneL"] .bar-right{
+  flex-direction:column;align-items:center;gap:5px;width:100%;
+}
+body[data-mode="phoneL"] .bar-right .chip{
+  width:32px;height:auto;min-height:32px;padding:6px 0;
+  display:inline-flex;align-items:center;justify-content:center;
+  line-height:1;letter-spacing:1px;
+}
+body[data-mode="phoneL"] .bar-right .chip:not(.full):not(.gear){
+  writing-mode:vertical-rl;text-orientation:upright;
+}
+/* 上面把 .chip 设成了 inline-flex，优先级压过全局 .only-edit{display:none}；
+   这里把「重置」的显隐按编辑态重新钉回去，不然平时也会挂在侧轨里 */
+body[data-mode="phoneL"] .bar-right .chip.only-edit{display:none}
+body[data-mode="phoneL"].editing .bar-right .chip.only-edit{display:inline-flex}
+body[data-mode="phoneL"] .bar-right .chip.full,
+body[data-mode="phoneL"] .bar-right .chip.gear{width:32px;height:32px;padding:0}
+body[data-mode="phoneL"] #ver{
+  display:block;height:auto;width:auto;padding:7px 4px;
+  font-size:10px;line-height:1;letter-spacing:.02em;
+  writing-mode:vertical-rl;text-orientation:mixed;text-align:center;
+}
+/* 编辑态比平时多一个「重置」，但少了延迟那一段；稍微收紧间距和按钮高度，
+   保证 360px 高的手机横屏里底部按钮仍有留白，不被底边切掉 */
+body[data-mode="phoneL"].editing #bar{padding:7px 6px;gap:4px}
+body[data-mode="phoneL"].editing .bar-right{gap:4px}
+body[data-mode="phoneL"].editing .bar-right .chip{padding:5px 0}
+body[data-mode="phoneL"].editing .bar-right .chip.full,
+body[data-mode="phoneL"].editing .bar-right .chip.gear{width:30px;height:30px}
+body[data-mode="phoneL"].editing #ver{padding:6px 4px}
+/* 浏览器工具栏占掉一截、或老 16:9 机型只剩 ~340px 高时，再收一档，状态栏和按钮都不漏 */
+@media (max-height:352px){
+  body[data-mode="phoneL"] #bar{padding:6px 6px;gap:4px}
+  body[data-mode="phoneL"] .brand{gap:4px}
+  body[data-mode="phoneL"] .brand .conn{font-size:11px;letter-spacing:.4px}
+  body[data-mode="phoneL"] .brand .rtt{font-size:9px}
+  body[data-mode="phoneL"] .bar-right{gap:4px}
+  body[data-mode="phoneL"] .bar-right .chip{width:30px;padding:5px 0}
+  body[data-mode="phoneL"] .bar-right .chip.full,
+  body[data-mode="phoneL"] .bar-right .chip.gear{width:30px;height:30px}
+  body[data-mode="phoneL"] #ver{padding:5px 3px;font-size:9.5px}
+}
+
 /* ---------- 设置页 ---------- */
 /* 手机：整页推进来（原来的行为）。
    大屏：右边一张独立的面板，背后压暗，别把 1280 的屏刷成一整张网页表单。 */
@@ -103,10 +197,10 @@ body.editing #rtt{display:none}
 }
 .setbody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px 12px calc(22px + env(safe-area-inset-bottom))}
 /* 桌面滚动条别用系统那条亮白槽：细一点，跟着面板材质走 */
-.setbody,.sheet-body{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
-.setbody::-webkit-scrollbar,.sheet-body::-webkit-scrollbar{width:6px}
-.setbody::-webkit-scrollbar-thumb,.sheet-body::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
-.setbody::-webkit-scrollbar-track,.sheet-body::-webkit-scrollbar-track{background:transparent}
+.setbody,.sheet-body,.modegate,#board{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
+.setbody::-webkit-scrollbar,.sheet-body::-webkit-scrollbar,.modegate::-webkit-scrollbar,#board::-webkit-scrollbar{width:6px;height:6px}
+.setbody::-webkit-scrollbar-thumb,.sheet-body::-webkit-scrollbar-thumb,.modegate::-webkit-scrollbar-thumb,#board::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+.setbody::-webkit-scrollbar-track,.sheet-body::-webkit-scrollbar-track,.modegate::-webkit-scrollbar-track,#board::-webkit-scrollbar-track{background:transparent}
 /* 每一组是一张卡：标题、控件、说明都在同一块里，别像网页那样一条条摊在底色上 */
 .setsec{
   margin:0 0 10px;padding:12px 12px 13px;
@@ -168,12 +262,12 @@ body.editing #rtt{display:none}
 .chip:active{background:var(--s3)}
 .chip.on{background:var(--acd);border-color:var(--ac);color:#cfe4ff}
 
-/* 模块基：固定 4×8。装得下时整块居中；装不下（横屏 / 极短屏 / 编辑态托盘占位）
-   时格子停在 40px 最小触控尺寸，由这里纵向滚动——绝不裁掉底下几行。
-   注意别写 overflow:hidden，那会把最后几行永久吃掉，手指也够不到。 */
+/* 模块基：四套固定网格（手机 4×8 / 8×4，平板 12×7 / 7×12）。装得下时整块居中；
+   装不下（方向不匹配 / 极短屏 / 编辑态托盘占位）时格子停在 40px 最小触控尺寸，
+   由这里横向/纵向滚动——绝不裁掉底下几行或右边几列。 */
 #board{
   flex:1 1 auto;min-height:0;
-  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
   /* 桌面浏览器会占 15px 实体滚动条，宽度一变格子就跟着变，容易「有滚动条→变窄→装下→
      没滚动条→变宽→又装不下」抖起来。预留槽位断开这个循环；手机上滚动条是浮层，无影响 */
@@ -187,35 +281,38 @@ body.editing #rtt{display:none}
 .cellmap i{display:block}
 .grid.mapping .cellmap{pointer-events:auto}
 .grid.mapping .mod,.grid.mapping .slot{pointer-events:none}
-/* 平板模式在竖屏/小屏上装不下 12 列时横向滚动，绝不做成裁掉一半 */
-body[data-mode="tablet"] #board{overflow-x:auto;overflow-y:auto}
-/* 横屏高度多出来时把整块面板居中，别让 1024×768 底下空一大条；
-   竖屏保持顶部对齐，不然 12×7 会像一块小岛浮在屏幕中间。
-   .board-fits 由 board.js 的 measure() 打上：只有量出来真的装得下才居中。
+/* 横屏版式在横屏视口下高度多出来时把整块面板居中，别让 1024×768 底下空一大条；
+   竖屏保持顶部对齐。.board-fits 由 board.js 的 measure() 打上：只有量出来真的装得下才居中。
    否则 overflow 容器一居中，顶部就被推到可视区外，滚也滚不回来 */
 @media (orientation:landscape){
-  body.board-fits[data-mode="tablet"] #board{align-items:center}
+  body.board-fits[data-orient="landscape"] #board{align-items:center}
 }
 
-/* 12×7 是横屏版式。竖着拿时别让下面一大片黑显得像没装好，
-   给一句轻提示；用户点掉后不再出现。 */
+/* 方向和当前视口不一致时的轻提示：横屏版式在竖屏里、竖屏版式在横屏里。
+   JS 在 body 上打 .rot-mismatch；用户点掉后 .off 永久隐藏。 */
 .rotate-tip{
-  display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  display:none;position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);
   z-index:60;align-items:center;gap:9px;padding:9px 10px 9px 13px;
   border-radius:999px;border:1px solid var(--line);
   background:rgba(24,27,30,.88);color:var(--tx2);
   font-size:12px;line-height:1;white-space:nowrap;
   box-shadow:0 10px 30px rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:bottom .18s ease;
 }
+body.toast-on .rotate-tip{bottom:calc(68px + env(safe-area-inset-bottom))}
 .rotate-tip .rt-ico{color:var(--ac);font-size:14px}
+.rotate-tip .rt-go{
+  height:24px;padding:0 10px;border-radius:999px;border:1px solid rgba(74,158,255,.42);
+  background:rgba(74,158,255,.16);color:#cfe9ff;font-size:12px;line-height:1;white-space:nowrap;
+}
+.rotate-tip .rt-go:active{background:rgba(74,158,255,.28)}
+.rotate-tip .rt-go[hidden]{display:none}
 .rotate-tip .rt-x{
   width:22px;height:22px;padding:0;border:0;border-radius:50%;
   background:var(--s2);color:var(--tx3);font-size:14px;line-height:22px;
 }
-@media (orientation:portrait) and (min-width:700px){
-  body[data-mode="tablet"] .rotate-tip:not(.off){display:flex}
-}
+body.rot-mismatch .rotate-tip:not(.off){display:flex}
 .rotate-tip.off{display:none !important}
 
 .mod{
@@ -279,6 +376,9 @@ body[data-mode="tablet"] #board{overflow-x:auto;overflow-y:auto}
   /* 外圈一道深色，和模块圆角分开，不然两个边糊成一块 */
   box-shadow:0 0 0 2px rgba(6,12,18,.62),0 2px 7px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28);
 }
+/* 只有一个右下角手柄，但它是四向的：往上推就从顶边长、往左推就从左边长，
+   方向上不再限制成只能朝右下 */
+.mod-rz.se{cursor:nwse-resize}
 .mod-rz::after{
   content:'';width:7px;height:7px;border-right:1.5px solid #cfe4ff;border-bottom:1.5px solid #cfe4ff;
   transform:translate(-1px,-1px);
@@ -288,9 +388,9 @@ body[data-mode="tablet"] #board{overflow-x:auto;overflow-y:auto}
 /* 一按下去就变实心，明确告诉手指「抓住了」 */
 .mod-rz.on{background:var(--ac);border-color:#fff;box-shadow:0 0 0 3px rgba(74,158,255,.30),0 3px 10px rgba(0,0,0,.55)}
 .mod-rz.on::after{border-color:#fff}
-/* 贴住屏幕右边/下边时只收一半，别整块压回内容上 */
-.mod.edge-r .mod-rz{right:-8px}
-.mod.edge-b .mod-rz{bottom:-8px}
+/* 贴住屏幕边时只收一半，别整块压回内容上 */
+.mod.edge-r .mod-rz.se{right:-8px}
+.mod.edge-b .mod-rz.se{bottom:-8px}
 .mod-grip{
   position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:8;
   width:44%;height:9px;border-radius:5px;background:rgba(255,255,255,.3);touch-action:none;
@@ -302,6 +402,8 @@ body[data-mode="tablet"] #board{overflow-x:auto;overflow-y:auto}
   background:rgba(0,0,0,.82);color:#cfe4ff;font-size:10px;line-height:13px;height:13px;
   font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;
 }
+/* 拖到放不下的规模时，尺寸牌跟边框一起变红，即时告诉手指这一档松手不会生效 */
+.editing .mod.bad .mod-size{background:var(--bad);color:#fff}
 body.editing .mod.sel .mod-del,body.editing .mod.sel .mod-rz,body.editing .mod.sel .mod-grip{display:flex}
 body.editing .mod.sel .mod-size{display:block}
 /* 这几个在编辑态必须还能按：手柄自己 + 动作条按钮（点了就是换动作） */
@@ -340,7 +442,9 @@ body.editing .only-edit{display:inline-flex;align-items:center;justify-content:c
    托盘项自己 touch-action:none（要拖），空白缝隙仍可横滑。 */
 @media (max-height:560px){
   .tray{padding-top:5px}
-  .tray-list{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
+  /* 必须 nowrap：光有 overflow-x:auto 挡不住换行，第 9 个模块会掉到第二行，
+     托盘从一行变两行（~108px），把面板压掉一大截。固定一行横向滑才兑现注释里的省地方 */
+  .tray-list{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;
     -webkit-overflow-scrolling:touch;touch-action:pan-x;padding-bottom:2px}
   .tray-item{flex:0 0 78px;height:44px}
   .tray-item .tn,.tray-item .td{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -883,7 +987,7 @@ button.wide.danger{color:var(--bad)}
   transform:translate(-50%,12px);background:rgba(40,40,44,.96);
   border:0.5px solid var(--line);color:var(--tx);font-size:12px;
   padding:9px 15px;border-radius:10px;opacity:0;pointer-events:none;
-  transition:opacity .18s,transform .18s;z-index:60;max-width:82vw;text-align:center;
+  transition:opacity .18s,transform .18s;z-index:95;max-width:82vw;text-align:center;
 }
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -1068,14 +1172,15 @@ button.wide.danger{color:var(--bad)}
 
 /* ---------- 首次进入：选设备 ---------- */
 .modegate{
-  position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
-  padding:22px;
+  position:fixed;inset:0;z-index:120;display:flex;align-items:flex-start;justify-content:center;
+  padding:22px;overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:
     radial-gradient(120% 80% at 50% 0%, var(--tint) 0%, rgba(0,0,0,0) 62%),
     var(--bg);
 }
 .modegate[hidden]{display:none}
-.mg-card{width:100%;max-width:430px;text-align:center}
+/* 竖屏手机和横屏矮视口都能滚到方向选项：空间够时上下 auto 居中，不够时贴顶可滚 */
+.mg-card{width:100%;max-width:430px;margin:auto 0;text-align:center}
 .mg-brand{font-size:11px;letter-spacing:2.8px;text-transform:uppercase;color:var(--tx3)}
 .mg-title{margin-top:10px;font-size:23px;font-weight:650;color:var(--tx);letter-spacing:.2px}
 .mg-sub{margin-top:9px;padding:0 10px;font-size:12px;line-height:1.65;color:var(--tx2)}
@@ -1087,6 +1192,8 @@ button.wide.danger{color:var(--bad)}
   transition:border-color .15s,transform .12s,background .15s;
 }
 .mg-opt:active{transform:scale(.97);border-color:var(--ac)}
+.mg-opt.on{border-color:var(--ac);background:linear-gradient(180deg,var(--acd),var(--s1))}
+.mg-opt.on .mg-name{color:#dceeff}
 .mg-stage{width:100%;height:96px;display:flex;align-items:center;justify-content:center}
 /* 小预览就是真网格：列宽/行高按 4×8、12×7 画出来 */
 .mg-prev{
@@ -1107,6 +1214,27 @@ button.wide.danger{color:var(--bad)}
 }
 .mg-name{margin-top:10px;font-size:14px;font-weight:600;color:var(--tx)}
 .mg-meta{margin-top:3px;font-size:10.5px;color:var(--tx3);letter-spacing:.3px}
+/* 选完设备后下方出现的方向选择：竖屏 / 横屏 */
+.mg-dirs{display:flex;gap:10px;margin-top:10px}
+.mg-dir{
+  flex:1;min-width:0;display:flex;align-items:center;gap:11px;
+  padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+  background:var(--s2);text-align:left;
+  transition:border-color .15s,transform .12s,background .15s;
+}
+.mg-dir:active{transform:scale(.97);border-color:var(--ac);background:var(--s3)}
+.mg-dir-ico{
+  flex:0 0 auto;display:block;border-radius:4px;border:1px solid var(--line);
+  background-color:var(--s3);
+  background-image:
+    repeating-linear-gradient(to right,rgba(255,255,255,.11) 0 1px,transparent 1px 33.33%),
+    repeating-linear-gradient(to bottom,rgba(255,255,255,.11) 0 1px,transparent 1px 25%);
+}
+.mg-dir[data-orient="portrait"] .mg-dir-ico{width:20px;height:32px}
+.mg-dir[data-orient="landscape"] .mg-dir-ico{width:38px;height:24px}
+.mg-dir-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mg-dir-name{font-size:13px;font-weight:600;color:var(--tx)}
+.mg-dir-meta{font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums;letter-spacing:.3px}
 .mg-note{margin-top:16px;font-size:10.5px;color:var(--tx3)}
 
 /* 设置页：设备布局二选一 */
@@ -1122,6 +1250,45 @@ button.wide.danger{color:var(--bad)}
 .modeopt.on{border-color:var(--ac);background:var(--acd)}
 .modeopt.on .mo-name{color:#dceeff}
 .modeopt.on .mo-meta{color:#9fc6da}
+/* 设置页：选中设备后下方出现的竖屏 / 横屏选择 */
+.dirrow{display:flex;gap:8px;margin-top:8px}
+.diropt{
+  flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:11px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--s2);text-align:left;
+}
+.diropt .di-name{font-size:13px;color:var(--tx)}
+.diropt .di-meta{font-size:10px;color:var(--tx3);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.diropt:active{background:var(--s3)}
+.diropt.on{border-color:var(--ac);background:var(--acd)}
+.diropt.on .di-name{color:#dceeff}
+.diropt.on .di-meta{color:#9fc6da}
+/* 设备布局是复合设定：只点了机器、还没选方向时，给出明确提醒并暂时不让关设置 */
+.setlead{font-size:11px;color:var(--tx3);line-height:1.55;margin:-2px 0 9px}
+.dirneed{
+  display:none;margin-top:8px;padding:7px 10px;
+  background:var(--acd);border:1px solid rgba(74,158,255,.45);color:#dceeff;
+  font-size:11px;line-height:1.45;border-radius:8px;
+}
+.dirneed.on{display:block}
+.dirneed.pulse{animation:kbNeedPulse .7s ease}
+@keyframes kbNeedPulse{
+  0%{box-shadow:0 0 0 0 rgba(74,158,255,.55)}
+  100%{box-shadow:0 0 0 12px rgba(74,158,255,0)}
+}
+.sethead .chip.pending{opacity:.5;border-style:dashed}
+/* 设置页：网页端/旧版 APP 转不动设备时的手动旋转（仅外壳有 iframe 时显示） */
+.rotwrap{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.rotwrap.off{display:none}
+.rot-title{font-size:11px;font-weight:600;color:var(--tx2);letter-spacing:.4px;margin-bottom:7px}
+.rotrow{display:flex;gap:6px}
+.rotopt{
+  flex:1;height:32px;padding:0 6px;border-radius:8px;border:1px solid var(--line);
+  background:var(--s2);color:var(--tx2);font-size:11.5px;line-height:1;white-space:nowrap;
+}
+.rotopt:active{background:var(--s3)}
+.rotopt.on{border-color:var(--ac);background:var(--acd);color:#dceeff}
+.rot-hint{margin-top:7px;font-size:10.5px;color:var(--tx3);line-height:1.5}
 
 /* 已连过一次后再掉线：只在顶部压一条，不挡着继续看/操作 */
 .lostbar{
@@ -1506,9 +1673,10 @@ html[data-wall] body{background-image:none!important;background-color:transparen
   transform:scale(.92);
   filter:brightness(1.18);
 }
-/* 模块本体：整块按下去提一点亮，拖旋钮时也有回馈 */
+/* 模块本体：整块按下去提一点亮，拖旋钮时也有回馈。
+   取色器 / 量化拾色器要盯着色块判色，整块闪一下会干扰取色，所以这两个模块不吃这个效果 */
 [data-theme] .mod{transition:filter .09s ease}
-[data-theme] .mod:active{filter:brightness(1.06)}
+[data-theme] .mod:not(.mod-colorwheel):not(.mod-colorbars):active{filter:brightness(1.06)}
 /* ================= 主题色与壁纸 ================= */
 .huerow{display:flex;gap:9px;padding:2px 0 6px;align-items:center}
 .huedot{

@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -43,6 +45,7 @@ public class MainActivity extends Activity {
 
     private static final String PREFS = "kriboard";
     private static final String KEY_ADDR = "addr";
+    private static final String KEY_ORIENT = "orient";
     private static final int BG = 0xFF121213;
     private static final int FG = 0xFFEDEDF0;
     private static final int MUTED = 0xFF8B8B93;
@@ -59,6 +62,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // 先按上次页面报的状态锁方向：装好后一打开就是对的，不等网页加载完
+        applyOrientation(prefs().getString(KEY_ORIENT, "phoneP"));
         immersive();
 
         root = new FrameLayout(this);
@@ -91,6 +96,26 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // 四种状态：手机竖屏 / 手机横屏 / 平板横屏 / 平板竖屏。
+    // 用 SENSOR_ 变体：屏幕维度严格锁在竖屏或横屏，同维度下仍允许跟随重力翻转 180°。
+    private void applyOrientation(String state) {
+        int want;
+        if ("phoneL".equals(state) || "tabletL".equals(state)) {
+            want = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        } else if ("phoneP".equals(state) || "tabletP".equals(state)) {
+            want = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+        } else {
+            return;
+        }
+        if (getRequestedOrientation() != want) setRequestedOrientation(want);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        immersive();
     }
 
     private void immersive() {
@@ -359,6 +384,20 @@ public class MainActivity extends Activity {
                     public void run() {
                         prefs().edit().remove(KEY_ADDR).apply();
                         showSetup("");
+                    }
+                });
+            }
+
+            // 页面切到手机/平板的竖横屏状态时调用：真正锁住屏幕方向
+            @android.webkit.JavascriptInterface
+            public void setOrientation(final String state) {
+                final String st = state == null ? "" : state;
+                if (!("phoneP".equals(st) || "phoneL".equals(st) ||
+                      "tabletL".equals(st) || "tabletP".equals(st))) return;
+                prefs().edit().putString(KEY_ORIENT, st).apply();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        applyOrientation(st);
                     }
                 });
             }

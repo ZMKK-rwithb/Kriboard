@@ -15,10 +15,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="apple-touch-icon.png">
 <style>
   html,body{margin:0;height:100%;background:#121213;overflow:hidden;overscroll-behavior:none}
-  #frame{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#121213;display:block;
-    /* 旋转整体是个合成变换：让浏览器把它留成一层，别因为里面动一下
-       就把 2800×1840 的整块重新光栅一次 */
-    will-change:transform;backface-visibility:hidden}
+  #frame{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#121213;display:block}
   #boot{
     position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
     background:#121213;color:#6f7a80;font:12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -33,15 +30,14 @@
 <script>
 (function () {
   'use strict';
-  var VER = '20261216-124';
+  var VER = '20261218-125';
   var frame = document.getElementById('frame');
   var boot = document.getElementById('boot');
   // 每次打开外壳都换一个随机串：平板/主屏幕书签把旧面板缓存住，
   // 是「改了七八版、界面上一点变化都没有」的元凶，这里直接把这条路堵死
-  try { frame.src = 'app.html?v=' + VER + '&r=' + Date.now(); } catch (e) {}
-  var MODE_KEY = 'kriboard.device.v1';
-  var FORCE_KEY = 'kriboard.forceLand.v1';
-  var FLIP_KEY = 'kriboard.landFlip.v1';
+  var MANUAL_KEY = 'kriboard.manualrot.v1';
+  var DEVICE_KEY = 'kriboard.device.v2';
+  var OLD_DEVICE_KEY = 'kriboard.device.v1';
 
   function read(k, d) {
     try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; }
@@ -49,94 +45,97 @@
   function write(k, v) {
     try { localStorage.setItem(k, v); } catch (e) { /* 忽略 */ }
   }
-
-  var mode = read(MODE_KEY, 'phone');
-  var force = read(FORCE_KEY, 'on');       // 平板默认强制横屏：系统锁竖屏也按横屏排
-  var flipRaw = read(FLIP_KEY, null);
-  var flip = flipRaw === '1';              // true = 逆时针，false = 顺时针
-  var flipLocked = flipRaw != null;
-
-  function portrait() {
-    return window.innerHeight > window.innerWidth;
+  function normManual(v) {
+    return v === 'cw' || v === 'ccw' ? v : 'none';
+  }
+  function modeToOrient(m) {
+    if (m === 'phoneL' || m === 'tabletL') return 'landscape';
+    if (m === 'phoneP' || m === 'tabletP') return 'portrait';
+    return '';
   }
 
-  function shouldRotate() {
-    return mode === 'tablet' && force !== 'off' && portrait();
+  var manual = normManual(read(MANUAL_KEY, 'none'));
+  var stateOrient = modeToOrient(read(DEVICE_KEY, ''));
+  if (!stateOrient) {
+    var legacy = read(OLD_DEVICE_KEY, '');
+    stateOrient = legacy === 'tablet' ? 'landscape' : (legacy === 'phone' ? 'portrait' : '');
+  }
+  var nativeOrient = !!(window.KBNative && typeof window.KBNative.setOrientation === 'function');
+  // 新 APP 由原生层按状态自动转屏，不叠加 CSS 旋转，免得两套方向打架；
+  // 旧版 APP（没有 setOrientation）和网页端留着这层手动旋转兜底。
+  if (nativeOrient && manual !== 'none') {
+    manual = 'none';
+    write(MANUAL_KEY, 'none');
   }
 
+  function vpOrient() {
+    return window.innerHeight > window.innerWidth ? 'portrait' : 'landscape';
+  }
+  function activeRot() {
+    if (manual === 'none' || !stateOrient) return 'none';
+    return vpOrient() === stateOrient ? 'none' : manual;
+  }
+  function tellFrame(active) {
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage({
+        kriboard: true, type: 'rot', value: manual, active: !!active,
+      }, '*');
+    } catch (e) { /* 忽略 */ }
+  }
   function layout() {
     if (!frame) return;
-    if (!shouldRotate()) {
+    var rot = activeRot();
+    if (rot === 'none') {
+      frame.removeAttribute('style');
+    } else {
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      // iframe 自己按横过来的尺寸排版，再整体转 90°；里面的坐标、滑动、
+      // getBoundingClientRect 都还是正常的横屏坐标系。
       frame.style.position = 'fixed';
       frame.style.top = '0';
       frame.style.left = '0';
-      frame.style.width = '100%';
-      frame.style.height = '100%';
+      frame.style.width = vh + 'px';
+      frame.style.height = vw + 'px';
       frame.style.transformOrigin = 'top left';
-      frame.style.transform = 'none';
-      return;
+      frame.style.transform = rot === 'ccw'
+        ? 'translateY(' + vh + 'px) rotate(-90deg)'
+        : 'translateX(' + vw + 'px) rotate(90deg)';
+      frame.style.willChange = 'transform';
     }
-    var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    // iframe 自己按 1400×920 排版，再整体转 90°；里面的坐标、滑动、
-    // getBoundingClientRect 都还是正常的横屏坐标系。
-    frame.style.position = 'fixed';
-    frame.style.top = '0';
-    frame.style.left = '0';
-    frame.style.width = vh + 'px';
-    frame.style.height = vw + 'px';
-    frame.style.transformOrigin = 'top left';
-    frame.style.transform = flip
-      ? 'translateY(' + vh + 'px) rotate(-90deg)'
-      : 'translateX(' + vw + 'px) rotate(90deg)';
+    tellFrame(rot !== 'none');
   }
 
-  // 物理方向传感器只用来定第一次的旋转方向；用户手动翻过一次后就不再抢。
-  function onOrient(e) {
-    if (flipLocked || !shouldRotate() || e.gamma == null) return;
-    if (Math.abs(e.gamma) < 40) return;
-    flip = e.gamma > 0;
-    flipLocked = true;
-    write(FLIP_KEY, flip ? '1' : '0');
-    layout();
-  }
-
-  window.addEventListener('resize', layout);
-  window.addEventListener('orientationchange', function () { setTimeout(layout, 60); });
+  // 内页和外壳的约定：
+  //   state     → 内页切了四态之一；外壳记下应该横还是竖，并把状态转给 APP 原生层
+  //   manualrot → 内页请求手动把画面转 90°（none/cw/ccw）
   window.addEventListener('message', function (ev) {
     var d = ev.data;
     if (!d || d.kriboard !== true) return;
-    if (d.type === 'mode' && d.mode) {
-      mode = d.mode;
+    if (d.type === 'state' && d.mode) {
+      var o = modeToOrient(d.mode) || (d.orient === 'landscape' || d.orient === 'portrait' ? d.orient : '');
+      if (o) stateOrient = o;
+      if (window.KBNative && typeof window.KBNative.setOrientation === 'function') {
+        try { window.KBNative.setOrientation(d.mode); } catch (e) { /* 忽略 */ }
+      }
       layout();
-    } else if (d.type === 'orient' && d.value) {
-      force = d.value;
-      layout();
-    } else if (d.type === 'flip') {
-      flip = !!d.value;
-      flipLocked = true;
-      write(FLIP_KEY, flip ? '1' : '0');
+    } else if (d.type === 'manualrot') {
+      manual = normManual(d.value);
+      write(MANUAL_KEY, manual);
       layout();
     }
   });
 
-  if (window.DeviceOrientationEvent) {
-    window.addEventListener('deviceorientation', onOrient, true);
-    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-      window.addEventListener('pointerdown', function once() {
-        try {
-          DeviceOrientationEvent.requestPermission().then(function (p) {
-            if (p === 'granted') window.addEventListener('deviceorientation', onOrient, true);
-          }).catch(function () {});
-        } catch (e) { /* 忽略 */ }
-        window.removeEventListener('pointerdown', once);
-      }, { once: true });
-    }
-  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 60); });
+
+  try { frame.src = 'app.html?v=' + VER + '&r=' + Date.now(); } catch (e) {}
 
   frame.addEventListener('load', function () {
     if (boot) boot.classList.add('off');
     setTimeout(function () { if (boot) boot.style.display = 'none'; }, 300);
+    layout();
   });
   setTimeout(function () { if (boot) boot.classList.add('off'); }, 3000);
 

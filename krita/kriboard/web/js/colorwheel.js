@@ -268,6 +268,14 @@
     this._geo();
   };
 
+  // 改尺寸时模块会被重新挂载：旧的 ResizeObserver 要断开，别守着已经丢掉的画布
+  Picker.prototype.destroy = function () {
+    if (this._ro) {
+      try { this._ro.disconnect(); } catch (e) { /* 忽略 */ }
+      this._ro = null;
+    }
+  };
+
   /* 算几何：副区（环 / 顶条 / 侧条）占掉一条，主体在剩下的框里取最大内接形状 */
   Picker.prototype._geo = function () {
     var w = this.w, h = this.hh;

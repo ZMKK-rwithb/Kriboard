@@ -1,29 +1,44 @@
-/* 模块基：两套刚性网格。
-   手机 = 4 列 × 8 行（竖屏，单手握）；
-   平板 = 12 列 × 7 行（横屏，双手握）。
+/* 模块基：四套刚性网格。
+   手机竖屏 = 4 列 × 8 行，手机横屏 = 8 列 × 4 行；
+   平板横屏 = 12 列 × 7 行，平板竖屏 = 7 列 × 12 行。
    每个格子（模块基）在空着的时候显示虚线框 + 加号，模块只能占据完整格子，
-   尺寸由模块自己的规格决定，不能自由拉伸；界面不可滚动。 */
+   尺寸由模块自己的规格决定，不能自由拉伸；装不下时滚动查看。 */
 
 (function () {
   'use strict';
 
   var GAP = 6;
-  var KEY = 'kriboard.layout.v3';
+  var KEY = 'kriboard.layout.v4';
+  var KEY_V3 = 'kriboard.layout.v3';
   var OLD_KEY = 'kriboard.layout.v2';
   var LEGACY_KEY = 'kriboard.layout.v1';
-  var MODE_KEY = 'kriboard.device.v1';
+  var MODE_KEY = 'kriboard.device.v2';
+  var MODE_KEY_OLD = 'kriboard.device.v1';
 
   var MODES = {
-    phone: { cols: 4, rows: 8, name: '手机' },
-    tablet: { cols: 12, rows: 7, name: '平板' },
+    phoneP: { cols: 4, rows: 8, name: '手机', orient: 'portrait', orientName: '竖屏', device: 'phone' },
+    phoneL: { cols: 8, rows: 4, name: '手机', orient: 'landscape', orientName: '横屏', device: 'phone' },
+    tabletL: { cols: 12, rows: 7, name: '平板', orient: 'landscape', orientName: '横屏', device: 'tablet' },
+    tabletP: { cols: 7, rows: 12, name: '平板', orient: 'portrait', orientName: '竖屏', device: 'tablet' },
   };
+  var MODE_ORDER = ['phoneP', 'phoneL', 'tabletL', 'tabletP'];
+  var DEVICES = {
+    phone: { name: '手机', states: ['phoneP', 'phoneL'] },
+    tablet: { name: '平板', states: ['tabletL', 'tabletP'] },
+  };
+  // 上一版只有 phone / tablet 两个桶：手机就是竖屏，平板就是横屏
+  var OLD_MODE_ALIAS = { phone: 'phoneP', tablet: 'tabletL' };
 
   function readMode() {
     var m;
-    try { m = localStorage.getItem(MODE_KEY); } catch (e) { return null; }
-    return MODES[m] ? m : null;
+    try { m = localStorage.getItem(MODE_KEY); } catch (e) { m = null; }
+    if (MODES[m]) return m;
+    try { m = localStorage.getItem(MODE_KEY_OLD); } catch (e) { m = null; }
+    var mapped = OLD_MODE_ALIAS[m];
+    return mapped && MODES[mapped] ? mapped : null;
   }
   function writeMode(mode) {
+    if (!MODES[mode]) return;
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* 忽略 */ }
   }
   function hasStoredLayout() {
@@ -31,10 +46,20 @@
       var raw = localStorage.getItem(KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.v === 3 && s.modes) {
+        if (s && s.v === 4 && s.modes) {
           // 空壳 {modes:{}} 不算存档，否则首启页会被跳过、进到一片默认布局
           return Object.keys(s.modes).some(function (k) {
             var m = s.modes[k];
+            return !!(m && Array.isArray(m.items) && m.items.length);
+          });
+        }
+      }
+      raw = localStorage.getItem(KEY_V3);
+      if (raw) {
+        var s3 = JSON.parse(raw);
+        if (s3 && s3.v === 3 && s3.modes) {
+          return Object.keys(s3.modes).some(function (k) {
+            var m = s3.modes[k];
             return !!(m && Array.isArray(m.items) && m.items.length);
           });
         }
@@ -113,36 +138,59 @@
     this.mounts = new Map();
     this.slots = [];
     this._drag = null;
-    this.mode = readMode() || 'phone';
+    this.mode = readMode() || 'phoneP';
     this._applyModeSize();
-    if (document.body) document.body.dataset.mode = this.mode;
+    this._syncBody();
     this._bind();
     window.addEventListener('resize', this.relayout.bind(this));
     window.addEventListener('orientationchange', this.relayout.bind(this));
   }
 
   Board.prototype._applyModeSize = function () {
-    var m = MODES[this.mode] || MODES.phone;
+    var m = MODES[this.mode] || MODES.phoneP;
     this.cols = m.cols;
     this.rows = m.rows;
     KB.GRID = { cols: this.cols, rows: this.rows, gap: GAP };
   };
 
-  Board.prototype.defaultLayout = function () {
-    var all = KB.DEFAULT_LAYOUTS || {};
-    return all[this.mode] || KB.DEFAULT_LAYOUT || { v: 2, cols: this.cols, rows: this.rows, items: [] };
+  Board.prototype._syncBody = function () {
+    if (!document.body) return;
+    var m = MODES[this.mode] || MODES.phoneP;
+    document.body.dataset.mode = this.mode;
+    document.body.dataset.device = m.device;
+    document.body.dataset.orient = m.orient;
   };
 
-  // 两种设备各一套：{phone: {…}, tablet: {…}}
+  Board.prototype.defaultLayout = function () {
+    var all = KB.DEFAULT_LAYOUTS || {};
+    return all[this.mode] || KB.DEFAULT_LAYOUT || { v: 4, cols: this.cols, rows: this.rows, items: [] };
+  };
+
+  // 四种状态各一套：{phoneP: {…}, phoneL: {…}, tabletL: {…}, tabletP: {…}}
   Board.prototype._store = function () {
     try {
       var s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 3 && s.modes && typeof s.modes === 'object') return s.modes;
+      if (s && s.v === 4 && s.modes && typeof s.modes === 'object') return s.modes;
+    } catch (e) { /* 忽略 */ }
+    return null;
+  };
+  // 上一版 v3 只有 phone / tablet 两个桶，读到后归到 phoneP / tabletL
+  Board.prototype._legacyStore = function () {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY_V3) || 'null');
+      if (s && s.v === 3 && s.modes && typeof s.modes === 'object') {
+        var out = {};
+        Object.keys(s.modes).forEach(function (k) {
+          var dst = OLD_MODE_ALIAS[k] || (MODES[k] ? k : null);
+          if (dst && s.modes[k]) out[dst] = s.modes[k];
+        });
+        return out;
+      }
     } catch (e) { /* 忽略 */ }
     return null;
   };
   Board.prototype._writeStore = function (modes) {
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 3, modes: modes })); } catch (e) { /* 忽略 */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 4, modes: modes })); } catch (e) { /* 忽略 */ }
   };
 
   /* ---------------- 载入 / 保存 ---------------- */
@@ -155,24 +203,29 @@
 
     var modes = this._store();
     if (!modes) {
-      // 老存档只有一套 4×8，归到手机；第一次升级不弹选择页。
-      modes = {};
-      var old = null;
-      try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) { old = null; }
-      if (!old || !Array.isArray(old.items)) old = this._migrate();
-      if (old) modes.phone = old;
+      modes = this._legacyStore();
+      if (!modes) {
+        // 更老的存档只有一套 4×8，归到手机竖屏；第一次升级不弹选择页。
+        modes = {};
+        var old = null;
+        try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) { old = null; }
+        if (!old || !Array.isArray(old.items)) old = this._migrate();
+        if (old) modes.phoneP = old;
+      }
     }
     var data = modes[this.mode] || null;
+    var curDef = MODES[this.mode] || MODES.phoneP;
     // 旧的 12×7「手机布局重排版」、以及 16 模块那版，都不再当用户存档，
     // 直接落到新的平板预设（右侧整块 4×7 常驻图层板）
-    if (this.mode === 'tablet' && isOldTablet(data)) data = null;
+    if (curDef.device === 'tablet' && isOldTablet(data)) data = null;
     var kept = this._sanitize(data);
     this.layout = kept || clone(this.defaultLayout());
     // _sanitize 只留结构，at 得自己带回来 —— 否则跟远端比新旧时永远是 0
     if (kept && data && data.at) this.layout.at = data.at;
-    if (this.mode === 'tablet') markUpgraded();
-    // 默认布局也要落本地：不写的话下一次打开仍是「无存档」，首启页会再弹一次
-    var ms = this._store() || {};
+    if (curDef.device === 'tablet') markUpgraded();
+    // 默认布局也要落本地：不写的话下一次打开仍是「无存档」，首启页会再弹一次。
+    // 刚从 v3/v2/v1 迁过来的其它状态也一起写进 v4，切过去不会丢。
+    var ms = this._store() || modes;
     ms[this.mode] = this.layout;
     this._writeStore(ms);
     this.render();
@@ -196,7 +249,7 @@
         opts: it.opts || {},
       });
     });
-    return { v: 2, cols: MODES.phone.cols, rows: MODES.phone.rows, items: items };
+    return { v: 4, cols: MODES.phoneP.cols, rows: MODES.phoneP.rows, items: items };
   };
 
   Board.prototype._sizesOf = function (def, item) {
@@ -220,6 +273,8 @@
         Math.max(mn[1], Math.min(mx[1], (h | 0) || mn[1], this.rows)),
       ];
     }
+    // 有档位的模块只能落在设计好的那几档上：存档里出现 2×2 的横滑条这种
+    // 「能拉但很难看」的尺寸时，读盘就吸附回最接近的合法档。
     var sizes = this._sizesOf(def, item);
     for (var i = 0; i < sizes.length; i++) {
       if (sizes[i][0] === w && sizes[i][1] === h) return sizes[i];
@@ -259,7 +314,7 @@
       }
       out.push(item);
     });
-    return { v: 3, cols: this.cols, rows: this.rows, items: out };
+    return { v: 4, cols: this.cols, rows: this.rows, items: out };
   };
 
   Board.prototype.save = function () {
@@ -272,14 +327,14 @@
     this._pushRemote();
   };
 
-  // 存档同时写到 Krita 那边（~/.kriboard/layout.json），一份文件里同时装
-  // 手机和平板两套。手机浏览器换 origin（端口漂移、IP 变了、清缓存）时
-  // 本地存储会空，靠它把布局捞回来；旧版单套存档也能直接读。
+  // 存档同时写到 Krita 那边（~/.kriboard/layout.json），一份文件里装着
+  // 四种状态的布局。手机浏览器换 origin（端口漂移、IP 变了、清缓存）时
+  // 本地存储会空，靠它把布局捞回来；旧版单套/双套存档也能直接读。
   Board.prototype._remotePayload = function () {
     var modes = this._store() || {};
     modes[this.mode] = this.layout;
     return {
-      v: 3, mode: this.mode, at: this.layout.at || 0,
+      v: 4, mode: this.mode, at: this.layout.at || 0,
       cols: this.cols, rows: this.rows, items: this.layout.items,
       modes: modes,
     };
@@ -300,7 +355,7 @@
   };
 
   // 打开时和 PC 上的存档对一次：谁新听谁的。
-  // 远端一份文件里带两套 modes，先把另一套也合并进本地，免得切设备时丢。
+  // 远端一份文件里带四套 modes（旧版可能只有 phone/tablet），先合并进本地，免得切状态时丢。
   Board.prototype._syncRemote = function () {
     var self = this;
     var hasLocal = false;
@@ -311,28 +366,39 @@
       fetch('layout', { cache: 'no-store' }).then(function (r) {
         return r.ok ? r.json() : null;
       }).then(function (d) {
-        if (self.mode !== mode) return;   // 拉的路上用户切了设备，这份存档作废
+        if (self.mode !== mode) return;   // 拉的路上用户切了状态，这份存档作废
         if (!d || (!d.modes && !Array.isArray(d.items))) {
           // PC 上还没有存档：把本地这套送上去，之后换端口/IP 都能捞回来
           if (hasLocal) self._pushRemote();
           return;
         }
-        // 旧版只有一套 → 当作手机布局
-        var remoteModes = d.modes || { phone: d };
+        var remoteModes = {};
+        function take(dst, r, isNewKey) {
+          if (!dst || !r || !Array.isArray(r.items)) return;
+          // 旧平板重排版也别再合并回来，否则每次打开都要迁移一遍
+          if (MODES[dst].device === 'tablet' && isOldTabletStrict(r)) return;
+          if (!isNewKey && remoteModes[dst]) return;   // 同一状态新 key 优先
+          remoteModes[dst] = r;
+        }
+        if (d.modes && typeof d.modes === 'object') {
+          Object.keys(d.modes).forEach(function (k) {
+            if (MODES[k]) take(k, d.modes[k], true);
+            else if (OLD_MODE_ALIAS[k]) take(OLD_MODE_ALIAS[k], d.modes[k], false);
+          });
+        } else if (Array.isArray(d.items)) {
+          // 更老的远端只有一套 4×8 → 当作手机竖屏
+          take('phoneP', d, true);
+        }
         var localModes = self._store() || {};
         Object.keys(remoteModes).forEach(function (k) {
-          if (!MODES[k]) return;
           var r = remoteModes[k];
-          if (!r || !Array.isArray(r.items)) return;
-          // 旧平板重排版也别再合并回来，否则每次打开都要迁移一遍
-          if (k === 'tablet' && isOldTabletStrict(r)) return;
           var l = localModes[k];
           if (!l || (r.at || 0) > (l.at || 0)) localModes[k] = r;
         });
         self._writeStore(localModes);
 
         var cur = remoteModes[mode];
-        if (!cur || !Array.isArray(cur.items) || (mode === 'tablet' && isOldTabletStrict(cur))) {
+        if (!cur || !Array.isArray(cur.items)) {
           if (hasLocal) self._pushRemote();
           return;
         }
@@ -383,12 +449,31 @@
     if (appEl) {
       var acs = window.getComputedStyle(appEl);
       var apad = parseFloat(acs.paddingTop) + parseFloat(acs.paddingBottom);
+      var apadX = parseFloat(acs.paddingLeft) + parseFloat(acs.paddingRight);
       var barEl = document.getElementById('bar');
       var trayEl = document.querySelector('.tray');
-      var trayH = (trayEl && trayEl.offsetParent) ? trayEl.offsetHeight : 0;
+      // 贴在旁边的竖轨（手机横屏的顶栏、编辑态右侧托盘）只占宽度、不占高度；
+      // 横贯顶部/底部的条才从高度里扣。竖轨高度接近整屏，据此区分。
+      var sideRail = function (el) {
+        if (!el || !el.offsetParent) return false;
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > window.innerHeight * 0.5 && r.height > r.width;
+      };
+      var barH = 0, barW = 0;
+      if (barEl && barEl.offsetParent) {
+        if (sideRail(barEl)) barW = barEl.offsetWidth;
+        else barH = barEl.offsetHeight;
+      }
+      var trayH = 0, trayW = 0;
+      if (trayEl && trayEl.offsetParent) {
+        if (sideRail(trayEl)) trayW = trayEl.offsetWidth;
+        else trayH = trayEl.offsetHeight;
+      }
       var real = window.innerHeight - apad
-        - (barEl ? barEl.offsetHeight : 0) - trayH - padY;
+        - barH - trayH - padY;
       if (real > 0 && real < h) h = real;
+      var realW = window.innerWidth - apadX - barW - trayW - padX;
+      if (realW > 0 && realW < w) w = realW;
     }
     var cellW = Math.floor((w - GAP * (this.cols - 1)) / this.cols);
     var cellH = Math.floor((h - GAP * (this.rows - 1)) / this.rows);
@@ -423,7 +508,9 @@
     el.style.top = (item.y * s) + 'px';
     el.style.width = (item.w * s - GAP) + 'px';
     el.style.height = (item.h * s - GAP) + 'px';
-    // 贴着屏幕右边/下边时把手要内收，不然跑到可视区外面，根本按不到
+    // 贴着屏幕边时把手要内收，不然跑到可视区外面，根本按不到
+    el.classList.toggle('edge-l', item.x <= 0);
+    el.classList.toggle('edge-t', item.y <= 0);
     el.classList.toggle('edge-r', item.x + item.w >= this.cols);
     el.classList.toggle('edge-b', item.y + item.h >= this.rows);
   };
@@ -523,11 +610,14 @@
     });
     el.appendChild(del);
 
+    // 只留右下角一个手柄。它不是「只能往右下拉」的角标，而是四向手柄：
+    // 手指往哪边推，就从那条边开始长（见 _startResize 里的 lat）。
     var rz = document.createElement('div');
-    rz.className = 'mod-rz';
+    rz.className = 'mod-rz se';
+    rz.dataset.dir = 'se';
     rz.addEventListener('pointerdown', function (e) {
       e.stopPropagation();
-      self._startResize(item, el, e);
+      self._startResize(item, el, e, 'se');
     });
     el.appendChild(rz);
 
@@ -551,45 +641,162 @@
 
   /* ---------------- 拖边缘改大小 ---------------- */
 
-  Board.prototype._snapSpec = function (item, w, h) {
+  /* 从某个角改大小：dir 的两个字母分别表示被拖动的那两条边（n/s + w/e）。
+     对角/对边保持不动（se 锚左上、nw 锚右下、sw 锚右上），返回吸附后的
+     {x, y, w, h}。固定规格模块只在合法尺寸里挑，没拖的那条轴不跟着变。 */
+  Board.prototype._resizeTarget = function (item, dir, o, dx, dy) {
     var def = KB.REGISTRY[item.type];
-    w = Math.max(1, Math.min(this.cols - item.x, w));
-    h = Math.max(1, Math.min(this.rows - item.y, h));
-    if (!def) return [w, h];
+    if (!def) return { x: o.x, y: o.y, w: o.w, h: o.h };
+    dir = dir || 'se';
+    var cols = this.cols, rows = this.rows;
+    var west = dir.indexOf('w') >= 0, east = dir.indexOf('e') >= 0;
+    var north = dir.indexOf('n') >= 0, south = dir.indexOf('s') >= 0;
+    var L0 = o.x, T0 = o.y, R0 = o.x + o.w, B0 = o.y + o.h;
+    var L = L0, T = T0, R = R0, B = B0;
+    if (west) L = Math.max(0, Math.min(R0 - 1, L0 + dx));
+    if (east) R = Math.min(cols, Math.max(L0 + 1, R0 + dx));
+    if (north) T = Math.max(0, Math.min(B0 - 1, T0 + dy));
+    if (south) B = Math.min(rows, Math.max(T0 + 1, B0 + dy));
+    var rawW = R - L, rawH = B - T;
+
+    // 只往模块自己的合法规格里走：拖出来的形状一定是设计好的那一档，
+    // 不会拉出 2×2 的横滑条这种一大片空档的形状。
     if (def.free) {
-      return [
-        Math.max(def.free.min[0], Math.min(def.free.max[0], w)),
-        Math.max(def.free.min[1], Math.min(def.free.max[1], h)),
-      ];
+      var mn = def.free.min || [1, 1], mx = def.free.max || [cols, rows];
+      var fw = o.w, fh = o.h, fx = o.x, fy = o.y;
+      if (west) {
+        fw = Math.max(mn[0], Math.min(mx[0], rawW, R0));
+        fx = R0 - fw;
+      } else if (east) {
+        fw = Math.max(mn[0], Math.min(mx[0], rawW, cols - L0));
+      }
+      if (north) {
+        fh = Math.max(mn[1], Math.min(mx[1], rawH, B0));
+        fy = B0 - fh;
+      } else if (south) {
+        fh = Math.max(mn[1], Math.min(mx[1], rawH, rows - T0));
+      }
+      return { x: fx, y: fy, w: fw, h: fh };
     }
-    return this._closestSize(def, w, h, item);   // 固定规格的模块吸附到最近的合法尺寸
+
+    var sizes = this._sizesOf(def, item);
+    var axisW = west || east, axisH = north || south;
+    var limW = axisW ? (west ? R0 : cols - L0) : o.w;
+    var limH = axisH ? (north ? B0 : rows - T0) : o.h;
+    var pick = null, best = 1e9;
+    // 第一轮：没拖的那条轴保持原样，能只变一个方向就只变一个方向
+    for (var i = 0; i < sizes.length; i++) {
+      var s = sizes[i];
+      if (!axisW && s[0] !== o.w) continue;
+      if (!axisH && s[1] !== o.h) continue;
+      if (s[0] > limW || s[1] > limH) continue;
+      if (s[0] === rawW && s[1] === rawH) { pick = s; best = -1; break; }
+      var score = Math.abs(s[0] - rawW) + Math.abs(s[1] - rawH);
+      // 距离一样时优先小一号：缩到两档之间不该突然弹成更大的规格
+      if (score < best || (score === best && pick && s[0] * s[1] < pick[0] * pick[1])) {
+        best = score; pick = s;
+      }
+    }
+    // 第二轮：这个方向压根没有「只改这一轴」的档（横滑条往下拖就没有更高的档），
+    // 那就换一条最接近的合法档——2×1 横滑条往下拖变成 1×2 竖滑条。
+    // 前提是必须朝你拖的方向走；边上没空间时就老老实实不动，不能反向缩一格。
+    var wantW = rawW > o.w ? 1 : (rawW < o.w ? -1 : 0);
+    var wantH = rawH > o.h ? 1 : (rawH < o.h ? -1 : 0);
+    var moved = pick && ((axisW && wantW && (pick[0] - o.w) * wantW > 0) ||
+                         (axisH && wantH && (pick[1] - o.h) * wantH > 0));
+    if (!moved) {
+      var alt = null, altBest = 1e9;
+      for (var j = 0; j < sizes.length; j++) {
+        var a = sizes[j];
+        if (a[0] === o.w && a[1] === o.h) continue;
+        var okW = axisW && wantW && (a[0] - o.w) * wantW > 0;
+        var okH = axisH && wantH && (a[1] - o.h) * wantH > 0;
+        if (!okW && !okH) continue;
+        if (a[0] > (west ? R0 : cols - L0) || a[1] > (north ? B0 : rows - T0)) continue;
+        var d2 = Math.abs(a[0] - rawW) + Math.abs(a[1] - rawH);
+        if (d2 < altBest) { altBest = d2; alt = a; }
+      }
+      if (alt) pick = alt;
+    }
+    if (!pick) return { x: o.x, y: o.y, w: o.w, h: o.h };
+    var w = pick[0], h = pick[1];
+    return {
+      x: west ? R0 - w : L0,
+      y: north ? B0 - h : T0,
+      w: w, h: h,
+    };
   };
 
-  Board.prototype._startResize = function (item, el, e) {
+  /* 拖动中按新规格把模块内容重新挂载一遍：格子数、横竖滑条、按钮排布都按
+     「松手后」的真实尺寸重新排版，而不是把旧内容跟着外框硬拉变形。
+     只换内容、不动 el 本身——指针捕获、三个拉伸手柄和尺寸牌都留在原地。 */
+  Board.prototype._remountItem = function (item, el) {
+    var def = KB.REGISTRY[item.type];
+    var m = this.mounts.get(item.id);
+    if (!def || !m) return;
+    if (m.mod && m.mod.destroy) { try { m.mod.destroy(); } catch (e) {} }
+    var keep = [];
+    var kids = Array.prototype.slice.call(el.children);
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.classList.contains('mod-del') || c.classList.contains('mod-rz') ||
+          c.classList.contains('mod-grip') || c.classList.contains('mod-size')) keep.push(c);
+      el.removeChild(c);
+    }
+    el.removeAttribute('data-drag');
+    var mod = null;
+    try {
+      mod = def.mount(el, this.ctx, item);
+    } catch (e) {
+      console.error('模块渲染失败', item.type, e);
+      el.textContent = def.label;
+    }
+    for (i = 0; i < keep.length; i++) el.appendChild(keep[i]);
+    m.mod = mod;
+    if (this._lastState && mod && mod.update) {
+      try { mod.update(this._lastState); } catch (e) { /* 单个模块出错不影响拖动 */ }
+    }
+  };
+
+  Board.prototype._startResize = function (item, el, e, dir) {
     var self = this;
     if (!this.editing) return;
     if (e.button != null && e.button !== 0) return;
     e.preventDefault();
     var step = this._step();
-    var w0 = item.w, h0 = item.h;
+    var o = { x: item.x, y: item.y, w: item.w, h: item.h };
     var sx = e.clientX, sy = e.clientY;
-    var nw = w0, nh = h0;
     var tag = el.querySelector('.mod-size');
     var hz = el.querySelector('.mod-rz');
+    // 竖向：第一次上下移动决定「从哪条边往外长」——往上推就从顶边长，往下推就从底边长。
+    // 定死这一次，后面手指原路拖回来就是按同一条边缩，不会一格一格地跳边。
+    var vDir = '';
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    self.select(item.id);
     el.classList.add('sel');
     if (hz) hz.classList.add('on');
+
+    function restore() {
+      item.x = o.x; item.y = o.y; item.w = o.w; item.h = o.h;
+      self.place(el, item);
+      self._remountItem(item, el);
+      if (tag) tag.textContent = o.w + '×' + o.h;
+    }
 
     function move(ev) {
       var dx = Math.round((ev.clientX - sx) / step);
       var dy = Math.round((ev.clientY - sy) / step);
-      var s = self._snapSpec(item, w0 + dx, h0 + dy);
-      if (s[0] === nw && s[1] === nh) return;
-      nw = s[0]; nh = s[1];
-      item.w = nw; item.h = nh;
-      self.place(el, item);              // 拖动中只挪框，不重建模块
-      el.classList.toggle('bad', !self.canPlace(item.x, item.y, nw, nh, item.id));
-      if (tag) tag.textContent = nw + '×' + nh;
+      // 一个手柄四个方向都能撑：横向右边缘跟手（往右变大、往左收窄），
+    // 竖向先往上就顶边长、先往下就底边长，上下都能把模块撑大。
+    if (!vDir && dy) vDir = dy < 0 ? 'n' : 's';
+    var t = self._resizeTarget(item, 'e' + vDir, o, dx, dy);
+      if (t.x === item.x && t.y === item.y && t.w === item.w && t.h === item.h) return;
+      var specChanged = t.w !== item.w || t.h !== item.h;
+      item.x = t.x; item.y = t.y; item.w = t.w; item.h = t.h;
+      self.place(el, item);              // 外框先到目标格，随后内容按新规格重排
+      if (specChanged) self._remountItem(item, el);
+      el.classList.toggle('bad', !self.canPlace(item.x, item.y, item.w, item.h, item.id));
+      if (tag) tag.textContent = item.w + '×' + item.h;
     }
 
     function up() {
@@ -597,14 +804,16 @@
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', up);
       if (hz) hz.classList.remove('on');
-      el.classList.remove('bad');   // 失败分支以前只回滚位置，红框会留在屏幕上
+      var nw = item.w, nh = item.h;
+      var changed = item.x !== o.x || item.y !== o.y || nw !== o.w || nh !== o.h;
       if (!self.canPlace(item.x, item.y, nw, nh, item.id)) {
-        item.w = w0; item.h = h0;
-        self.place(el, item);
-        if (self.ctx.toast) self.ctx.toast('放不下 ' + nw + '×' + nh);
+        restore();
+        el.classList.remove('bad');   // 失败分支以前只回滚位置，红框会留在屏幕上
+        if (changed && self.ctx.toast) self.ctx.toast('放不下 ' + nw + '×' + nh);
         return;
       }
-      if (nw === w0 && nh === h0) return;
+      el.classList.remove('bad');
+      if (!changed) return;
       if (KB.buzz) KB.buzz(10);
       self.setSpec(item, nw, nh);
       // setSpec 在「尺寸已经是目标值」时会提前返回，模块内部的网格不会重建
@@ -639,7 +848,7 @@
       if (!onCell && e.pointerType !== 'mouse' &&
           e.clientX > rb.right - 30 && e.clientY > rb.bottom - 30) {
         self.select(item.id);
-        self._startResize(item, el, e);
+        self._startResize(item, el, e, 'se');
         return;
       }
       self._drag = {
@@ -1205,7 +1414,7 @@
   };
 
   KB.Board = Board;
-  // 切换设备：两套布局各存各的。目标设备还没有布局时，把现在的模块
+  // 切换状态：四种布局各存各的。目标状态还没有布局时，把现在的模块
   // 按原视觉顺序在新网格上重排一遍（opts 全部保留），而不是直接清成默认。
   Board.prototype.hasModeLayout = function (mode) {
     var m = this._store();
@@ -1245,11 +1454,11 @@
     }
 
     var saved = modes[mode];
-    if (mode === 'tablet' && isOldTablet(saved)) saved = null;
+    if (MODES[mode].device === 'tablet' && isOldTablet(saved)) saved = null;
     this.mode = mode;
     writeMode(mode);
     this._applyModeSize();
-    if (document.body) document.body.dataset.mode = mode;
+    this._syncBody();
     if (this.layout) {
       var kept = this._sanitize(saved);
       if (kept && !kept.items.length) kept = null;
@@ -1257,11 +1466,11 @@
         if (saved && saved.at) kept.at = saved.at;
         this.layout = kept;
       } else {
-        // 目标设备没有存档（或存档一个模块都放不下）：先拿现在的模块在新网格上重排。
-        // 但 12×7 塞进 4×8 会掉一大半模块，这种时候宁可给目标设备的预设，
+        // 目标状态没有存档（或存档一个模块都放不下）：先拿现在的模块在新网格上重排。
+        // 但 12×7 塞进 4×8 会掉一大半模块，这种时候宁可给目标状态的预设，
         // 也别把用户切过去看到一块残盘。
         var src = this.layout.items;
-        this.layout = { v: 3, cols: this.cols, rows: this.rows, items: [] };
+        this.layout = { v: 4, cols: this.cols, rows: this.rows, items: [] };
         this.refit(src);
         var def = clone(this.defaultLayout());
         if (this.layout.items.length < def.items.length) this.layout = def;
@@ -1269,13 +1478,16 @@
       this.render();
       this.save();
     } else {
-      // 模块清单还没到，等 welcome 里的 load() 按新模式取
-      this._writeStore(modes);
+      // 模块清单还没到，等 welcome 里的 load() 按新模式取。
+      // 不要在这里写空 store：会把还没迁移的 v3 旧存档挡在后面。
+      if (this._store()) this._writeStore(modes);
     }
     return true;
   };
 
   KB.MODES = MODES;
+  KB.MODE_ORDER = MODE_ORDER;
+  KB.DEVICES = DEVICES;
   KB.readDeviceMode = readMode;
   KB.setDeviceMode = function (mode) { if (MODES[mode]) writeMode(mode); };
   KB.hasDeviceMode = function () { return !!readMode(); };
