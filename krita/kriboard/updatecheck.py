@@ -6,9 +6,9 @@
     精简公告：一句话说清这版改了什么
 
 正文里没有这两行时按版本号推断：
-    - 带 enhance 后缀        → 增强版
-    - 末尾是 -数字（0.0.2-1）→ 修复更新
-    - 其余（0.0.2 → 0.0.3）  → 常规更新
+    - 末尾是 -数字（0.0.2-1、0.0.2-beta-enhance-1219，日期后缀也算）→ 修复更新
+    - 带 enhance 后缀（不带 -数字 尾巴）                          → 增强版
+    - 其余（0.0.2 → 0.0.3）                                      → 常规更新
 公告则退回正文第一段。
 
 只用标准库。国内网络默认走 gh-proxy 加速入口，直连 GitHub 作备选；
@@ -51,12 +51,16 @@ def normalize(v):
 
 
 def classify(version):
-    """按版本号判断发布性质：常规更新 / 修复更新 / 增强版。"""
+    """按版本号判断发布性质：常规更新 / 修复更新 / 增强版。
+
+    末尾带 -数字 的都算修复更新（含日期后缀 0.0.2-beta-enhance-1219），比 enhance 先判；
+    不带尾巴的 enhance 才是增强版。
+    """
     v = normalize(version).lower()
-    if "enhance" in v:
-        return "enhance"
     if re.search(r"-\d+$", v):
         return "fix"
+    if "enhance" in v:
+        return "enhance"
     return "regular"
 
 
@@ -64,9 +68,9 @@ def version_key(v):
     """把版本号变成可比较的键；不是数字开头就返回 None。
 
     同一核心版本（0.0.2）下的先后：
-        beta < 正式 < enhance < -数字（修复）
-    例：0.0.2-beta < 0.0.2-beta2 < 0.0.2 < 0.0.2-1 < 0.0.2-2；
-        0.0.2-beta-enhance 与 0.0.2-enhance 同一档，带尾巴数字再往后排。
+        beta < 正式 < enhance < -数字（修复；带日期尾巴的 enhance 修复也排在这一档）
+    例：0.0.2-beta < 0.0.2-beta2 < 0.0.2 < 0.0.2-1 < 0.0.2-beta-enhance-1219；
+        0.0.2-beta-enhance < 0.0.2-beta-enhance-1219。
     """
     s = normalize(v).lower()
     m = re.match(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?(.*)$", s)
@@ -78,7 +82,9 @@ def version_key(v):
         return (core, 1, 0)
     if "enhance" in rest:
         tail = re.search(r"-(\d+)$", rest)
-        return (core, 2, int(tail.group(1)) if tail else 0)
+        if tail:
+            return (core, 3, int(tail.group(1)))
+        return (core, 2, 0)
     if re.match(r"^\d+$", rest):
         return (core, 3, int(rest))
     if rest.startswith("beta"):

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>更新记录 · Kriboard</title>
-<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta-enhance、0.0.2-beta 及其补丁、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
+<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta-enhance-1219、0.0.2-beta-enhance、0.0.2-beta 及其补丁、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
 <link rel="icon" href="assets/icon.jpg">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
@@ -40,7 +40,8 @@
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v002enh">0.0.2-beta-enhance 12-18 · 最新</a>
+    <a href="#v002enh1219">0.0.2-beta-enhance-1219 12-19 · 最新</a>
+    <a href="#v002enh">0.0.2-beta-enhance 12-18</a>
     <a href="#v002p1">0.0.2-beta 补丁 12-16</a>
     <a href="#v002">0.0.2-beta</a>
     <a href="#v001b2">0.0.1-beta2</a>
@@ -49,9 +50,52 @@
   </aside>
 
   <div class="prose">
-    <h2 id="v002enh" style="margin-top:0">0.0.2-beta-enhance（2026-12-18）</h2>
+    <h2 id="v002enh1219" style="margin-top:0">0.0.2-beta-enhance-1219（2026-12-19）</h2>
     <div class="logmeta">
-      <span class="vpill">最新</span>
+      <span class="vpill">最新 · 修复更新</span>
+      <span class="datepill">插件 0.0.2-beta-enhance-1219 · 前端 20261219-133 · 安卓 beta3 · v71 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置，并修正安卓端视频壁纸选不到视频的问题。改动分布在插件前端与安卓外壳两侧，<b>插件与 APP 需同时升级</b>：视频壁纸依赖 v71 的视频选择逻辑，旧 APK（versionCode 70 及以下）点视频格会被拦住并提示安装 v71。</p>
+
+    <div class="loggrid">
+      <div class="lg">
+        <h4>动态壁纸与视频壁纸</h4>
+        <ul>
+          <li>设置 → 壁纸新增第二排<b>「动态壁纸 · 防烧屏」</b>：极光、余烬、潮汐三套；两团柔光在暗底上慢速漂移，屏幕大部分面积持续变化，减少固定高亮区域</li>
+          <li>同一排「视频」格可选一段本地视频作为壁纸：静音循环播放，上限 80 MB；保存在浏览器 IndexedDB 中，重开页面自动恢复</li>
+          <li>无法持久保存时在页面内提示「这次可用」；切回静态壁纸、无壁纸或页面隐藏时视频自动暂停并释放解码</li>
+          <li>视频格下方提供「改用文件选择器选视频」兜底入口；从主视频格选到图片时会提示改走该入口</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>面板不透明度</h4>
+        <ul>
+          <li>设置 → 壁纸下方新增「面板不透明度」：20%–100%，步进 5%，默认 100%；拖动即时生效，松手保存</li>
+          <li>只作用于顶栏、模块与编辑托盘；设置页、抽屉与弹层保持不透明</li>
+          <li>取色器、量化拾色器、色板的颜色本体默认保持 100% 实色，不随面板不透明度变淡；卡片底、描边、通道字母与读数仍跟随变化</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>颜色模块色彩不透明度</h4>
+        <ul>
+          <li>在「面板不透明度」下方单独一条「颜色模块色彩不透明度」：20%–100%，步进 5%，默认 100%</li>
+          <li>只调取色器、量化拾色器、色板三块里的颜色本体（色轮画布、色条轨道、已上色的色块），与「面板不透明度」互不干扰</li>
+          <li>滑条下方附黄色提示：颜色保持 100% 最准，调低会让壁纸底色透进颜色、取色偏色；仅在大块颜色静止烧屏顾虑时下调</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>安卓 beta3 · v71 与界面</h4>
+        <ul>
+          <li>视频壁纸改走系统文档 / 文件管理界面（<code>ACTION_OPEN_DOCUMENT</code>，按 <code>video/*</code> 过滤），绕开 ColorOS 等把请求转交相册图片选择器的行为；无文档界面的机型退回旧请求</li>
+          <li>设置页顶部「设置」大标题字号增大（手机 16 → 20px，大屏 18 → 22px）</li>
+          <li>更新性质判定：版本号末尾带 <code>-数字</code> 的统一判为修复更新（含日期后缀，如 <code>0.0.2-beta-enhance-1219</code>）</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="v002enh">0.0.2-beta-enhance（2026-12-18）</h2>
+    <div class="logmeta">
+      <span class="vpill">0.0.2-beta-enhance</span>
       <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-126 · 安卓 69 · 后端协议 0.4.2</span>
     </div>
     <p style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也不支持在「版本与更新」里显示 APP 版本，只升级插件会出现面板方向与可操作区域不一致。本版起内置<b>新版本提醒</b>。</p>

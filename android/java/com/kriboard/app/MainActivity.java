@@ -402,7 +402,7 @@ public class MainActivity extends Activity {
                 });
             }
 
-            // 设置页显示 APP 版本用（versionName 固定 beta2，versionCode 每版递增）
+            // 设置页显示 APP 版本用（versionName 固定 beta3，versionCode 每版递增）
             @android.webkit.JavascriptInterface
             public int appVersionCode() {
                 try {
@@ -425,10 +425,55 @@ public class MainActivity extends Activity {
                 }
                 fileCb = cb;
                 try {
-                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("image/*");
-                    startActivityForResult(Intent.createChooser(i, "选一张图"), REQ_PICK);
+                    // 按页面 <input accept> 挑选择器：自选壁纸是 image/*，视频壁纸是 video/*（只有一格，所以二选一）
+                    String want = "";
+                    String[] acc = params != null ? params.getAcceptTypes() : null;
+                    if (acc != null) {
+                        for (int k = 0; k < acc.length; k++) {
+                            if (acc[k] != null) want += acc[k].toLowerCase() + ",";
+                        }
+                    }
+                    boolean wantImg = want.indexOf("image") >= 0;
+                    boolean wantVid = want.indexOf("video") >= 0
+                            || want.indexOf(".mp4") >= 0 || want.indexOf(".webm") >= 0
+                            || want.indexOf(".mov") >= 0 || want.indexOf(".m4v") >= 0
+                            || want.indexOf(".mkv") >= 0 || want.indexOf(".3gp") >= 0;
+                    boolean isVideo = wantVid && !wantImg;
+                    // 没写 accept（或写了 */*）：页面要的是「任意文件」——给文档界面自己翻
+                    boolean isAny = !wantImg && !wantVid;
+                    Intent i;
+                    if (isVideo) {
+                        // 视频走 ACTION_OPEN_DOCUMENT（系统文档/文件管理界面，按 video/* 过滤）：
+                        // 部分机型（如 OPPO ColorOS）会把 ACTION_GET_CONTENT 的请求一律转给相册的照片选择器，
+                        // 即使类型写的是 video/* 也只列图片，所以视频这一路绕开它。
+                        // 没有能处理 OPEN_DOCUMENT 的机型（resolveActivity 为空）再退回 GET_CONTENT + video/*
+                        i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("video/*");
+                        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*"});
+                        if (i.resolveActivity(getPackageManager()) == null) {
+                            i = new Intent(Intent.ACTION_GET_CONTENT);
+                            i.addCategory(Intent.CATEGORY_OPENABLE);
+                            i.setType("video/*");
+                            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*"});
+                        }
+                    } else if (isAny) {
+                        // 页面的兜底入口（accept 为空）：全部文件类型，文档界面里自己找视频
+                        i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("*/*");
+                        if (i.resolveActivity(getPackageManager()) == null) {
+                            i = new Intent(Intent.ACTION_GET_CONTENT);
+                            i.addCategory(Intent.CATEGORY_OPENABLE);
+                            i.setType("*/*");
+                        }
+                    } else {
+                        i = new Intent(Intent.ACTION_GET_CONTENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("image/*");
+                    }
+                    String chooserTitle = isVideo ? "选一段视频" : (isAny ? "选视频文件（mp4 / webm 等）" : "选一张图");
+                    startActivityForResult(Intent.createChooser(i, chooserTitle), REQ_PICK);
                     return true;
                 } catch (Exception e) {
                     fileCb = null;

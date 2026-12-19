@@ -112,8 +112,10 @@
   applyHue(curHue());
 
   /* ---------- 壁纸 ----------
-     预设是几段渐变，自定义是压缩过的 dataURL。
-     dataURL 直接进 localStorage：先缩到 1440 宽、JPEG .86，一张 200~400KB */
+     静态预设是几段渐变，自选图是压缩过的 dataURL（直接进 localStorage：缩到 1440 宽、JPEG .86，一张 200~400KB）。
+     动态壁纸是 #wall 上两团慢慢漂移的光晕（纯 CSS transform 动画），给防烧屏用：
+     屏幕大部分面积一直在动，再把「面板不透明度」调低，静态高亮区就只剩几排按钮。
+     视频壁纸：选一段本地视频存进 IndexedDB（localStorage 装不下），由 #wall 里的 <video> 静音循环播放 */
   var WALLKEY = 'kriboard.wall.v1';
   var WALLS = [
     ['none', '无', 'none'],
@@ -124,23 +126,152 @@
     ['amber', '琥珀', 'linear-gradient(150deg,#241a12 0%,#3d2718 40%,#5e3c1f 72%,#7d5527 100%)'],
     ['slate', '岩', 'linear-gradient(170deg,#2a2f36 0%,#1e2329 46%,#12161a 100%)']
   ];
-  function curWall() {
-    try { return localStorage.getItem(WALLKEY) || 'none'; } catch (e) { return 'none'; }
+  /* 动态壁纸三个内置预设：第三项是设置页格子里的静态缩略图（真实效果在 CSS 的 data-wanim 里） */
+  var WANIMS = [
+    ['aurora', '极光', 'radial-gradient(circle at 26% 28%,rgba(40,210,180,.85),transparent 54%),radial-gradient(circle at 76% 72%,rgba(120,90,230,.8),transparent 56%),linear-gradient(170deg,#07131a,#0b1220)'],
+    ['ember', '余烬', 'radial-gradient(circle at 24% 30%,rgba(255,140,54,.8),transparent 55%),radial-gradient(circle at 78% 74%,rgba(214,48,86,.75),transparent 56%),linear-gradient(170deg,#150b08,#1a0f12)'],
+    ['tide', '潮汐', 'radial-gradient(circle at 28% 30%,rgba(50,150,255,.8),transparent 55%),radial-gradient(circle at 74% 72%,rgba(70,92,230,.76),transparent 56%),linear-gradient(170deg,#061120,#0a1226)']
+  ];
+  var WALL_VIDEO_MAX = 80 * 1024 * 1024;   // 视频壁纸上限 80 MB
+  function isAnimWall(id) {
+    for (var i = 0; i < WANIMS.length; i++) if (WANIMS[i][0] === id) return true;
+    return false;
   }
+  var wallNow = 'none';
+  try { wallNow = localStorage.getItem(WALLKEY) || 'none'; } catch (e) { /* 忽略 */ }
+  function curWall() { return wallNow; }
   function wallCss(id) {
     if (!id || id === 'none') return 'none';
     if (id.indexOf('data:') === 0) return 'url("' + id + '")';
     for (var i = 0; i < WALLS.length; i++) if (WALLS[i][0] === id) return WALLS[i][2];
     return 'none';
   }
-  function applyWall(id) {
-    var root = document.documentElement;
-    document.body.style.setProperty('--wall', wallCss(id));
-    if (!id || id === 'none') root.removeAttribute('data-wall');
-    else root.setAttribute('data-wall', '1');
-    try { localStorage.setItem(WALLKEY, id || 'none'); } catch (e) { /* 忽略 */ }
+
+  /* 视频壁纸存储：IndexedDB 里只存一条 'video'（Blob + 文件名/大小） */
+  var wallEl = $('wall'), wallVid = $('wallVid');
+  var vidUrl = null;       // 当前视频的 objectURL（切走壁纸时留着，切回来不用重读）
+  var vidRec = null;       // { name, size, type }，设置页显示用
+  var vidWanted = false;   // 当前壁纸是不是视频
+  var vidDbp = null;
+  function vidDB() {
+    if (vidDbp) return vidDbp;
+    vidDbp = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no-indexeddb')); return; }
+      var rq = indexedDB.open('kriboard-wall', 1);
+      rq.onupgradeneeded = function () {
+        var db = rq.result;
+        if (db.objectStoreNames && !db.objectStoreNames.contains('media')) db.createObjectStore('media');
+      };
+      rq.onsuccess = function () { resolve(rq.result); };
+      rq.onerror = function () { reject(rq.error || new Error('idb-open')); };
+    });
+    return vidDbp;
   }
-  applyWall(curWall());
+  function vidGet() {
+    return vidDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var rq = db.transaction('media', 'readonly').objectStore('media').get('video');
+        rq.onsuccess = function () { resolve(rq.result || null); };
+        rq.onerror = function () { reject(rq.error); };
+      });
+    });
+  }
+  function vidPut(blob, meta) {
+    return vidDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').put({ blob: blob, name: meta.name, size: meta.size, type: meta.type, at: Date.now() }, 'video');
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error || new Error('idb-abort')); };
+      });
+    });
+  }
+  function vidKick() {
+    if (!vidWanted || !vidUrl || !wallVid) return;
+    try {
+      var p = wallVid.play();
+      if (p && p.catch) p.catch(function () { /* 自动播放被拦：等第一次碰屏幕再放 */ });
+    } catch (e) { /* 忽略 */ }
+  }
+  function stopWallVideo() {
+    vidWanted = false;
+    if (wallEl) wallEl.classList.remove('vid');
+    if (wallVid) {
+      try { wallVid.pause(); } catch (e) { /* 忽略 */ }
+      try { wallVid.removeAttribute('src'); wallVid.load(); } catch (e) { /* 忽略 */ }
+    }
+  }
+  function startWallVideo(url) {
+    vidWanted = true;
+    vidUrl = url;
+    if (wallEl) wallEl.classList.add('vid');
+    if (wallVid) {
+      if (wallVid.getAttribute('src') !== url) wallVid.src = url;
+      try { wallVid.currentTime = 0; } catch (e) { /* 忽略 */ }
+      vidKick();
+    }
+  }
+  function loadVideoWall() {
+    return vidGet().then(function (rec) {
+      if (rec && rec.blob) {
+        if (vidUrl) { try { URL.revokeObjectURL(vidUrl); } catch (e) { /* 忽略 */ } }
+        vidRec = rec;
+        vidUrl = URL.createObjectURL(rec.blob);
+        return rec;
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+
+  function applyWall(id, noSave) {
+    var root = document.documentElement;
+    if (!id) id = 'none';
+    var anim = isAnimWall(id);
+    var isVid = id === 'video';
+    wallNow = id;
+    if (!anim && !isVid) document.body.style.setProperty('--wall', wallCss(id));
+    else document.body.style.setProperty('--wall', 'none');
+    if (anim) root.setAttribute('data-wanim', id);
+    else root.removeAttribute('data-wanim');
+    if (isVid) {
+      if (vidUrl) startWallVideo(vidUrl);
+      else {
+        stopWallVideo();
+        vidWanted = true;     // 先记下要视频，等 IndexedDB 读完
+        loadVideoWall().then(function (rec) {
+          if (wallNow !== 'video') return;
+          if (rec) {
+            startWallVideo(vidUrl);
+            // 设置页已经开着的话（极少见，IndexedDB 读得慢时），把「已存视频壁纸」那行补出来
+            var sp = document.getElementById('settingsPage');
+            if (sp && sp.classList.contains('on') && renderSettings) renderSettings();
+          } else {
+            // 没存过视频（或站点数据被清了）：退回无壁纸，别留一块黑屏
+            applyWall('none');
+            if (!noSave) toast('没找到视频壁纸，已换回无壁纸');
+            renderSettings();
+          }
+        });
+      }
+    } else stopWallVideo();
+    if (id !== 'none') root.setAttribute('data-wall', '1');
+    else root.removeAttribute('data-wall');
+    if (!noSave) { try { localStorage.setItem(WALLKEY, id); } catch (e) { /* 忽略 */ } }
+  }
+  if (wallVid) {
+    wallVid.addEventListener('error', function () {
+      if (vidWanted) toast('视频壁纸放不出来，换一段试试');
+    });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) vidKick();
+  });
+  // 个别浏览器拦截静音自动播放：第一次碰屏幕时再推一把
+  document.addEventListener('pointerdown', function () {
+    if (vidWanted && wallVid && wallVid.paused) vidKick();
+  }, { passive: true });
+  applyWall(wallNow, true);
 
   function pickWallpaper(file) {
     if (!file) return;
@@ -166,6 +297,89 @@
     };
     fr.readAsDataURL(file);
   }
+
+  function pickWallVideo(file) {
+    if (!file) return;
+    if (!/^video\//i.test(file.type || '') && !/\.(mp4|webm|m4v|mov|3gp|mkv)$/i.test(file.name || '')) {
+      toast('请选一个视频文件');
+      return;
+    }
+    if (file.size > WALL_VIDEO_MAX) { toast('视频超过 80 MB，换一段短一点的'); return; }
+    var meta = { name: file.name || '视频', size: file.size, type: file.type || '' };
+    toast('正在保存视频壁纸…');
+    vidPut(file, meta).then(function () {
+      if (vidUrl) { try { URL.revokeObjectURL(vidUrl); } catch (e) { /* 忽略 */ } }
+      vidRec = { name: meta.name, size: meta.size, type: meta.type };
+      vidUrl = URL.createObjectURL(file);
+      applyWall('video');
+      renderSettings();
+      toast('视频壁纸已换上');
+    }).catch(function () {
+      // 存不进 IndexedDB（隐私模式 / 老 WebView）：这一次先用上，不写 localStorage，刷新后回到原来的壁纸
+      if (vidUrl) { try { URL.revokeObjectURL(vidUrl); } catch (e) { /* 忽略 */ } }
+      vidRec = { name: meta.name, size: meta.size, type: meta.type };
+      vidUrl = URL.createObjectURL(file);
+      applyWall('video', true);
+      renderSettings();
+      toast('这台设备存不住视频壁纸：这次可用，刷新后需重选');
+    });
+  }
+
+  /* ---------- 面板不透明度 ----------
+     20–100（默认 100 完全不透明）。只调顶栏、模块和编辑托盘；设置页、抽屉、弹层保持不透明。
+     逐块设 opacity 而不是套父容器，见 app.css 里的说明（会截断玻璃档的 backdrop 采样）。
+     取色器 / 量化拾色器 / 色板这三块里的颜色本体不吃这个值（壁纸底色透上来会带偏判色），
+     只淡掉卡片底、描边、读数字——CSS 里按 --uiop / --uiop-p 处理 */
+  var UIOPKEY = 'kriboard.uiop.v1';
+  var UIOP_MIN = 20, UIOP_MAX = 100;
+  function curUiOp() {
+    try {
+      var v = parseInt(localStorage.getItem(UIOPKEY), 10);
+      if (!(v >= UIOP_MIN && v <= UIOP_MAX)) return 100;
+      return v;
+    } catch (e) { return 100; }
+  }
+  function applyUiOp(v, save) {
+    v = Math.max(UIOP_MIN, Math.min(UIOP_MAX, Math.round(v || 100)));
+    var root = document.documentElement;
+    root.style.setProperty('--uiop', String(v / 100));
+    root.style.setProperty('--uiop-p', v + '%');
+    if (v < 100) root.setAttribute('data-uiop', String(v));
+    else root.removeAttribute('data-uiop');
+    if (save !== false) { try { localStorage.setItem(UIOPKEY, String(v)); } catch (e) { /* 忽略 */ } }
+    return v;
+  }
+  applyUiOp(curUiOp(), false);
+
+  /* ---------- 颜色模块色彩不透明度 ----------
+     20–100（默认 100 = 实色）。单独一条滑条，只管取色器 / 量化拾色器 / 色板里的颜色本体
+     （色轮画布、色条轨道、已填色的色块）；卡片底、描边、字母、读数字仍归 --uiop 管。
+     颜色一直 100% 实色且静止不动也可能烧屏，所以允许调低，但壁纸底色会透上来带偏颜色，
+     设置页那条醒目黄字已写明原因和后果。默认 100 时不挂 data-ciop，样式与此前完全一致 */
+  var CIOPKEY = 'kriboard.ciop.v1';
+  var CIOP_MIN = 20, CIOP_MAX = 100;
+  function curColorOp() {
+    try {
+      var v = parseInt(localStorage.getItem(CIOPKEY), 10);
+      if (!(v >= CIOP_MIN && v <= CIOP_MAX)) return 100;
+      return v;
+    } catch (e) { return 100; }
+  }
+  function applyColorOp(v, save) {
+    v = Math.max(CIOP_MIN, Math.min(CIOP_MAX, Math.round((v || 100) / 5) * 5));
+    var root = document.documentElement;
+    root.style.setProperty('--ciop', String(v / 100));
+    if (v < 100) root.setAttribute('data-ciop', String(v));
+    else root.removeAttribute('data-ciop');
+    if (save !== false) {
+      try {
+        if (v >= 100) localStorage.removeItem(CIOPKEY);
+        else localStorage.setItem(CIOPKEY, String(v));
+      } catch (e) { /* 忽略 */ }
+    }
+    return v;
+  }
+  applyColorOp(curColorOp(), false);
 
   /* ---------- 反馈 ---------- */
 
@@ -1190,8 +1404,141 @@
     upl.appendChild(document.createTextNode(own ? '自选' : '自定义'));
     upl.addEventListener('click', function () { fi.click(); });
     wrow.appendChild(upl);
-    sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。'));
+
+    // 动态壁纸：三张内置（两团光晕慢慢漂移）+ 一格选本地视频。
+    // 防烧屏：屏幕大部分面积一直在动，静态高亮只剩面板上那几排按钮
+    sec5.appendChild(H('div', 'wallsub', '动态壁纸 · 防烧屏'));
+    var arow = H('div', 'wallrow');
+    WANIMS.forEach(function (wa) {
+      var b = H('button', 'wallbtn' + (curWall() === wa[0] ? ' on' : ''), '');
+      b.dataset.w = wa[0];
+      var i = b.appendChild(document.createElement('i'));
+      i.style.background = wa[2];
+      b.appendChild(document.createTextNode(wa[1]));
+      b.addEventListener('click', function () { applyWall(wa[0]); renderSettings(); });
+      arow.appendChild(b);
+    });
+    var vi = document.createElement('input');
+    vi.type = 'file'; vi.accept = 'video/*';
+    vi.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    vi.addEventListener('change', function () {
+      var f = vi.files && vi.files[0];
+      if (f) {
+        // 有些安卓机（ColorOS 等）会把 video/* 的请求也交给相册的图片选择器，
+        // 选回来的只能是图片——这时别只说一句「请选视频」，直接指路到下面的文件选择
+        if (/^image\//i.test(f.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name || '')) {
+          toast('弹出来的是图片选择器，选不到视频：点下面「改用文件选择器选视频」');
+        } else {
+          pickWallVideo(f);
+        }
+      }
+      vi.value = '';
+    });
+    sec5.appendChild(vi);
+    // 兜底的一路：不写 accept 的 file input。浏览器 / 部分定制系统只要 input 带了 accept
+    // 就只把相册图片列出来，去掉 accept 会弹系统文件管理（文档界面），能直接翻到 mp4 等视频文件。
+    // APP 里 v71 起的 onShowFileChooser 把「没写 accept」当成任意文件，同样打开文档界面
+    var vi2 = document.createElement('input');
+    vi2.type = 'file';
+    vi2.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    vi2.addEventListener('change', function () {
+      if (vi2.files && vi2.files[0]) pickWallVideo(vi2.files[0]);
+      vi2.value = '';
+    });
+    sec5.appendChild(vi2);
+    var vbtn = H('button', 'wallbtn vidbtn' + (curWall() === 'video' ? ' on' : '') + (vidRec ? ' own' : ''), '');
+    var vdi = vbtn.appendChild(document.createElement('i'));
+    vdi.className = 'play';
+    vbtn.appendChild(document.createTextNode('视频'));
+    // 视频壁纸要靠新版 APP 的 onShowFileChooser 弹视频选择器；
+    // v71 之前的 APP 在 ColorOS 这类系统上会落到只列图片的相册选择器（v69 及更早直接写死 image/*），
+    // 这里先拦住并说明原因
+    var avcVid = appVerCode();
+    var needNewApk = !!(window.KBNative) && avcVid > 0 && avcVid < 71;
+    if (needNewApk) {
+      vbtn.addEventListener('click', function () {
+        toast('视频壁纸要新版 APK（现在是 v' + avcVid + '）：装上新的 kriboard-beta3.apk（v71）后才能选设备里的视频');
+      });
+    } else {
+      vbtn.addEventListener('click', function () { vi.click(); });
+    }
+    arow.appendChild(vbtn);
+    sec5.appendChild(arow);
+    if (needNewApk) {
+      var vw = H('div', 'setempty', '当前 APP 还是 v' + avcVid + '：旧版在部分系统上只会弹出相册的图片选择器。要选设备里的视频，请先安装新版 kriboard-beta3.apk（v71）。');
+      vw.style.color = 'var(--warn)';
+      sec5.appendChild(vw);
+    } else {
+      var vfb = H('button', 'wallfb', '视频格只列图片 / 选不到视频？改用文件选择器选视频');
+      vfb.addEventListener('click', function () { vi2.click(); });
+      sec5.appendChild(vfb);
+    }
+    sec5.appendChild(H('div', 'setempty', (avcVid > 0 ? '当前运行环境：APP beta3 · v' + avcVid : '当前运行环境：浏览器（没有 APP 外壳）') + '。'));
+
+    sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。动态壁纸与「面板不透明度」一起用，屏幕上的静态亮块最少，最不容易烧屏。'));
+    if (vidRec) {
+      var vmb = vidRec.size >= 1048576 ? (vidRec.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(vidRec.size / 1024)) + ' KB';
+      sec5.appendChild(H('div', 'setempty', '已存视频壁纸：' + (vidRec.name || '视频') + ' · ' + vmb + '，静音循环播放；再选一个会替换它。'));
+    }
     body.appendChild(sec5);
+
+    /* 面板不透明度：拖动中 input 实时生效（能直接看到效果），松手 change 才落盘 */
+    var secO = H('div', 'setsec');
+    secO.appendChild(H('div', 'sh', '面板不透明度'));
+    var opRow = H('div', 'volrow');
+    var opNow = curUiOp();
+    var opLab = H('div', 'vollab', '不透明度 ' + opNow + '%');
+    var opR = document.createElement('input');
+    opR.type = 'range';
+    opR.className = 'volrange';
+    opR.min = String(UIOP_MIN); opR.max = String(UIOP_MAX); opR.step = '5';
+    opR.value = String(opNow);
+    opR.addEventListener('input', function () {
+      var vv = applyUiOp(parseInt(opR.value, 10) || 100, false);
+      opLab.textContent = '不透明度 ' + vv + '%';
+    });
+    opR.addEventListener('change', function () {
+      var vv = parseInt(opR.value, 10) || 100;
+      applyUiOp(vv, true);
+      opLab.textContent = '不透明度 ' + vv + '%';
+      toast(vv >= 100 ? '面板不透明度：100%（完全不透明）' : '面板不透明度：' + vv + '%');
+    });
+    opRow.appendChild(opLab);
+    opRow.appendChild(opR);
+    secO.appendChild(opRow);
+    secO.appendChild(H('div', 'setempty', '只把顶栏、模块和编辑托盘变淡，壁纸从它们里面透出来；设置页、抽屉与弹层保持不透明，保证看得清。取色器、量化拾色器、色板这三块里的颜色不吃这个值，免得壁纸底色把颜色带偏（要淡颜色去下一节单独调）；它们只剩卡片底、描边和读数字跟着变淡。'));
+    secO.appendChild(H('div', 'setempty', '防烧屏用法：选一张动态壁纸或视频壁纸，再把这里拉到 70%–80%。动态壁纸配玻璃材质时模糊每帧都要重算，卡的话换「简洁」或「拟物」材质。'));
+    body.appendChild(secO);
+
+    /* 颜色模块色彩不透明度：独立一条滑条，只管三块颜色模块里的颜色本体。
+       默认 100；降下去能减少大块静止鲜艳颜色的烧屏风险，但会透出壁纸、把颜色带偏，
+       所以下面必须跟着醒目黄字写明原因和后果 */
+    var secC = H('div', 'setsec');
+    secC.appendChild(H('div', 'sh', '颜色模块色彩不透明度'));
+    var coRow = H('div', 'volrow');
+    var coNow = curColorOp();
+    var coLab = H('div', 'vollab', '色彩 ' + coNow + '%');
+    var coR = document.createElement('input');
+    coR.type = 'range';
+    coR.className = 'volrange';
+    coR.min = String(CIOP_MIN); coR.max = String(CIOP_MAX); coR.step = '5';
+    coR.value = String(coNow);
+    coR.addEventListener('input', function () {
+      var vv = applyColorOp(parseInt(coR.value, 10) || 100, false);
+      coLab.textContent = '色彩 ' + vv + '%';
+    });
+    coR.addEventListener('change', function () {
+      var vv = parseInt(coR.value, 10) || 100;
+      applyColorOp(vv, true);
+      coLab.textContent = '色彩 ' + vv + '%';
+      toast(vv >= 100 ? '色彩不透明度：100%（颜色实色，最准）' : '色彩不透明度：' + vv + '%（颜色会透出壁纸，取色可能偏色）');
+    });
+    coRow.appendChild(coLab);
+    coRow.appendChild(coR);
+    secC.appendChild(coRow);
+    secC.appendChild(H('div', 'ciopwarn', '⚠ 颜色保持 100% 最准。调低会让壁纸底色透进颜色里，取色会偏；只是担心大块颜色静止烧屏时，再往下调。'));
+    secC.appendChild(H('div', 'setempty', '只管取色器、量化拾色器、色板里的颜色本身（色轮、色条、已上色的色块）；卡片底、描边、字母与读数仍跟上一节「面板不透明度」走。'));
+    body.appendChild(secC);
 
     var sec6 = H('div', 'setsec');
     sec6.appendChild(H('div', 'sh', '反馈'));
@@ -1272,7 +1619,7 @@
     vrows.appendChild(verRow('插件', ctx.plugin || '—'));
     vrows.appendChild(verRow('构建', ($('ver') && $('ver').textContent) || '—'));
     var avc = appVerCode();
-    if (avc) vrows.appendChild(verRow('APP', 'beta2 · v' + avc));
+    if (avc) vrows.appendChild(verRow('APP', 'beta3 · v' + avc));
     secU.appendChild(vrows);
 
     if (!updInfo || updInfo.pending) {

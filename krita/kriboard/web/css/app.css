@@ -7,6 +7,13 @@
   --font:"Noto Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   /* 壁纸与主题色相。--wall 由 JS 写入 url(...)，默认 none 就什么都不画 */
   --wall:none;
+  /* 面板不透明度（顶栏、模块、编辑托盘），1 = 完全不透明；由设置页滑条写入
+     --uiop-p 是同一数值的百分比形态，给 color-mix() 里的卡片底色 / 描边用 */
+  --uiop:1;
+  --uiop-p:100%;
+  /* 颜色模块色彩不透明度（取色器 / 量化拾色器 / 色板里的颜色本体），默认 1 = 实色。
+     单独一条滑条，和 --uiop 互不干扰；只有 <100 时才挂 html[data-ciop] */
+  --ciop:1;
   --tint:rgba(78,134,196,.22);
   /* 主题色往按钮上淡淡染一层，不换底只加色 */
   --actint:rgba(61,174,233,.15);
@@ -190,7 +197,7 @@ body[data-mode="phoneL"].editing #ver{padding:6px 4px}
   border-bottom:1px solid var(--line);
   background:linear-gradient(180deg,var(--s2),transparent);
 }
-.settitle{flex:1;font-size:16px;font-weight:600;color:var(--tx);letter-spacing:.2px}
+.settitle{flex:1;font-size:20px;font-weight:600;color:var(--tx);letter-spacing:.2px}
 .settitle::before{
   content:"KRIBOARD";display:block;margin-bottom:4px;
   font-size:9px;font-weight:600;letter-spacing:2.6px;color:var(--tx3);
@@ -226,6 +233,15 @@ body[data-mode="phoneL"].editing #ver{padding:6px 4px}
 /* 版本 / 延迟这类排查信息：等宽数字，排在最后 */
 .setmeta{font-size:11px;color:var(--tx3);padding:12px 2px 0;line-height:1.6;
   font-variant-numeric:tabular-nums;letter-spacing:.2px}
+/* 色彩不透明度的烧屏 / 偏色警告：醒目黄字，深色底上给一块淡黄底和左边条，别被当成普通说明略过 */
+.ciopwarn{
+  margin:9px 0 0;padding:9px 10px 9px 11px;border-radius:9px;
+  border:1px solid rgba(255,209,64,.55);border-left:4px solid #ffd140;
+  background:rgba(255,209,64,.12);
+  color:#ffd84a;font-size:12px;font-weight:600;line-height:1.65;
+  text-shadow:0 0 10px rgba(255,209,64,.18);
+}
+.ciopwarn b{color:#ffe36e;font-weight:700}
 
 /* 大屏 / 平板横屏：设置与模块面板都收成右侧检查器，别铺满整屏 */
 @media (min-width:860px){
@@ -240,7 +256,7 @@ body[data-mode="phoneL"].editing #ver{padding:6px 4px}
   }
   .sethead{padding:20px 20px 15px;border-bottom:1px solid var(--line);
     background:linear-gradient(180deg,var(--s2),transparent)}
-  .settitle{font-size:18px;letter-spacing:.2px}
+  .settitle{font-size:22px;letter-spacing:.2px}
   .settitle::before{
     content:"KRIBOARD";display:block;margin-bottom:5px;
     font-size:9px;font-weight:600;letter-spacing:2.6px;color:var(--tx3);
@@ -1714,16 +1730,109 @@ button.wide.danger{color:var(--bad)}
 }
 
 /* ================= 壁纸 =================
-   图片铺在 body::before 上，不是 body 的 background-image：
-   后者一旦带上 background-attachment:fixed 就进不了 backdrop 采样，
-   而 position:fixed 的伪元素在屏幕空间里照常被采样到 */
-body::before{
-  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+   单独一层 #wall 固定铺满屏（以前是 body::before，换成真元素是为了在它上面/里面
+   放动态光晕与 <video>）。position:fixed 的层在屏幕空间里照样会被 backdrop 采样到。
+   --wall 由 JS 写入 url(...) / 渐变；默认 none 就什么都不画 */
+#wall{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background-image:var(--wall);
   background-size:cover;background-position:center;background-repeat:no-repeat;
 }
+/* 视频壁纸：静音循环、铺满裁切。不选视频时整个元素不显示，不占解码资源 */
+#wall video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  display:none;background:#000;
+}
+#wall.vid video{display:block}
+
+/* 动态壁纸（防烧屏）：两团很大的柔光各自慢速漂移，screen 大部分面积一直在动，
+   底色压得很暗——大面积低亮度 + 持续移动，静态高亮就只剩面板上那一小块。
+   transform 动画走合成层，不逐帧重画渐变 */
+#wall::before,#wall::after{
+  content:'';position:absolute;display:none;border-radius:50%;pointer-events:none;
+  will-change:transform;
+}
+html[data-wanim] #wall::before,html[data-wanim] #wall::after{display:block}
+@keyframes wallDriftA{
+  0%{transform:translate3d(-14%,-10%,0) scale(1)}
+  50%{transform:translate3d(12%,8%,0) scale(1.22)}
+  100%{transform:translate3d(-14%,-10%,0) scale(1)}
+}
+@keyframes wallDriftB{
+  0%{transform:translate3d(10%,12%,0) scale(1.15)}
+  50%{transform:translate3d(-12%,-8%,0) scale(.96)}
+  100%{transform:translate3d(10%,12%,0) scale(1.15)}
+}
+html[data-wanim] #wall::before{
+  width:130vmax;height:130vmax;left:-45vmax;top:-62vmax;
+  animation:wallDriftA 38s ease-in-out infinite;
+}
+html[data-wanim] #wall::after{
+  width:120vmax;height:120vmax;right:-48vmax;bottom:-58vmax;
+  animation:wallDriftB 47s ease-in-out infinite;
+}
+/* 极光：青绿 + 紫，冷色暗底 */
+html[data-wanim="aurora"] #wall{background-image:linear-gradient(170deg,#06121a 0%,#081a20 46%,#0a1020 100%)}
+html[data-wanim="aurora"] #wall::before{background:radial-gradient(closest-side,rgba(40,210,180,.44),rgba(40,210,180,.12) 54%,transparent 72%)}
+html[data-wanim="aurora"] #wall::after{background:radial-gradient(closest-side,rgba(120,90,230,.42),rgba(120,90,230,.12) 54%,transparent 72%)}
+/* 余烬：橙 + 玫红，暖色暗底 */
+html[data-wanim="ember"] #wall{background-image:linear-gradient(170deg,#150b08 0%,#1b0f0d 46%,#120a10 100%)}
+html[data-wanim="ember"] #wall::before{background:radial-gradient(closest-side,rgba(255,140,54,.40),rgba(255,140,54,.10) 54%,transparent 72%)}
+html[data-wanim="ember"] #wall::after{background:radial-gradient(closest-side,rgba(214,48,86,.38),rgba(214,48,86,.10) 54%,transparent 72%)}
+/* 潮汐：蓝 + 靛，深蓝暗底 */
+html[data-wanim="tide"] #wall{background-image:linear-gradient(170deg,#061120 0%,#081428 46%,#080f22 100%)}
+html[data-wanim="tide"] #wall::before{background:radial-gradient(closest-side,rgba(50,150,255,.42),rgba(50,150,255,.11) 54%,transparent 72%)}
+html[data-wanim="tide"] #wall::after{background:radial-gradient(closest-side,rgba(70,92,230,.40),rgba(70,92,230,.11) 54%,transparent 72%)}
 /* 壁纸开着时，主题自带的背景要让位，否则整块盖住图片 */
 html[data-wall] body{background-image:none!important;background-color:transparent!important}
+
+/* ================= 面板不透明度 =================
+   值由 JS 写成 0–1（默认 1，不设 data-uiop）；百分比那份（--uiop-p）给 color-mix 用。
+   逐块设 opacity 而不是套一层父容器：父级一旦带 opacity 就会成为 backdrop root，
+   玻璃档的 backdrop-filter 采样范围被截断，玻璃就透不出壁纸了。
+   设置页、抽屉、弹层不在名单里——那几块保持不透明，保证字看得清 */
+html[data-uiop] #bar,
+html[data-uiop] .mod,
+html[data-uiop] .tray{opacity:var(--uiop)}
+
+/* 颜色相关模块（取色器 / 量化拾色器 / 色板）：颜色本体不吃面板不透明度。
+   整块降 opacity 的话，壁纸底色会从色环、色条、色块里透上来，判色直接被带偏。
+   做法：.mod 自身保持 opacity:1（画布 / 色条 / 色块都是 100% 实色），只把「其它像素」变淡——
+   卡片底与描边按 --uiop 混成半透明（color-mix；旧内核不认就落回原色，不会坏样式），
+   量化拾色器的通道字母与读数字、色板的空格占位各自降 opacity。
+   选择器写到 .mod.mod-xxx 是为了压过后面主题里 [data-theme] .mod 那几条 */
+html[data-uiop] .mod.mod-colorwheel,
+html[data-uiop] .mod.mod-colorbars,
+html[data-uiop] .mod.mod-palette{opacity:1}
+html[data-uiop] .mod.mod-colorwheel,
+html[data-uiop] .mod.mod-colorbars,
+html[data-uiop] .mod.mod-palette{
+  background-color:color-mix(in srgb,var(--s1) var(--uiop-p),transparent);
+  border-color:color-mix(in srgb,var(--line) var(--uiop-p),transparent);
+}
+/* 简洁档描边本来走主题色淡染（--acline），别被上面的 --line 换掉 */
+html[data-uiop]:not([data-theme]) .mod.mod-colorwheel,
+html[data-uiop]:not([data-theme]) .mod.mod-colorbars,
+html[data-uiop]:not([data-theme]) .mod.mod-palette{
+  border-color:color-mix(in srgb,var(--acline,var(--ac)) var(--uiop-p),transparent);
+}
+/* 拟物档的 --mat-img 是不透明的三段渐变，会把上面混好的卡片底整块盖住，这一档改回纯色底 */
+html[data-uiop][data-theme="instr"] .mod.mod-colorwheel,
+html[data-uiop][data-theme="instr"] .mod.mod-colorbars,
+html[data-uiop][data-theme="instr"] .mod.mod-palette{background-image:none}
+html[data-uiop] .mod-colorbars .csk,
+html[data-uiop] .mod-colorbars .csv,
+html[data-uiop] .mod-palette .pcw.empty{opacity:var(--uiop)}
+
+/* ================= 颜色模块色彩不透明度 =================
+   上面三块的颜色默认保持 100% 实色；可它们一直静止又鲜艳，长时间停在同一块上
+   照样可能烧屏。所以另给一条「色彩不透明度」（--ciop，JS 写 0–1，默认 1 不挂 data-ciop）：
+   只淡颜色本体——取色器的色轮画布、量化拾色器的色条轨道、色板里已填色的色块；
+   卡片底、描边、通道字母、读数字、空格占位仍归 --uiop 管，两条滑条互不干扰。
+   下调后壁纸底色会从颜色里透上来，看到的颜色会偏——设置页用醒目黄字写明原因与后果。 */
+html[data-ciop] .mod.mod-colorwheel .wheel,
+html[data-ciop] .mod.mod-colorbars .cst,
+html[data-ciop] .mod.mod-palette .pcw:not(.empty){opacity:var(--ciop)}
 
 /* ================= 触点反馈 =================
    手机上按下去必须立刻「陷」一下，否则点没点上全靠猜 */
@@ -1776,6 +1885,27 @@ html[data-wall] body{background-image:none!important;background-color:transparen
 .wallbtn i.plus::after{width:2px;height:12px;margin:-6px 0 0 -1px}
 .wallbtn.own i.plus{border-style:solid;border-color:rgba(255,255,255,.18)}
 .wallbtn.own i.plus::before,.wallbtn.own i.plus::after{display:none}
+/* 动态壁纸 / 视频壁纸：第二排。视频那格用播放三角图标，选过视频后边框转实线 */
+.wallbtn i.play{position:relative;box-shadow:none;border:1px dashed rgba(255,255,255,.26);
+  background:linear-gradient(150deg,#0c1822,#10141f)}
+.wallbtn i.play::before{
+  content:'';position:absolute;left:50%;top:50%;width:0;height:0;margin:-5px 0 0 -3px;
+  border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent rgba(255,255,255,.75);
+}
+.wallbtn.vidbtn.own i.play{border-style:solid;border-color:rgba(255,255,255,.18)}
+/* 视频格选不到视频时的兜底入口：文字链接样式，不抢壁纸格子的位置 */
+.wallfb{
+  display:block;margin:8px 0 0;padding:2px 0;border:none;background:none;
+  font-size:11.5px;color:var(--ac);text-align:left;text-decoration:underline;
+  text-decoration-style:dotted;text-underline-offset:3px;line-height:1.5;
+}
+.wallfb:active{filter:brightness(1.25)}
+/* 壁纸两排之间的小标题：「动态壁纸 · 防烧屏」 */
+.wallsub{
+  display:flex;align-items:center;gap:8px;margin:14px 2px 8px;
+  font-size:11px;color:var(--tx3);letter-spacing:.4px;
+}
+.wallsub::after{content:'';flex:1;height:1px;background:var(--line);opacity:.75}
 /* ================= 主题色染色 =================
    换色不能只换几条线。按钮上淡淡染一层，按下去实底加深，
    整块界面立刻能看出「换了主题」 */
