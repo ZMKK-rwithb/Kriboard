@@ -25,6 +25,8 @@ import xml.etree.ElementTree as ET
 
 REPO = "ZMKK-rwithb/Kriboard"
 PROXY = "https://gh-proxy.com/"
+# 提醒卡的「发布页」指向官网更新公告：GitHub Release 页在国内网络多半打不开
+SITE = "https://zmkk-rwithb.github.io/Kriboard/#updates"
 API_LIST = "https://api.github.com/repos/%s/releases?per_page=10" % REPO
 ATOM = "https://github.com/%s/releases.atom" % REPO
 
@@ -202,8 +204,7 @@ def _norm_release(rel):
             except (TypeError, ValueError):
                 size = 0
             assets.append({"name": nm, "size": size})
-    url = rel.get("html_url") or (
-        ("https://github.com/%s/releases/tag/%s" % (REPO, tag)) if tag else "")
+    url = SITE
     return {
         "latest": ver,
         "tag": tag,

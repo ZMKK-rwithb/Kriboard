@@ -98,10 +98,10 @@
     <h2 class="rise"><span class="zh">0.0.2-beta-enhance-1219 改了什么</span><span class="en">What changed in 0.0.2-beta-enhance-1219</span></h2>
     <div class="logmeta rise">
       <span class="vpill">v0.0.2-beta-enhance-1219</span>
-      <span class="datepill">插件 0.0.2-beta-enhance-1219 · 前端 20261219-133 · 安卓 beta3 · v71 · 后端协议 0.4.2</span>
+      <span class="datepill">插件 0.0.2-beta-enhance-1219 · 前端 20261219-134 · 安卓 beta3 · v71 · 后端协议 0.4.2</span>
     </div>
     <div class="lg rise" style="border-left:3px solid var(--accent);margin:18px 0 6px">
-      <h4>2026-12-19 · 前端 20261219-133 · 修复更新</h4>
+      <h4>2026-12-19 · 前端 20261219-134 · 修复更新</h4>
       <p style="margin:0 0 8px"><span class="zh">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置：新增三套<b>动态壁纸</b>（极光、余烬、潮汐）与<b>本地视频壁纸</b>；设置页新增「<b>面板不透明度</b>」与独立的「<b>颜色模块色彩不透明度</b>」两条滑条，颜色本体的取色精度与整体透明度互不干扰。同时修正安卓端视频壁纸选不到视频的问题，并放大了设置页大标题字号。</span><span class="en">A fix release that adds anti burn-in options: three built-in live wallpapers and local video wallpapers, a global panel-opacity slider, and a separate colour-opacity slider for the colour modules so picked colours stay accurate. It also fixes video selection for video wallpapers on Android and enlarges the Settings heading.</span></p>
       <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">改动跨插件与安卓两端，<b>APK 需同时重装</b>（kriboard-beta3.apk，versionName beta3，versionCode 71）。视频壁纸依赖 v71 的视频选择逻辑：视频格改走系统文档 / 文件管理界面，绕开 ColorOS 等系统把请求转交相册图片选择器的行为；旧 APK（v70 及以下）点视频格会被拦住并提示安装 v71。</span><span class="en">The change spans the plugin and the Android shell — <b>reinstall the APK as well</b> (kriboard-beta3.apk, beta3, versionCode 71). Video wallpapers rely on the v71 picker path; older shells (v70 and below) are blocked with a prompt to install v71.</span></p>
     </div>
@@ -142,6 +142,7 @@
         <ul>
           <li>视频壁纸改走系统文档 / 文件管理界面（<code>ACTION_OPEN_DOCUMENT</code>，按 <code>video/*</code> 过滤），绕开 ColorOS 等把请求转交相册图片选择器的行为</li>
           <li>设置页顶部「设置」大标题字号增大（手机 16 → 20px，大屏 18 → 22px）</li>
+          <li>更新提醒卡的「发布页」改为<b>「官网更新页」</b>，指向官网更新公告（国内可直接打开），不再指向 GitHub Release 页</li>
           <li>更新性质判定：版本号末尾带 <code>-数字</code> 的统一判为修复更新（含日期后缀）</li>
         </ul>
       </div>
