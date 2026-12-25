@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鸿蒙进阶与详细参考 · Kriboard</title>
+<meta name="description" content="Kriboard 在鸿蒙上的完整用法：HarmonyOS 4.x 直接装 APK，纯血鸿蒙 NEXT 用华为浏览器免安装，卓易通为什么会发热慢半拍，以及安全浏览拦截、方向锁定与息屏设置。">
+<link rel="icon" href="assets/icon.jpg">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.diagram{overflow-x:auto;margin:14px 0 18px;padding:15px 16px;border-radius:12px;background:#0E1017;border:1px solid rgba(255,255,255,.12);color:#BFD4FF;font-family:Consolas,'SF Mono',monospace;font-size:12px;line-height:1.6;white-space:pre}
+.badge-unrel{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(245,181,63,.15);color:#F5B53F;vertical-align:middle;margin-left:6px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px">
+      <img class="navlogo" src="assets/icon.jpg" alt="Kriboard">
+      <span class="navname">Kriboard</span>
+    </a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="ios.html">iOS 教程</a>
+      <a href="harmony.html" class="on">鸿蒙教程</a>
+      <a href="manual.html#u-harmony">使用手册</a>
+      <a href="developer.html">开发文档</a>
+      <a href="changelog.html">更新记录</a>
+      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="glow"></div>
+  <div class="heroinner">
+    <div class="tag">HarmonyOS · 纯血 NEXT · 卓易通 · 网页免安装</div>
+    <h1 class="small">鸿蒙使用教程</h1>
+    <p class="lead">鸿蒙上的选择其实很简单：<b>能用系统自带华为浏览器开网页，就别绕兼容层里的 APK</b>。纯血鸿蒙 NEXT（5.x）装不了安卓 APK，网页版本来就是它的正常形态；而装着卓易通的机器，网页版少了两层转译，拖起来跟手、声音不拖尾、机器也不容易发烫。</p>
+    <div class="btnrow" style="margin-top:22px">
+      <a class="btn ghost" href="index.html">返回官网首页</a>
+      <a class="btn ghost" href="manual.html#u-harmony">用户手册 · 鸿蒙专篇 →</a>
+      <a class="btn ghost" href="developer.html">开发者文档 →</a>
+    </div>
+  </div>
+</header>
+
+<div class="doc">
+  <aside>
+    <div class="t">本页目录</div>
+    <a href="#which">先分清你是哪种鸿蒙</a>
+    <a href="#next">纯血鸿蒙：三步上手</a>
+    <a href="#zhuoyi">卓易通为什么慢、怎么缓解</a>
+    <a href="#perf">麒麟平板推荐调法</a>
+    <a href="#diff">网页版与 APK 能力对照</a>
+    <a href="#safe">安全浏览拦截局域网 IP</a>
+    <a href="#trouble">连不上排查</a>
+    <a href="#faq">常见问题</a>
+  </aside>
+
+  <div class="prose">
+    <div style="margin:0 0 20px;padding:13px 15px;border-radius:12px;background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.28);font-size:14px;line-height:1.6"><b>只想照着图点几步就上手？</b>本页是系统细节与进阶排查参考；零基础纯图教程在另一页：<a href="harmony.html" style="color:#8cc5ff;font-weight:700;text-decoration:none">华为 / 鸿蒙零基础图解教程 →</a></div>
+    <h2 id="which">先分清你是哪种鸿蒙</h2>
+    <p>同样叫「鸿蒙平板」，系统底层完全不同，装法也完全不同。先对号入座，别一上来就去找安装包：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>系统版本</th><th>能不能装安卓 APK</th><th>推荐怎么用</th></tr></thead>
+        <tbody>
+          <tr><td><b>HarmonyOS 4 / 4.2 及更早</b><br>（自带安卓兼容能力）</td><td>能，直接装 <code>kriboard-beta3.apk</code></td><td>日常推荐先用<b>网页版</b>（免安装、少一层壳）；只有当你必须走 <b>USB 有线</b>或<b>蓝牙自动连接</b>时，才装 APK 用它的原生外壳。</td></tr>
+          <tr><td><b>HarmonyOS NEXT</b><br>（纯血鸿蒙 5.x）</td><td><b>不能</b>（没有 AOSP 安卓运行环境）</td><td>只有<b>网页版</b>这一条路——这不是退而求其次，而是它在纯血鸿蒙上的正常形态，系统自带华为浏览器跑起来非常顺。</td></tr>
+          <tr><td><b>NEXT + 卓易通</b><br>（第三方/系统兼容层容器）</td><td>能装，但要隔着兼容层跑</td><td><b>能用网页版就别用它。</b>在卓易通里开安卓 APK，等于给 WebView 再套一层转译，声音慢半拍、拖动发涩、发热都从这来（下文有图解）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h2 id="next">纯血鸿蒙：三步上手</h2>
+    <ol class="steps2">
+      <li>电脑上装好 Kriboard 插件，在「设置 → 配置 Krita → Python 插件管理器」勾选 <b>Kriboard in PC</b> 并<b>完全退出 Krita 再重启</b>。重启后点菜单 <b>工具 → 脚本 → Kriboard 网页端地址</b>，记下弹窗里那串 <code>192.168.x.x:8765</code>（默认 8765 被占用时会自动顺延，以弹窗显示为准）。</li>
+      <li>平板连上<b>和电脑同一个 Wi-Fi</b>（路由器别开 AP 隔离 / 访客网络），打开电脑防火墙「专用网络」对 Krita / Python 的放行。用系统自带的<b>华为浏览器</b>地址栏输入这串 <code>IP:端口</code>（<code>http://</code> 不用手打，<b>后面不要加任何文件名</b>）。</li>
+      <li>想像独立 App 一样从桌面打开：在华为浏览器底部工具栏或右上角菜单里找「<b>添加到桌面</b>」（部分版本叫「添加到主屏幕」），桌面出现 Kriboard 图标后，以后<b>点图标进</b>。</li>
+    </ol>
+    <p>好消息是：<b>鸿蒙自带华为浏览器是 Chromium 内核，支持网页全屏接口</b>。不用像 iOS 那样非得加到桌面才能去掉地址栏——点面板顶栏右上角的四角箭头按钮，或者进「设置 → 网页版 → 全屏」，都能直接进网页全屏；加到桌面则从桌面图标直接全屏启动，两种姿势都行。</p>
+    <blockquote><p><b>网页版只走 Wi-Fi。</b>USB 有线（adb 端口转发）和蓝牙网络自动扫描是 APK 原生壳调底层接口做的，浏览器网页没有这个权限。另外纯血鸿蒙 NEXT 没有 AOSP 的 adb 通道，就算装了兼容层也做不成电脑对平板的有线转发——真想要有线体验，只有 HarmonyOS 4.x 这类带原生安卓支持的机器装 APK 才有意义。</p></blockquote>
+
+    <hr>
+
+    <h2 id="zhuoyi">卓易通：为什么卡、为什么声音慢、为什么发热</h2>
+    <p>不少麒麟平板用户纳闷：我这颗麒麟芯片性能不差，怎么一装 Kriboard 的安卓 APK（尤其在卓易通里跑）就发热、拖色轮掉帧、拧旋钮声音慢半拍？</p>
+    <p><b>先给结论：多半不是麒麟芯片不行，是你多绕了两层转译。</b>Kriboard 的安卓 APK 并不是一个用 Java/C++ 重写的原生面板，它本质上是一个装着网页的 WebView 容器。在原生浏览器里和在卓易通容器里，一次「手指拖动色轮 → 屏幕变色 + 电脑换色 + 响一声」走的路完全不同：</p>
+
+    <div class="diagram">【路线 A：卓易通里跑 APK（三层转译 / 跨层转发，绕远路）】
+  你的手指 + 眼睛
+       ↕
+  ① 鸿蒙 NEXT 系统图形合成 &amp; 音频输出栈
+       ↕  （跨容器边界：窗口/帧缓冲桥接）
+  ② 卓易通兼容层（AOSP 容器、指令与系统服务转译）
+       ↕  （再走一遍安卓运行时与渲染管线）
+  ③ 安卓 APK 里的 WebView（网页界面还在这一层才画出来）
+       ↕
+     网络（Wi-Fi WebSocket） ↔ 电脑上的 Krita 插件
+  代价：声音要穿容器音频缓冲 → 慢半拍
+        触摸/绘制每帧多跨层转发 → 拖色轮发涩掉帧
+        CPU 多背一层指令转译   → 发热、掉电快
+
+【路线 B：系统自带华为浏览器开网页版（直连，少绕两层）】
+  你的手指 + 眼睛
+       ↕
+  华为浏览器（Chromium 内核，原生绘制网页）
+       ↕
+  鸿蒙 NEXT 系统图形合成 &amp; 音频输出栈（原生直达）
+       ↕
+     网络（Wi-Fi WebSocket） ↔ 电脑上的 Krita 插件</div>
+
+    <p>看懂这张图，三个症状就都解释通了：</p>
+    <ul>
+      <li><b>声音慢半拍</b>：网页里现场合成的音效，在路线 A 里要先变成 WebView 音频流，再穿过安卓音频轨、卓易通容器的音频桥，最后才进鸿蒙系统的扬声器混音。每过一层就有一截缓冲，快速拧旋钮时连续音尤其明显，像回声一样拖在后面。</li>
+      <li><b>拖动发涩</b>：手指的每一次移动都要从鸿蒙窗口 → 兼容层 → WebView 逐级转发，界面画好的帧又要原路送回鸿蒙合成器，帧间隔一大就掉帧。</li>
+      <li><b>发热与耗电</b>：多一层兼容容器常驻，CPU 既跑容器自己的后台守护，又跑转译和 WebView 渲染，同样的活功耗高一截，机身自然更容易热。</li>
+    </ul>
+
+    <h3>不想折腾也想缓解？记住这四招</h3>
+    <p>最推荐的一招当然是<b>直接退回路线 B：换系统自带华为浏览器开同一个地址</b>，上面三项损失当场消失。如果因为手头只有兼容层里的 APK、或者临时离不开它，可以把损失压低这四招：</p>
+    <ol>
+      <li><b>性能切「省电」，材质换「简洁」</b>：进面板「设置 → 性能 / 外观」，把省电外观开成「省电」，材质别用液态玻璃或磨砂（模糊和折射在转译层里非常吃 GPU），换「简洁」或「拟物」，帧率立刻松一口气。</li>
+      <li><b>拖动音效从「连续」改成「抬手响」</b>：「设置 → 音效」里把拖动音效改为抬手才响，避开连续音频流穿过兼容层缓冲造成的滞后感；不在意声音也可以直接关音效省电。</li>
+      <li><b>给容器腾资源、锁后台</b>：在平板的系统「电池 / 应用管理」里把卓易通（或对应容器应用）设为「不允许后台活动」以外的合理保活、性能模式设为「性能 / 高性能」（视机型选项而定），用之前清掉后台其它视频、游戏类大应用，减少 CPU 调度争抢。</li>
+      <li><b>网络与窗口做减法</b>：尽量用稳定的 5GHz Wi-Fi 直连路由器（信号弱时重传也会显得卡）；平板端别一边开小窗分屏一边跑兼容层，给容器一个固定全屏尺寸，避免每次改尺寸都触发跨层重排。</li>
+    </ol>
+
+    <hr>
+
+    <h2 id="perf">麒麟平板怎么调最顺手</h2>
+    <p>麒麟 9020 这一档的平板，用原生华为浏览器跑网页版本身就很充裕。推荐这样设置：</p>
+    <ul>
+      <li><b>设备布局选平板</b>（横屏 12×7），横着拿；右侧整条 4×7 就是常驻图层面板，不用反复滑抽屉。</li>
+      <li>性能档保持<b>自动</b>：手指按下时它会自己测帧率，持续掉帧才临时关掉模糊和折射，松手跑顺了又自动切回来，平时不吃亏。</li>
+      <li>如果觉得还是有点钝，手动锁「<b>省电</b>」——外观硬朗一点，但色轮和拖动跟手度会再上一截。</li>
+      <li>壁纸选纯色或简单渐变，少用大动态模糊玻璃叠壁纸：每一帧合成透底壁纸都要花显卡算力。</li>
+      <li>把<b>华为浏览器</b>在系统「电池」里设为「后台运行不受限制」（允许后台活动），切出去看微信参考图再切回来，面板不容易被系统回收断线。</li>
+    </ul>
+
+    <hr>
+
+    <h2 id="diff">网页版与 APK 能力对照</h2>
+    <p>把差别提前说清楚，省得装完或打开才发现「少了一个按钮」：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>能力</th><th>浏览器网页版</th><th>安卓 APK（含 HarmonyOS 4.x 直装 / 卓易通）</th></tr></thead>
+        <tbody>
+          <tr><td>Wi-Fi 局域网连接</td><td>✓ 支持</td><td>✓ 支持</td></tr>
+          <tr><td>USB 有线（adb reverse，实测约 6ms）</td><td>✗ 浏览器无 adb 权限</td><td>✓ 支持（纯血 NEXT 无 AOSP adb，仅在真安卓环境有效）</td></tr>
+          <tr><td>蓝牙网络共享自动扫描</td><td>✗ 网页不能扫系统蓝牙网络</td><td>✓ 支持（APK 壳原生接口）</td></tr>
+          <tr><td>网页全屏</td><td>✓ 鸿蒙华为浏览器原生支持，也可添加到桌面</td><td>✓ 原生全屏沉浸（连系统导航栏一起藏）</td></tr>
+          <tr><td>屏幕常亮（Wake Lock）</td><td>受浏览器与 HTTP 环境限制，可能拿不到锁</td><td>✓ 原生 FLAG_KEEP_SCREEN_ON，不受网页接口限制</td></tr>
+          <tr><td>震动反馈</td><td>看浏览器支持情况，部分环境无震动</td><td>✓ 原生震动接口</td></tr>
+          <tr><td>更新方式</td><td><b>刷新页面就是最新版</b>（页面由电脑插件实时下发）</td><td>前端同样实时拉取、刷新即新；仅外壳桥接逻辑变更时才需重装 APK</td></tr>
+          <tr><td>运行链路</td><td>短：原生浏览器直达鸿蒙系统</td><td>卓易通内要多过两层转译，发热与延迟更高</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">版本提醒：线上正式版当前是 <code>0.0.2-beta-enhance-1219</code>（配套 APK <code>kriboard-beta3.apk</code>，versionCode 71），请在<a href="index.html" style="color:var(--accent2)">首页</a>或 <a href="https://github.com/ZMKK-rwithb/Kriboard/releases" target="_blank" rel="noopener" style="color:var(--accent2)">GitHub Releases</a> 下载。手册里标注「0.1.0 新」的五合一、工具箱+选项等功能目前还在本地开发中，<b>尚未发布到 GitHub Releases</b>，正式版安装包暂时不含这些新模块。</p>
+
+    <hr>
+
+    <h2 id="safe">浏览器「安全浏览」拦截局域网 IP 怎么办</h2>
+    <p>华为浏览器默认开着「安全浏览」云防护。它识别到你要访问的是一个陌生的内网 <code>http://192.168.x.x:8765</code> 明文地址时，有时会把地址送到云端查一遍，然后弹「风险网站 / 不安全网页」警告页，甚至直接拦截加载——明明是你自己电脑发的页面，也被当成可疑网址。</p>
+    <p>按下面顺序处理，一般前两步就解决：</p>
+    <ol>
+      <li><b>确认地址是你自己电脑的，再点「继续访问 / 仍要打开」</b>：警告页底部通常有「继续访问」「忽略风险」之类的小字按钮（有的收在「详情」里）。点它就能正常进面板。建议只对自己家里电脑的这个地址放行，陌生网址别乱点忽略。</li>
+      <li><b>反复弹或不给继续按钮时，临时关掉安全浏览或加白名单</b>：打开华为浏览器的「设置 → 安全与隐私」（部分版本叫「安全浏览」），把「安全浏览 / 云安全检测」临时关掉，或者把电脑的局域网地址加进信任/例外列表。鸿蒙不同小版本菜单措辞略有差异，找不到时在浏览器设置里搜「安全」两个字。</li>
+      <li><b>不要用微信、QQ 内置浏览器去开</b>：第三方 App 的内置 WebView 常把局域网 http 地址直接拦死或提示「已停止访问该网页」，连「继续访问」的入口都不给。请退回系统自带的<b>华为浏览器</b>打开。</li>
+    </ol>
+    <blockquote><p>关掉安全浏览会不会泄露画作？不会。Kriboard 的面板页面是你电脑上的插件在局域网里直接发给平板的，图像和笔触数据只在你家路由器内部跑，不上传云端；浏览器「安全浏览」检查的是网址本身安不安全，跟你的画传去哪没关系。</p></blockquote>
+
+    <h3>方向锁定与屏幕常亮（息屏）两件事</h3>
+    <ul>
+      <li><b>横屏锁不住、老被系统转回去</b>：面板里「设置 → 屏幕方向 → 强制横屏」只管面板自己的布局方向。有些鸿蒙机型连浏览器窗口本身也会跟着重力感应转，这时要把系统「控制中心」里的<b>自动旋转关闭（锁定方向）</b>，并把平板横过来一次让窗口先转成横屏再锁。浏览器或系统不支持跟随旋转时，还可以用设置里的「手动旋转 / 翻转方向」把面板转 90° 或 180° 适配你手拿着的方向。</li>
+      <li><b>屏幕过一会儿自己黑了（Wake Lock 被忽略）</b>：浏览器网页的屏幕常亮接口（Screen Wake Lock）要求安全上下文（HTTPS），<code>http://192.168.x.x</code> 这种局域网 http 地址本身就不满足条件；再加上鸿蒙的省电策略在后台或特定场景会直接忽略网页申请的常亮锁，所以网页版<b>没法保证永不熄屏</b>。最稳的办法是在平板的系统「显示和亮度 → 休眠」里把自动息屏时间调长（比如 10 分钟）。如果是 HarmonyOS 4.x 直接装的 APK，外壳用的是原生 <code>FLAG_KEEP_SCREEN_ON</code>，不受这个限制。</li>
+      <li><b>切出去回来断线</b>：浏览器退到后台后系统会冻结页面里的 WebSocket，回前台后稍等 1～2 秒会自动重连；没连上就下拉刷新一次。刷新网页的同时也会拉到电脑上的最新前端代码——以后升级了插件，平板上刷新一下就更新了，不用重新下载安装任何东西。</li>
+    </ul>
+
+    <hr>
+
+    <h2 id="trouble">连不上排查</h2>
+    <p>按表格从上往下查，大部分问题在前四条里就能定位：</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>处理办法</th></tr></thead>
+        <tbody>
+          <tr><td>一直转圈 / 地址打不开</td><td>输成了 <code>127.0.0.1</code> 或地址漏了端口</td><td>127.0.0.1 指平板自己！换成电脑的局域网 IP 加端口，如 <code>192.168.1.102:8765</code></td></tr>
+          <tr><td>一直转圈 / 电脑能开平板打不开</td><td>Windows 防火墙拦了专用网络</td><td>Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙，给 Krita / Python 勾上「专用网络」</td></tr>
+          <tr><td>页面能开但显示「未连接」</td><td>路由器开了 AP 隔离 / 访客网络</td><td>进路由器后台关掉「AP 隔离 / 客户端隔离」，或别连访客 Wi-Fi，连主 Wi-Fi</td></tr>
+          <tr><td>浏览器提示风险网站 / 拦截 http</td><td>华为浏览器「安全浏览」云拦截局域网 IP</td><td>看上文「安全浏览拦截」一节：点继续访问，或临时关闭安全浏览</td></tr>
+          <tr><td>打开是空白页或连不上任何端口</td><td>插件没启用或 Krita 改完没重启</td><td>去「设置 → 配置 Krita → Python 插件管理器」确认已勾选 <b>Kriboard in PC</b>，完全退出 Krita 进程再打开</td></tr>
+          <tr><td>换 Wi-Fi 或重启电脑后连不上</td><td>电脑局域网 IP 变了，或端口顺延了</td><td>重新在 Krita「工具 → 脚本 → Kriboard 网页端地址」里看最新地址；想固定 IP 可在路由器里给电脑做 IP-MAC 绑定</td></tr>
+          <tr><td>切出去看参考图，回来就断</td><td>后台被系统冻结</td><td>把华为浏览器加入系统「后台保活 / 不受电池限制」，回面板等 1~2 秒或下拉刷新</td></tr>
+          <tr><td>兼容层 APK 里声音滞后、拖动卡</td><td>卓易通三层转译与音频缓冲</td><td>优先换原生华为浏览器开网页版；必须用 APK 时按上文四招（省电、抬手响、清后台、减窗口）缓解</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h2 id="faq">常见问题</h2>
+    <h3>纯血鸿蒙 NEXT 能不能用 USB 线连电脑</h3>
+    <p>走 Kriboard 的网页版不能。浏览器没有权限给电脑下发 adb 端口转发指令，而纯血鸿蒙 NEXT 本身也没有 AOSP 的 adb 服务通道，所以这条有线链路在 NEXT 上两头都不存在。老老实实用同一个 Wi-Fi 下的局域网连接，正常家用路由器下延迟已经很低。</p>
+
+    <h3>添加到桌面后，图标和名字能改吗</h3>
+    <p>名字在「添加到桌面」弹窗里可以直接改；图标由网页自带的图标资源（favicon / touch icon）自动提供，Kriboard 自带深色底蓝弧图标，不用自己去找图片。</p>
+
+    <h3>以后插件升级了，平板上要怎么更新</h3>
+    <p>网页版什么都不用重装。在电脑上覆盖安装新版插件、按提示重启 Krita 后，回到平板上刷新一下浏览器页面（或关掉桌面图标窗口重开）就是最新界面。电脑端发现前端文件有更新时，也会通过状态包里的时间戳让面板自动刷新。</p>
+
+    <h3>会不会偷偷联网、把画传出去</h3>
+    <p>不会。面板页面是电脑插件发出来的静态网页加一条局域网 WebSocket 连接，不访问外网、不上云，就算家里宽带断网（只要路由器局域网还通着）也照用不误。唯一的联网请求是插件后台定期检查 GitHub 有没有新版本提醒，不影响面板使用，断外网时会静默跳过。</p>
+
+    <h3>遇到问题去哪里提</h3>
+    <p>可以到官方仓库 <a href="https://github.com/ZMKK-rwithb/Kriboard/issues" target="_blank" rel="noopener" style="color:var(--accent2)">GitHub Issues</a> 留言，附上你的鸿蒙版本号（4.x 还是 NEXT 5.x）、用的是网页版还是 APK、以及面板顶栏显示的构建号，定位会快很多。源码与项目主页：<a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener" style="color:var(--accent2)">github.com/ZMKK-rwithb/Kriboard</a>。</p>
+
+    <p style="margin-top:30px"><a href="ios.html" style="color:var(--accent2)">→ 上一页：iOS 使用教程</a>　<a href="manual.html#u-harmony" style="color:var(--accent2)">→ 用户手册鸿蒙专篇</a>　<a href="developer.html" style="color:var(--accent2)">→ 开发者文档</a></p>
+  </div>
+</div>
+
+<footer>
+  <div class="flinks">
+    <a href="index.html">首页</a>
+    <a href="ios.html">iOS 教程</a>
+    <a href="harmony.html">鸿蒙教程</a>
+    <a href="manual.html">使用手册</a>
+    <a href="developer.html">开发者文档</a>
+    <a href="changelog.html">更新记录</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <p>Kriboard · 当前正式版 0.0.2-beta-enhance-1219（0.1.0 本地开发中） · Unlicense 公共领域</p>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

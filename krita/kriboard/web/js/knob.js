@@ -93,7 +93,9 @@
       this.host.style.setProperty('--rot', rot);
     }
     var o = this.o;
-    var txt = o.decimals ? this.value.toFixed(o.decimals) : String(Math.round(this.value));
+    var txt = o.format ? o.format(this.value)
+      : o.decimals ? this.value.toFixed(o.decimals)
+      : String(Math.round((Number(this.value) || 0) * 100) / 100);
     txt += (o.unit ? o.unit : '');
     if (this._txt !== txt) {
       this._txt = txt;

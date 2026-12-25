@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
         box.addView(hint("网络好则推荐，要先填上面这行地址"));
 
         TextView tip = new TextView(this);
-        tip.setText("地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard in PC 面板地址");
+        tip.setText("地址在 Krita 里能看到：\n工具 → 脚本 → Kriboard 网页端地址");
         tip.setTextColor(MUTED);
         tip.setTextSize(12);
         tip.setLineSpacing(dp(4), 1f);

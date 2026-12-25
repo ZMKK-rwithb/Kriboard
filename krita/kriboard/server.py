@@ -144,6 +144,28 @@ MODULE_REGISTRY = [
         "free": {"min": [1, 1], "max": [4, 4]}, "defaultSize": [1, 1],
         "make": {"slots": []},
     },
+    {
+        # 五合一：左轨 0.5×4（颜色球 / 大小轨 / 不透明度轨）+ 右侧 3.5×4
+        # （顶部 3.5×1 常驻量化拾色器 + 下方 3.5×3 三页：色彩 / 大小 / 不透明度）。
+        # 只在 4×4 一档，所有子配置都挂在 opts 里随布局保存。
+        "type": "five", "label": "五合一",
+        "sizes": [[4, 4]], "defaultSize": [4, 4],
+        "make": {
+            "page": "color", "shape": "square", "model": "hsv",
+            "pal": "*hist", "palMode": "hist",
+            "quant": {"model": "HSV", "depth": "U8", "link": False, "pct": False, "auto": True},
+            "sizePresets": [2, 5, 10, 20, 50, 100, 200, 500, 1000],
+            "opPresets": [10, 20, 40, 50, 65, 75, 85, 95, 100],
+            "slots": [],
+        },
+    },
+    {
+        # 工具箱 + 工具选项套件：左侧像素自适应原生图标工具箱 + 右侧当前工具选项。
+        # 具体可选档位由前端 toolkit.sizesFor 按四态下发（手机竖屏 4×4/3×4/4×3/3×3，
+        # 手机横屏 4×4/4×3/5×3/6×3，平板 4..6 × 3..7）；这里的 sizes 只是清单兜底展示。
+        "type": "toolkit", "label": "工具箱+选项", "sizes": [[4, 4], [3, 4], [4, 3], [3, 3]], "defaultSize": [4, 4],
+        "make": {"labels": False, "cols": 3, "groupLabels": False, "compact": False, "groupFilter": "all"},
+    },
 ]
 
 # ---------------------------------------------------------------- 主线程调度
@@ -439,7 +461,7 @@ class Bridge:
         self._push_state(conn)
         # 已经查到过新版本信息就顺手补一份，不用等下一轮检查
         if self._update_info is not None:
-            conn.send(dict(self._update_info, t="update"))
+            conn.send(dict(updatecheck.apply_ignore(self._update_info), t="update"))
 
     # -- 新版本检查 --------------------------------------------------
 
@@ -459,6 +481,7 @@ class Bridge:
                 break
             # 每轮都推：update.check 唤醒后的那一轮哪怕是同一份结果，
             # 界面也在等这条消息把「正在检查…」收尾
+            info = updatecheck.apply_ignore(info)
             self._update_info = info
             self.broadcast(dict(info, t="update"))
             self._update_wake.wait(self.update_interval)
@@ -466,8 +489,8 @@ class Bridge:
     def update_snapshot(self):
         """给设置页用的当前检查结果；还没查完时标 pending。"""
         if self._update_info is not None:
-            return self._update_info
-        return {"ok": False, "pending": True, "current": self.plugin_version}
+            return updatecheck.apply_ignore(self._update_info)
+        return updatecheck.apply_ignore({"ok": False, "pending": True, "current": self.plugin_version})
 
     def _send_layers(self, conn=None):
         try:
@@ -579,6 +602,8 @@ class Bridge:
             "ui.docker_icons": lambda a: p.submit(b.docker_icons, wait=True),
             "update.get": lambda a: self.update_snapshot(),
             "update.check": lambda a: self._wake_update(),
+            "update.ignore": lambda a: self._update_ignore(a),
+            "pal.get": lambda a: p.submit(lambda: b.palette_info(a.get("id")), wait=True, timeout=1.5),
         }
 
     def _wake_update(self):
@@ -586,6 +611,20 @@ class Bridge:
             self._update_wake.set()
             return {"started": True}
         return {"started": False}
+
+    def _update_ignore(self, a):
+        """忽略 / 取消忽略某一个版本：只记版本号，绝不做任何发布或推送动作。
+        忽略后立刻给所有在线面板广播带 ignored/muted 的 update 消息。"""
+        a = a if isinstance(a, dict) else {}
+        clear = bool(a.get("clear")) or a.get("ignore") is False or a.get("ignore") == 0
+        tag = "" if clear else updatecheck.normalize(str(a.get("tag") or (self._update_info or {}).get("latest") or ""))
+        if not clear and not tag:
+            return {"ok": False, "err": "没有可忽略的版本号"}
+        saved = updatecheck.save_ignored(tag)
+        if self._update_info is not None:
+            self._update_info = updatecheck.apply_ignore(self._update_info, ignored=tag if saved else None)
+            self.broadcast(dict(self._update_info, t="update"))
+        return {"ok": saved, "ignored": updatecheck.load_ignored(), "info": self.update_snapshot()}
 
     def _reload(self):
         """热重载后端模块，改完代码不用关 Krita（避免丢未保存的画）。"""

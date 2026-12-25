@@ -39,11 +39,11 @@
     });
   }
 
-  PresetPicker.prototype.openPick = function (slot, current, cb) {
+  PresetPicker.prototype.openPick = function (slot, current, cb, title) {
     this.slot = slot;
     this.cb = cb;
     this.current = current || null;
-    this.titleEl.textContent = '第 ' + (slot + 1) + ' 格';
+    this.titleEl.textContent = title || ('第 ' + (slot + 1) + ' 格');
     this.delBtn.style.display = current ? '' : 'none';
     if (this.ctx.closeLayers) this.ctx.closeLayers();
     this.openedAt = Date.now();

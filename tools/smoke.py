@@ -132,7 +132,7 @@ def main():
     table = ws.wait("ack")["ret"]
     ids = [p["id"] for p in table]
     assert "canvas.rotation" in ids and "brush.rotation" in ids, ids
-    assert "canvas.zoom" not in ids, "canvas.zoom 写入不可靠，不该还挂在参数表里"
+    assert "canvas.zoom" in ids, "canvas.zoom（画面大小）应已按正确倍率单位回归参数表"
     ws.send({"op": "param.set", "id": 61, "args": {"id": "brush.rotation", "v": 90}})
     assert ws.wait("ack")["ok"], "px"
     ws.send({"op": "param.set", "id": 62, "args": {"id": "canvas.rotation", "v": 120}})

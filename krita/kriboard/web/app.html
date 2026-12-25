@@ -10,7 +10,7 @@
 <title>kriboard</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="css/app.css?v=20261219-134">
+<link rel="stylesheet" href="css/app.css?v=20261225-150">
 </head>
 <body>
 <!-- 壁纸层：静态/自选图走 --wall；动态预设是这上面的两团漂移光晕；视频壁纸用里面的 <video> -->
@@ -43,7 +43,7 @@
     </div>
     <div class="bar-right">
       <!-- 版本号是排查用的，不该占顶栏：挪到设置页「连接」那一节 -->
-      <span id="ver" class="ver">20261219-134</span>
+      <span id="ver" class="ver">20261225-150</span>
       <button id="btnReset" class="chip only-edit">重置</button>
       <button id="btnFull" class="chip full" title="全屏">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/></svg>
@@ -188,6 +188,7 @@
       <div id="updTip" class="upd-tip"></div>
       <div class="upd-acts">
         <a id="updLink" class="upd-link" href="#" target="_blank" rel="noopener" hidden>官网更新页 ↗</a>
+        <button id="updIgnore" class="upd-ignore-btn" type="button" data-nosfx>忽略本次更新</button>
         <button id="updOk" class="upd-btn" type="button" data-nosfx>知道了</button>
       </div>
     </div>
@@ -197,15 +198,18 @@
 
 </div>
 
-<script src="js/sfx.js?v=20261219-134"></script>
-<script src="js/transport.js?v=20261219-134"></script>
-<script src="js/knob.js?v=20261219-134"></script>
-<script src="js/colorwheel.js?v=20261219-134"></script>
-<script src="js/colorbars.js?v=20261219-134"></script>
-<script src="js/modules.js?v=20261219-134"></script>
-<script src="js/board.js?v=20261219-134"></script>
-<script src="js/layers.js?v=20261219-134"></script>
-<script src="js/presets.js?v=20261219-134"></script>
-<script src="js/main.js?v=20261219-134"></script>
+<script src="js/sfx.js?v=20261225-150"></script>
+<script src="js/transport.js?v=20261225-150"></script>
+<script src="js/knob.js?v=20261225-150"></script>
+<script src="js/colorwheel.js?v=20261225-150"></script>
+<script src="js/colorbars.js?v=20261225-150"></script>
+<script src="js/modules.js?v=20261225-150"></script>
+<script src="js/five.js?v=20261225-150"></script>
+<script src="js/toolkit.js?v=20261225-150"></script>
+<script src="js/board.js?v=20261225-150"></script>
+<script src="js/layers.js?v=20261225-150"></script>
+<script src="js/presets.js?v=20261225-150"></script>
+<script src="js/preview.js?v=20261225-150"></script>
+<script src="js/main.js?v=20261225-150"></script>
 </body>
 </html>

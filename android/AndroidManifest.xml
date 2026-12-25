@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.kriboard.app"
-    android:versionCode="71"
-    android:versionName="beta3">
+    android:versionCode="72"
+    android:versionName="0.1.0-fresh">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 

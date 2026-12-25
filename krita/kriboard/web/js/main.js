@@ -529,11 +529,12 @@
     confirm: askConfirm,
     trayHeight: function () { return tray ? tray.offsetHeight : 0; },
     onModuleTap: function (item) { moduleSettings(item); },
-    onSlotTap: function () { toast('从下面把模块拖到空格里'); },
+    onSlotTap: function (cx, cy) { handleSlotTapForTray(cx, cy); },
     onEditChange: function (on) {
       $('btnEdit').classList.toggle('on', on);
       $('btnEdit').textContent = on ? '完成' : '编辑';
       document.body.classList.toggle('editing', on);
+      if (!on) clearTrayPending();
     },
   };
 
@@ -874,12 +875,17 @@
     refresh: $('btnPresetRefresh'),
   }, ctx);
   ctx.closeLayers = function () { if (layersPanel) layersPanel.close(); };
-  ctx.pickPreset = function (index, current, cb) { presetsPanel.openPick(index, current, cb); };
+  ctx.pickPreset = function (index, current, cb, title) { presetsPanel.openPick(index, current, cb, title); };
 
   /* ---------- 模块基托盘：编辑态从下面拖模块上来 ---------- */
 
   var tray = document.createElement('div');
   tray.className = 'tray';
+
+  var trayTip = document.createElement('div');
+  trayTip.className = 'tray-tip';
+  trayTip.innerHTML = '<span>点选后点空格放下</span><i>·</i><span>长按拖到指定格</span>';
+  tray.appendChild(trayTip);
 
   var trayList = document.createElement('div');
   trayList.className = 'tray-list';
@@ -1049,6 +1055,47 @@
     if (closed) toast('已应用「' + p.name + '」');
   }
 
+  // 「开发者推荐-套件面板」四态一键铺好：四个方向各写各的核准布局，互不覆盖；当前方向立刻生效。
+  function applySuiteAllModes() {
+    var all = KB.SUITE_LAYOUTS;
+    if (!all) return;
+    var ms = board._store() || {};
+    var ts = Date.now();
+    ['phoneP', 'phoneL', 'tabletL', 'tabletP'].forEach(function (k) {
+      var d = all[k];
+      if (d) ms[k] = { v: 4, cols: d.cols, rows: d.rows, items: cloneItems(d.items), at: ts };
+    });
+    board._writeStore(ms);
+    board.layout = JSON.parse(JSON.stringify(ms[board.mode] || { v: 4, cols: board.cols, rows: board.rows, items: [] }));
+    board.render();
+    board.save();
+    var closed = closeSettings();
+    if (closed) toast('已铺好四种方向的「开发者推荐-套件面板」，当前方向已生效');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () {
+        return fallbackCopy(text);
+      });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      var ok = document.execCommand && document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
   function saveCurrentPreset() {
     var mode = board.mode;
     var m = KB.MODES[mode] || { cols: 4, rows: 8, name: '手机', orientName: '竖屏' };
@@ -1198,7 +1245,8 @@
     var curMode = KB.MODES[board.mode] || { name: '手机', orientName: '竖屏', cols: 4, rows: 8 };
     sec.appendChild(H('div', 'sh', '模块组预设 · ' + curMode.name + curMode.orientName + ' ' + curMode.cols + '×' + curMode.rows));
     var list = presetsFor(board.mode);
-    // 「开发者推荐」写在代码里，跟着版本走，删不掉；「恢复标准布局」用的也是同一份
+    // 「开发者推荐」（旧版）与新增的「开发者推荐-套件面板」都写在代码里，跟着版本走、删不掉。
+    // 旧的「开发者推荐」和「恢复标准布局」一个字没动，新版套件是额外新增的一份。
     var devDefault = (KB.DEFAULT_LAYOUTS && KB.DEFAULT_LAYOUTS[board.mode]) || KB.DEFAULT_LAYOUT;
     var devPreset = {
       id: '__dev', name: '开发者推荐', builtin: true, mode: board.mode,
@@ -1206,7 +1254,16 @@
       rows: (devDefault && devDefault.rows) || board.rows,
       items: (devDefault && devDefault.items) || [],
     };
-    [devPreset].concat(list).forEach(function (p) {
+    var suiteDef = (KB.SUITE_LAYOUTS && KB.SUITE_LAYOUTS[board.mode]) || null;
+    var suitePreset = {
+      id: '__dev_suite', name: '开发者推荐-套件面板', builtin: true, mode: board.mode,
+      cols: (suiteDef && suiteDef.cols) || board.cols,
+      rows: (suiteDef && suiteDef.rows) || board.rows,
+      items: (suiteDef && suiteDef.items) || [],
+    };
+    var builtinPresets = [devPreset];
+    if (suiteDef) builtinPresets.push(suitePreset);
+    builtinPresets.concat(list).forEach(function (p) {
       var row = H('div', 'pre');
       var wrap = H('div', 'pw');
       wrap.appendChild(H('div', 'pname', p.name));
@@ -1218,6 +1275,13 @@
       var use = H('button', 'chip', '应用');
       use.addEventListener('click', function () { applyPreset(p); });
       row.appendChild(use);
+
+      if (p.id === '__dev_suite') {
+        var useAll = H('button', 'chip', '四态全设');
+        useAll.title = '一次把四种方向（手机竖/横、平板横/竖）全部设成套件面板布局';
+        useAll.addEventListener('click', function () { applySuiteAllModes(); });
+        row.appendChild(useAll);
+      }
 
       if (!p.builtin) {
         var del = H('button', 'chip', '删除');
@@ -1238,6 +1302,11 @@
     } else {
       sec.appendChild(H('div', 'setempty',
         '只显示「' + curMode.name + ' · ' + curMode.orientName + '」的预设；其它状态的预设不会出现在这里。'));
+    }
+    if (suiteDef) {
+      sec.appendChild(H('div', 'setempty',
+        '「开发者推荐-套件面板」（0.1.0 新 · 尚未发布到 GitHub Releases）以五合一与工具箱+选项为核心。' +
+        '点「应用」只铺当前这个方向；点「四态全设」一次把手机竖屏、手机横屏、平板横屏、平板竖屏四套全铺好。'));
     }
 
     var save = H('button', 'setbtn pri', '保存当前布局为预设');
@@ -1627,18 +1696,29 @@
     } else if (!updInfo.ok) {
       secU.appendChild(H('div', 'setempty', '这次没查到更新信息（网络不通）。稍后再点「检查更新」，不影响面板使用。'));
     } else if (updInfo.hasUpdate) {
+      var ignNow = isUpdIgnored(updInfo);
       var ucard = H('div', 'updcard ' + (updInfo.kind || 'regular'));
       var utop = H('div', 'updcard-top');
       utop.appendChild(H('span', 'upd-kind ' + (updInfo.kind || 'regular'), kindLabel(updInfo)));
-      utop.appendChild(H('b', 'updcard-ver', 'v' + updInfo.latest));
+      utop.appendChild(H('b', 'updcard-ver', 'v' + updInfo.latest + (ignNow ? '（已忽略）' : '')));
       ucard.appendChild(utop);
       if (updInfo.summary) ucard.appendChild(H('div', 'updcard-sum', updInfo.summary));
       ucard.appendChild(H('div', 'updcard-note',
-        '当前插件 ' + (updInfo.current || ctx.plugin || '—') + ' 不是最新，电脑端插件与安卓 APP 要一起升级。'));
+        ignNow
+          ? '已忽略 v' + updInfo.latest + ' 的自动提醒：重新打开面板不会再弹；等更新的版本发布时会再次提醒，到时也能再忽略。'
+          : '当前插件 ' + (updInfo.current || ctx.plugin || '—') + ' 不是最新，电脑端插件与安卓 APP 要一起升级。'));
       secU.appendChild(ucard);
+      var urow = H('div', 'rowbtns two');
       var seeBtn = H('button', 'setbtn pri', '查看更新提醒');
-      seeBtn.addEventListener('click', function () { showUpd(); });
-      secU.appendChild(seeBtn);
+      seeBtn.addEventListener('click', function () { showUpd(true); });
+      urow.appendChild(seeBtn);
+      var ignBtn = H('button', 'setbtn', ignNow ? '取消忽略' : '忽略本次更新');
+      ignBtn.addEventListener('click', function () {
+        setUpdIgnored(ignNow ? '' : updInfo.latest);
+        toast(ignNow ? '已取消忽略；若此版本仍未安装，重开会再提醒' : '已忽略本次更新；下个更新版本发布时会再提醒');
+      });
+      urow.appendChild(ignBtn);
+      secU.appendChild(urow);
     } else {
       secU.appendChild(H('div', 'setempty',
         '已是最新版本（v' + updInfo.latest + '）' +
@@ -1663,6 +1743,31 @@
     });
     secU.appendChild(chkBtn);
     body.appendChild(secU);
+
+    /* 官网网址：写在设置里，清清楚楚可复制、可一键打开 */
+    var secSite = H('div', 'setsec');
+    secSite.appendChild(H('div', 'sh', '官网'));
+    var siteBox = H('div', 'siteurlbox');
+    siteBox.appendChild(H('div', 'siteurltxt', 'https://zmkk-rwithb.github.io/Kriboard/'));
+    secSite.appendChild(siteBox);
+    var srow = H('div', 'rowbtns two');
+    var cpBtn = H('button', 'setbtn', '复制网址');
+    cpBtn.type = 'button';
+    cpBtn.addEventListener('click', function () {
+      copyText('https://zmkk-rwithb.github.io/Kriboard/').then(function (ok) {
+        toast(ok ? '已复制官网网址' : '浏览器拦了自动复制，长按上面那串网址就能复制');
+      });
+    });
+    srow.appendChild(cpBtn);
+    var openA = H('a', 'setbtn site-open pri', '打开官网 ↗');
+    openA.href = 'https://zmkk-rwithb.github.io/Kriboard/';
+    openA.target = '_blank';
+    openA.rel = 'noopener';
+    srow.appendChild(openA);
+    secSite.appendChild(srow);
+    secSite.appendChild(H('div', 'setempty',
+      '官网里有安装与升级教程、更新公告，以及用户手册与开发者文档。「打开官网」在新标签页打开。'));
+    body.appendChild(secSite);
   }
 
   /* ---------- 全屏 ----------
@@ -1721,9 +1826,10 @@
   $('btnSet').addEventListener('click', openSettings);
   $('btnSetClose').addEventListener('click', closeSettings);
 
-  // 托盘只放「模块大类」，一屏五个，不用滚动。
-  // 早先把「模块 × 规格」全铺成一条横向列表，可列表项带着 touch-action:none，
-  // 手指按在项上根本滑不动——后面的规格既看不到也摸不到。
+// 托盘只放「模块大类」，一屏五个，不用滚动。
+  // 编辑面板升级（0.1.0）：每张卡片直接画出这个模块真实的长相（canvas 缩略图），
+  // 不再是「名称 + 规格数」的纯文字按钮；点一下选规格（可视化规格卡片），
+  // 长按 280ms 拾起后才能拖——快速点按不会误触发拖动。
   // 托盘内容完全跟着后端下发的注册表走。连上之前是空的，
   // welcome 到了重建一次——所以这里必须是可重入的
   // 图层面板最小规格 2×5，手机 4×8 一共才 32 格，塞进去等于把调色区挤没，手机两种方向都不给。
@@ -1733,6 +1839,45 @@
     return true;
   }
 
+  /* ---------- 预览画布登记：托盘 / 规格面板里的 canvas 随尺寸、主题自动重画 ---------- */
+  var _pvRaf = 0;
+  function paintStored(cv) {
+    KB.paintPreview(cv, cv.dataset.type, +cv.dataset.gw, +cv.dataset.gh);
+  }
+  function paintPreview(cv, type, gw, gh) {
+    cv.dataset.pv = '1'; cv.dataset.type = type; cv.dataset.gw = gw; cv.dataset.gh = gh;
+    paintStored(cv);
+  }
+  function repaintPreviews() {
+    _pvRaf = 0;
+    var list = document.querySelectorAll('canvas[data-pv]');
+    for (var i = 0; i < list.length; i++) {
+      var cv = list[i];
+      if (cv.isConnected && cv.clientWidth > 0 && cv.clientHeight > 0) paintStored(cv);
+    }
+  }
+  function queueRepaint() {
+    if (_pvRaf) return;
+    _pvRaf = requestAnimationFrame(repaintPreviews);
+  }
+  window.addEventListener('resize', queueRepaint);
+  var _pvRO = null;
+  if (window.ResizeObserver) {
+    _pvRO = new ResizeObserver(function (ents) {
+      for (var i = 0; i < ents.length; i++) {
+        var cv = ents[i].target;
+        if (cv.dataset.pv && cv.clientWidth > 0 && cv.clientHeight > 0) paintStored(cv);
+      }
+    });
+  }
+  KB.watchPreviewCanvas = function (cv) { if (_pvRO) _pvRO.observe(cv); };
+  // 换主题 / 换主色时，预览里的发光弧、高亮描边也跟着换色
+  try {
+    new MutationObserver(queueRepaint).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-theme', 'data-hue'],
+    });
+  } catch (e) {}
+
   function buildTray(emptyMsg) {
     trayList.innerHTML = '';
     var types = Object.keys(KB.REGISTRY).filter(trayVisible);
@@ -1740,86 +1885,366 @@
       trayList.appendChild(H('div', 'tray-wait', emptyMsg || '等待后端下发模块…'));
       return;
     }
+    // 工具箱+选项是高频套件，提到第 2 位：横屏首屏第 2 张卡、竖屏第一排第 2 格必见，绝不再掉到托盘末尾
+    var tIdx = types.indexOf('toolkit');
+    if (tIdx > 1) { types.splice(tIdx, 1); types.splice(1, 0, 'toolkit'); }
     types.forEach(function (type) {
       var def = KB.REGISTRY[type];
       var base = def.defaultSize || (def.sizes && def.sizes[0]) || [1, 1];
       addTrayItem(type, base[0], base[1], def.label, def);
     });
+    // 竖屏 6 列矩阵：若只差 1~2 格就能凑满整行，用操作提示小格补齐，消除「最后一行孤零零一张卡」
+    if (board.mode === 'phoneP') {
+      var rem = types.length % 6;
+      var lack = rem === 0 ? 0 : (6 - rem);
+      if (lack > 0 && lack <= 2) {
+        for (var k = 0; k < lack; k++) {
+          var note = H('div', 'tray-note');
+          if (k === 0) {
+            note.appendChild(H('b', null, '点卡再点格'));
+            note.appendChild(H('span', null, '点哪格放哪'));
+          } else {
+            note.appendChild(H('b', null, '长按拖动'));
+            note.appendChild(H('span', null, '拖到指定格'));
+          }
+          note.addEventListener('click', function () {
+            toast('两种摆法任选：① 点卡片选好规格，再点面板上的「+」空位；② 长按卡片蓄力拖到目标格');
+          });
+          trayList.appendChild(note);
+        }
+      }
+    }
+    queueRepaint();
   }
   buildTray();
   KB.rebuildTray = buildTray;
 
-  function addTrayItem(type, w, h, label, def) {
-    var multi = !def.free && def.sizes && def.sizes.length > 1;
-    var item = H('div', 'tray-item');
-    item.dataset.type = type;
-    item.appendChild(H('span', 'tn', label));
-    item.appendChild(H('span', 'td', multi ? def.sizes.length + ' 种规格' : w + '×' + h));
-    trayList.appendChild(item);
-    wireTrayItem(item, type, w, h, multi);
+  // 托盘滚动后浏览器可能补发一次合成 click，吞掉它免得误响一声或误触按钮
+  var _swallowClick = false, _swallowTimer = 0;
+  document.addEventListener('click', function (ev) {
+    if (!_swallowClick) return;
+    _swallowClick = false;
+    if (_swallowTimer) { clearTimeout(_swallowTimer); _swallowTimer = 0; }
+    if (ev.cancelable) ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+
+  /* 「点选规格 → 用户亲手点面板空格」的待放置状态：
+     铁律不变——绝不程序自动找空位乱塞！位置要么来自你亲手点的那个空格，要么来自长按拖到的那一格。 */
+  var trayPendingDrop = null;
+
+  function clearTrayPending() {
+    trayPendingDrop = null;
+    var armed = trayList.querySelectorAll('.tray-item.armed');
+    for (var i = 0; i < armed.length; i++) armed[i].classList.remove('armed');
   }
 
-  // 多规格的模块：点一下先选规格，选完直接放到第一个空位
-  function specPicker(type, onPick) {
+  function armTrayPending(type, w, h, el) {
+    clearTrayPending();
+    trayPendingDrop = { type: type, w: w, h: h, el: el };
+    el.classList.add('armed');
+    var fullLabel = KB.REGISTRY[type] ? KB.REGISTRY[type].label : type;
+    toast('已选「' + fullLabel + '」' + w + '×' + h + '：点面板上一个「+」空位放下，或长按这张卡拖过去');
+  }
+
+  // 用户在托盘选好了模块和规格，接着亲手点了面板上的 (cx, cy) 这个空格：就落在这个格子的左上角
+  function handleSlotTapForTray(cx, cy) {
+    if (!trayPendingDrop) {
+      toast('先在下面点一张模块卡选好规格，再点这个空格放下；也可以长按卡片直接拖过来');
+      return;
+    }
+    var p = trayPendingDrop;
+    var fullLabel = KB.REGISTRY[p.type] ? KB.REGISTRY[p.type].label : p.type;
+    var reason = '';
+    if (cx + p.w > board.cols || cy + p.h > board.rows) {
+      reason = '从这里往右/往下摆会超出 ' + board.cols + '×' + board.rows + ' 面板边界';
+    } else if (!board.canPlace(cx, cy, p.w, p.h, null)) {
+      var occ = board.whoAt(cx, cy) || board.whoAt(cx + p.w - 1, cy + p.h - 1);
+      reason = occ ? ('会盖到「' + board.labelOf(occ) + '」，这一块位置不够') : '右下方格子已被其它模块占着，位置不够';
+    }
+    if (reason) {
+      toast('放不下 ' + p.w + '×' + p.h + '：' + reason + '（再点另一个空位，或点取消/再点一次卡片取消）');
+      if (KB.buzz) KB.buzz(8);
+      if (KB.sfx) { try { KB.sfx.play('error'); } catch (e) {} }
+      return;
+    }
+    var it = board.dropAt(p.type, cx, cy, p.w, p.h);
+    clearTrayPending();
+    if (it) {
+      var modEl = board.root.querySelector('.mod[data-id="' + it.id + '"]');
+      if (modEl) {
+        modEl.classList.add('just-landed');
+        window.setTimeout(function () { modEl.classList.remove('just-landed'); }, 560);
+      }
+      toast('已放上「' + fullLabel + '」：第 ' + (it.x + 1) + ' 列第 ' + (it.y + 1) + ' 行 · ' + it.w + '×' + it.h);
+      if (KB.buzz) KB.buzz(14);
+      if (KB.sfx) { try { KB.sfx.play('drop'); } catch (e) {} }
+    }
+  }
+
+  function addTrayItem(type, w, h, label, def) {
+    var traySizes = def.sizesFor ? board._sizesOf(def, null) : (def.sizes || []);
+    var multi = !def.free && traySizes.length > 1;
+    var item = H('div', 'tray-item');
+    item.dataset.type = type;
+    item.dataset.multi = multi ? '1' : '0';
+    var tv = H('div', 'tv');
+    var cv = document.createElement('canvas');
+    tv.appendChild(cv);
+    item.appendChild(tv);
+    var meta = H('div', 'tmeta');
+    // 托盘窄格里显示「工具箱」三字短名（完整名「工具箱+选项」在规格弹窗与提示里保留）
+    meta.appendChild(H('span', 'tn', type === 'toolkit' ? '工具箱' : label));
+    var desc = multi ? traySizes.length + ' 种规格' : (def.free ? '自由规格' : w + '×' + h);
+    meta.appendChild(H('span', 'td', desc));
+    item.appendChild(meta);
+    var pick = H('span', 'tpick');
+    var prog = H('span', 'tprog');
+    item.appendChild(pick);
+    item.appendChild(prog);
+    trayList.appendChild(item);
+    KB.watchPreviewCanvas(cv);
+    wireTrayItem({ el: item, type: type, w: w, h: h, multi: multi, cv: cv, pick: pick, sizes: traySizes });
+  }
+
+  /* ---------- 可视化规格面板：每张卡片就是该规格下模块的样子 ---------- */
+
+  function shapeWord(w, h) {
+    if (w === h) return '方块';
+    return w > h ? (w >= h * 3 ? '横条' : '横版') : (h >= w * 3 ? '竖条' : '竖版');
+  }
+
+  function specPicker(type, cur, onPick, sizesList) {
     var def = KB.REGISTRY[type];
     var box = document.createElement('div');
     box.appendChild(H('h3', null, def.label + ' · 选一个规格'));
-    var grid = H('div', 'specgrid');
-    (def.sizes || []).forEach(function (s) {
-      var b = H('button', 'chip big', s[0] + '×' + s[1]);
+    var grid = H('div', 'specgrid visual');
+    var specArr = sizesList || def.sizes || [];
+    // 2~4 档规格一行排满（2 档两列、3 档三列、4 档四列），不再 3+1 落单撑高弹层
+    if (specArr.length >= 2 && specArr.length <= 4) {
+      grid.style.gridTemplateColumns = 'repeat(' + specArr.length + ', minmax(0, 1fr))';
+    }
+    specArr.forEach(function (s) {
+      var on = cur && cur[0] === s[0] && cur[1] === s[1];
+      var b = H('button', 'spec-card' + (on ? ' on' : ''));
+      b.type = 'button';
+      b.dataset.w = s[0]; b.dataset.h = s[1];
+      var stage = H('span', 'sc-stage');
+      var cv = document.createElement('canvas');
+      KB.watchPreviewCanvas(cv);
+      stage.appendChild(cv);
+      b.appendChild(stage);
+      var meta = H('span', 'sc-meta');
+      meta.appendChild(H('b', null, s[0] + '×' + s[1]));
+      meta.appendChild(H('em', null, shapeWord(s[0], s[1])));
+      b.appendChild(meta);
+      b.appendChild(H('i', 'sc-ok', '✓'));
       b.addEventListener('click', function () {
         sheet.close();
-        // 选完规格不自动找空位：以前那样按「面板中心」最近空位去猜，
-        // 结果不管你想放哪，东西老往面板下面跑。改成记住规格、让用户自己拖到位
+        // 选完不自动找空位：记住规格，让用户自己长按拖到想放的地方
         if (onPick) onPick(s[0], s[1]);
         if (KB.buzz) KB.buzz(10);
       });
       grid.appendChild(b);
     });
     box.appendChild(grid);
-    box.appendChild(H('div', 'hintline', '选好规格后，按住托盘里的「' + def.label + '」拖到想放的那一格再松手。'));
+    box.appendChild(H('div', 'hintline', '点一张卡片选好规格后，再点面板上的「+」空位就能放下；也可以长按托盘里的「' + def.label + '」直接拖到指定位置。'));
     sheet.open(box);
+    // 面板滑出来之后 canvas 才有真实宽高，下一帧统一画
+    requestAnimationFrame(function () {
+      var list = grid.querySelectorAll('canvas');
+      for (var i = 0; i < list.length; i++) {
+        var btn = list[i].parentNode && list[i].parentNode.parentNode;
+        if (btn && btn.dataset) paintPreview(list[i], type, +btn.dataset.w, +btn.dataset.h);
+      }
+    });
   }
 
-  function wireTrayItem(el, type, w, h, multi) {
-    // 规格面板里选过、但还没拖出去的那一版尺寸
-    var pending = null;
+  function whyText(r) {
+    if (!r) return '这里放不下';
+    if (r.reason === 'outside') return '拖到面板外面了';
+    if (r.reason === 'blocked') return '这一格被「' + (r.by || '别的模块') + '」占着，换个空位';
+    if (r.reason === 'tight') return '这格周围放不下最小号，先清出一块空位';
+    return '这里放不下';
+  }
+
+  var TRAY_HOLD_MS = 280;
+
+  function wireTrayItem(O) {
+    var el = O.el, type = O.type, w = O.w, h = O.h, multi = O.multi, cv = O.cv, pick = O.pick, traySizes = O.sizes || null;
+    var pending = null;   // 规格面板里选过、还没拖出去的那一版尺寸
+    var press = null;
+
+    function label() { return KB.REGISTRY[type].label; }
+
+    // 托盘小图：多规格没选时用代表比例；选过规格就按选好的比例画，卡片自己跟着变
+    function paintCard() {
+      var d = pending || KB.trayAspect(type);
+      paintPreview(cv, type, d[0], d[1]);
+    }
+    paintCard();
+
+    function setPending(pw, ph) {
+      pending = [pw, ph];
+      paintCard();
+      pick.textContent = '✓ ' + pw + '×' + ph;
+      pick.classList.add('on');
+      el.classList.add('picked');
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      window.setTimeout(function () { el.classList.remove('flash'); }, 460);
+    }
+    function clearPending() {
+      if (!pending) return;
+      pending = null;
+      paintCard();
+      pick.classList.remove('on');
+      pick.textContent = '';
+      el.classList.remove('picked');
+    }
+
+    function handleTap() {
+      if (multi) {
+        specPicker(type, pending, function (sw, sh) {
+          setPending(sw, sh);
+          armTrayPending(type, sw, sh, el);
+        }, traySizes);
+      } else {
+        // 单规格：点一下进入「待放置」，再点一次取消；位置由用户点空格或长按拖指定
+        if (trayPendingDrop && trayPendingDrop.el === el) {
+          clearTrayPending();
+          clearPending();
+          toast('已取消「' + label() + '」的待放置');
+          return;
+        }
+        setPending(w, h);
+        armTrayPending(type, w, h, el);
+      }
+    }
+
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
     el.addEventListener('pointerdown', function (e) {
       if (e.button != null && e.button !== 0) return;
+      if (press) return;
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
-      el.classList.add('grabbing');
-      board.setMapping(true);                    // 拖起来才让格子层接收命中
-      document.body.classList.add('traydrag');   // 拖的时候面板不许跟着滚，坐标才稳
+      el.classList.add('pressing');
 
       var uw = pending ? pending[0] : w;
       var uh = pending ? pending[1] : h;
-      var step = board._step();
+      var step0 = board._step();
       var gap = KB.GRID.gap;
-
-      var ghost = document.createElement('div');
-      ghost.className = 'ghost';
-      document.body.appendChild(ghost);
-      var hint = document.createElement('div');
-      hint.className = 'drop-hint off';
-      board.root.appendChild(hint);
-
-      var moved = false;
-      var verdict = null;      // 最后一次判定，松手就按它落地，绝不再算一遍
-
-      function paintGhost(gw, gh) {
-        ghost.style.width = Math.max(56, gw * step - gap) + 'px';
-        ghost.style.height = Math.max(30, gh * step - gap) + 'px';
-        ghost.textContent = KB.REGISTRY[type].label + ' ' + gw + '×' + gh;
+      var pointerType = e.pointerType || 'mouse';
+      var downX = e.clientX, downY = e.clientY, lx = e.clientX, ly = e.clientY;
+      // 托盘可滚动方向：沿这个方向滑手指 = 滚列表（不再被卡片 touch-action:none 卡死）
+      var scrollAxis = null;
+      var csT = window.getComputedStyle(trayList);
+      if ((csT.overflowX === 'auto' || csT.overflowX === 'scroll') && trayList.scrollWidth > trayList.clientWidth + 2) {
+        scrollAxis = 'x';
+      } else if ((csT.overflowY === 'auto' || csT.overflowY === 'scroll') && trayList.scrollHeight > trayList.clientHeight + 2) {
+        scrollAxis = 'y';
       }
-      function placeGhost(x, y) {
-        ghost.style.left = (x - 26) + 'px';
-        ghost.style.top = (y - 26) + 'px';
+      var scrollingTray = false, prevMX = e.clientX, prevMY = e.clientY, trayMoved = false;
+      var startT = performance.now();
+      var picked = false, dead = false;
+      var raf = 0, lastT = 0;
+      var ghost = null, gcv = null, hint = null, hcv = null, htag = null;
+      var gw = 0, gh = 0, gx = 0, gy = 0, vx = 0, vy = 0, tx = 0, ty = 0, rot = 0;
+      var verdict = null;      // 最后一次判定，松手就按它落地，绝不再算一遍
+      var fitKey = '', hintKey = '', hintState = '';
+
+      var P = { cancelled: false };
+      press = P;
+
+      /* 按住 → 蓄力条走满 → 拾起。中途手指滑走就当没按过 */
+      function holdLoop(now) {
+        if (dead || picked) return;
+        var p = Math.min(1, Math.max(0, (now - startT) / TRAY_HOLD_MS));
+        el.style.setProperty('--p', p.toFixed(3));
+        if (p >= 0.12) el.classList.add('holding');
+        if (p >= 1) { pickUp(); return; }
+        raf = requestAnimationFrame(holdLoop);
+      }
+      raf = requestAnimationFrame(holdLoop);
+
+      function setAnchor(cx, cy) {
+        var touch = pointerType !== 'mouse';
+        var lift = touch ? 46 : 18;
+        tx = cx;
+        ty = cy - gh / 2 - lift;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        tx = Math.max(gw / 2 + 4, Math.min(vw - gw / 2 - 4, tx));
+        ty = Math.max(gh / 2 + 6, Math.min(vh - gh / 2 - 6, ty));
+      }
+
+      function applyGhost(sc) {
+        if (!ghost) return;
+        ghost.style.transform = 'translate3d(' + (gx - gw / 2).toFixed(2) + 'px,' + (gy - gh / 2).toFixed(2) + 'px,0) rotate(' + rot.toFixed(2) + 'deg) scale(' + (sc || 1).toFixed(3) + ')';
+      }
+
+      function createGhost() {
+        // 跟手幽灵用「缩小版」：长边不超过 260px，手机上也看得清全貌又不挡面板
+        var cs = Math.max(30, Math.min(Math.max(step0, 52), 260 / Math.max(uw, uh)));
+        gw = uw * cs; gh = uh * cs;
+        ghost = H('div', 'tray-ghost pick');
+        ghost.style.width = gw + 'px';
+        ghost.style.height = gh + 'px';
+        ghost.appendChild(H('div', 'tg-aura'));
+        var inner = H('div', 'tg-in');
+        gcv = document.createElement('canvas');
+        inner.appendChild(gcv);
+        ghost.appendChild(inner);
+        document.body.appendChild(ghost);
+        KB.paintPreview(gcv, type, uw, uh);
+        setAnchor(lx, ly);
+        gx = tx; gy = ty;
+        applyGhost(1);
+        requestAnimationFrame(function () { if (ghost) ghost.classList.remove('pick'); });
+      }
+
+      function createHint() {
+        hint = document.createElement('div');
+        hint.className = 'drop-hint off';
+        hcv = document.createElement('canvas'); hcv.className = 'dh-cv';
+        htag = H('span', 'dh-size');
+        hint.appendChild(hcv);
+        hint.appendChild(htag);
+        board.root.appendChild(hint);
+      }
+
+      // 幽灵小图跟着「最终能落下的规格」变：边缘自动缩一号时看得出来
+      function paintGhostFit(rw, rh) {
+        var key = rw + 'x' + rh;
+        if (key === fitKey) return;
+        var first = !fitKey;
+        fitKey = key;
+        if (gcv) KB.paintPreview(gcv, type, rw, rh);
+        if (!first && ghost) {
+          ghost.classList.remove('bump'); void ghost.offsetWidth; ghost.classList.add('bump');
+        }
+      }
+
+      function paintHintBox(rw, rh, ok) {
+        var key = (ok ? 'ok|' : 'bad|') + rw + 'x' + rh;
+        if (key === hintKey) return;
+        hintKey = key;
+        var W = Math.max(12, rw * step0 - gap), Hh = Math.max(12, rh * step0 - gap);
+        KB.paintPreview(hcv, type, rw, rh, { w: W, h: Hh });
+        htag.textContent = rw + '×' + rh;
+      }
+
+      function setHintState(st) {
+        if (hintState === st) return;
+        hintState = st;
+        hint.className = 'drop-hint ' + st;
       }
 
       /* 预览和落地调的是同一个 board.resolveDrop：看到多大的框、框在哪，放下就是什么。
-         判定不通过时框变红，松手就是一句拒绝，模块不会跑到别的地方去。 */
-      function judge(cx, cy) {
+         判定不通过时框变红并抖一下，松手就是一句拒绝，模块不会跑到别的地方去。 */
+      function updateDrag(cx, cy) {
+        lx = cx; ly = cy;
+        if (!picked) return;
+        setAnchor(cx, cy);
         var c = board.cellOfPoint(cx, cy);
         var r = c ? board.resolveDrop(type, c.x, c.y, uw, uh)
                   : { ok: false, reason: 'outside' };
@@ -1833,54 +2258,153 @@
           });
         }
         if (r.ok) {
-          paintGhost(r.w, r.h);
+          paintGhostFit(r.w, r.h);
           board.place(hint, { x: r.x, y: r.y, w: r.w, h: r.h });
-          hint.className = 'drop-hint ok';
+          paintHintBox(r.w, r.h, true);
+          setHintState('ok');
         } else if (c) {
-          paintGhost(uw, uh);
-          board.place(hint, {
-            x: c.x, y: c.y,
-            w: Math.max(1, Math.min(uw, board.cols - c.x)),
-            h: Math.max(1, Math.min(uh, board.rows - c.y)),
-          });
-          hint.className = 'drop-hint bad';
+          paintGhostFit(uw, uh);
+          var hw = Math.max(1, Math.min(uw, board.cols - c.x));
+          var hh = Math.max(1, Math.min(uh, board.rows - c.y));
+          board.place(hint, { x: c.x, y: c.y, w: hw, h: hh });
+          paintHintBox(hw, hh, false);
+          setHintState('bad');
         } else {
-          hint.className = 'drop-hint off';
+          paintGhostFit(uw, uh);
+          setHintState('off');
         }
-        return r;
       }
 
-      function whyText(r) {
-        if (!r) return '这里放不下';
-        if (r.reason === 'outside') return '拖到面板外面了';
-        if (r.reason === 'blocked') return '这一格被「' + (r.by || '别的模块') + '」占着，换个空位';
-        if (r.reason === 'tight') return '这格周围放不下最小号，先清出一块空位';
-        return '这里放不下';
+      /* 弹簧跟手：幽灵追着手指锚点走（略滞后 + 过冲），速度越快倾斜越大、光晕越亮 */
+      function tick(now) {
+        if (dead || !picked) return;
+        if (!lastT) lastT = now;
+        var dt = Math.min(40, Math.max(8, now - lastT)); lastT = now;
+        var n = Math.max(1, Math.round(dt / 16.67));
+        for (var i = 0; i < n; i++) {
+          vx += (tx - gx) * 0.40; vy += (ty - gy) * 0.40;
+          vx *= 0.64; vy *= 0.64;
+          gx += vx; gy += vy;
+        }
+        var spd = Math.min(1, Math.sqrt(vx * vx + vy * vy) / 26);
+        rot = Math.max(-8, Math.min(8, vx * 0.36));
+        applyGhost(1 + spd * 0.05);
+        if (ghost) ghost.style.setProperty('--spd', spd.toFixed(3));
+        raf = requestAnimationFrame(tick);
       }
 
-      placeGhost(e.clientX, e.clientY);
-      judge(e.clientX, e.clientY);   // 一按下去就先给出判定，手指不动也看得到落点
+      function pickUp() {
+        picked = true;
+        cancelAnimationFrame(raf);
+        el.classList.remove('pressing', 'holding');
+        el.classList.add('grabbing');
+        el.style.setProperty('--p', 0);
+        if (KB.buzz) KB.buzz(12);
+        if (KB.sfx) { try { KB.sfx.play('drag'); } catch (err) {} }
+        board.setMapping(true);                    // 拖起来才让格子层接收命中
+        document.body.classList.add('traydrag');   // 拖的时候面板不许跟着滚，坐标才稳
+        createGhost();
+        createHint();
+        updateDrag(lx, ly);
+        lastT = 0;
+        raf = requestAnimationFrame(tick);
+      }
 
-      function onMove(ev) {
-        var mx = ev.clientX - e.clientX, my = ev.clientY - e.clientY;
-        if (!moved && Math.abs(mx) + Math.abs(my) < 6) return;
-        if (!moved) {
-          moved = true;
-          if (KB.sfx) { try { KB.sfx.play('drag'); } catch (err) {} }
+      function flyingGhost(cx, cy, sc, ms) {
+        var g = ghost;
+        if (!g) return;
+        var sx = gx, sy = gy, sr = rot;
+        var t0 = performance.now();
+        g.classList.add('flying');
+        g.style.setProperty('--spd', 0);
+        function frame(now) {
+          var p = Math.min(1, (now - t0) / ms);
+          var e = 1 - Math.pow(1 - p, 3);
+          var x = sx + (cx - sx) * e, y = sy + (cy - sy) * e;
+          var s = (1 + (sc - 1) * e) * (1 - 0.05 * Math.sin(p * Math.PI));
+          var rt = sr * (1 - e);
+          g.style.transform = 'translate3d(' + (x - gw / 2).toFixed(2) + 'px,' + (y - gh / 2).toFixed(2) + 'px,0) rotate(' + rt.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
+          g.style.opacity = (1 - 0.8 * e).toFixed(3);
+          if (p < 1) requestAnimationFrame(frame);
+          else if (g.parentNode) g.parentNode.removeChild(g);
         }
-        placeGhost(ev.clientX, ev.clientY);
-        judge(ev.clientX, ev.clientY);
+        requestAnimationFrame(frame);
+      }
+
+      function abortPress() {
+        dead = true;
+        cancelAnimationFrame(raf);
+        off();
+        el.classList.remove('pressing', 'holding');
+        el.style.setProperty('--p', 0);
+        if (press === P) press = null;
       }
 
       function off() {
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
-        document.removeEventListener('pointercancel', onUp);
+        document.removeEventListener('pointercancel', onCancel);
         document.body.classList.remove('traydrag');
         board.setMapping(false);
       }
 
+      function onMove(ev) {
+        if (ev.pointerId !== e.pointerId || dead) return;
+        lx = ev.clientX; ly = ev.clientY;
+        if (!picked) {
+          var adx = Math.abs(lx - downX), ady = Math.abs(ly - downY);
+          if (scrollingTray) {
+            if (scrollAxis === 'x') trayList.scrollLeft -= (lx - prevMX);
+            else trayList.scrollTop -= (ly - prevMY);
+            prevMX = lx; prevMY = ly;
+            trayMoved = true;
+            return;
+          }
+          if (scrollAxis === 'x' && adx > 8 && adx > ady * 1.15) {
+            cancelAnimationFrame(raf); raf = 0;
+            scrollingTray = true;
+            el.classList.remove('pressing', 'holding');
+            el.style.setProperty('--p', 0);
+            prevMX = lx; prevMY = ly;
+            return;
+          }
+          if (scrollAxis === 'y' && ady > 8 && ady > adx * 1.15) {
+            cancelAnimationFrame(raf); raf = 0;
+            scrollingTray = true;
+            el.classList.remove('pressing', 'holding');
+            el.style.setProperty('--p', 0);
+            prevMX = lx; prevMY = ly;
+            return;
+          }
+          if (adx + ady > 12) abortPress();
+          return;
+        }
+        updateDrag(lx, ly);
+      }
+
       function onUp(ev) {
+        if (ev.pointerId !== e.pointerId) return;
+        cancelAnimationFrame(raf);
+        off();
+        el.classList.remove('pressing', 'holding', 'grabbing');
+        el.style.setProperty('--p', 0);
+        if (press === P) press = null;
+        if (scrollingTray) {
+          if (trayMoved) {
+            _swallowClick = true;
+            if (_swallowTimer) clearTimeout(_swallowTimer);
+            _swallowTimer = window.setTimeout(function () { _swallowClick = false; }, 350);
+          }
+          return;
+        }
+        if (dead) return;
+
+        if (!picked) {
+          // 快速点按：多规格 → 打开可视化规格面板；其余 → 提示长按拖
+          handleTap();
+          return;
+        }
+
         if (KB.diag) {
           var f = { t: 'up', cx: Math.round(ev.clientX), cy: Math.round(ev.clientY) };
           var c0 = board.cellOfPoint(ev.clientX, ev.clientY);
@@ -1893,45 +2417,66 @@
           KB.diagFrames.push(f);
           window.setTimeout(function () { if (KB.diag) diagShow(); }, 80);
         }
-        off();
-        el.classList.remove('grabbing');
-        ghost.remove();
-        hint.remove();
 
-        if (!moved) {
-          // 点一下：多规格的先让他选，选完再按住拖
-          if (!pending && multi) {
-            specPicker(type, function (sw, sh) {
-              pending = [sw, sh];
-              toast('按住「' + KB.REGISTRY[type].label + '」拖到想放的那一格再松手');
-            });
-            return;
+        var r = verdict && verdict.r;
+        if (r && r.ok && board.dropAt(type, r.x, r.y, r.w, r.h)) {
+          if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+          var item = board.layout.items[board.layout.items.length - 1];
+          if (item && item.type === type && item.x === r.x && item.y === r.y) {
+            var modEl = board.root.querySelector('.mod[data-id="' + item.id + '"]');
+            if (modEl) {
+              modEl.classList.add('just-landed');
+              window.setTimeout(function () { modEl.classList.remove('just-landed'); }, 560);
+            }
           }
-          toast('按住「' + KB.REGISTRY[type].label + '」拖到想放的那一格再松手');
-          if (KB.buzz) KB.buzz(8);
+          // 幽灵飞进落点、边飞边缩，和刚出现的模块接上
+          var rb = board.root.getBoundingClientRect();
+          var stp = board._step();
+          var fx = rb.left + r.x * stp + (r.w * stp - gap) / 2;
+          var fy = rb.top + r.y * stp + (r.h * stp - gap) / 2;
+          var fs = (r.w * stp - gap) / gw;
+          flyingGhost(fx, fy, Math.max(0.32, Math.min(1.7, fs)), 200);
+          ghost = null;
+          clearPending();
+          clearTrayPending();
+          toast(label() + ' 落在第 ' + (r.x + 1) + ' 列 第 ' + (r.y + 1) +
+            ' 行 · ' + r.w + '×' + r.h);
+          if (KB.buzz) KB.buzz(14);
+          if (KB.sfx) { try { KB.sfx.play('drop'); } catch (err) {} }
           return;
         }
 
-        var r = verdict && verdict.r;
-        if (r && r.ok) {
-          if (board.dropAt(type, r.x, r.y, r.w, r.h)) {
-            pending = null;
-            toast(KB.REGISTRY[type].label + ' 落在第 ' + (r.x + 1) + ' 列 第 ' + (r.y + 1) +
-              ' 行 · ' + r.w + '×' + r.h);
-            if (KB.buzz) KB.buzz(12);
-            if (KB.sfx) { try { KB.sfx.play('drop'); } catch (err) {} }
-            return;
-          }
-        }
         // 放不下就明说。绝不「就近找个空位把它塞过去」——那正是它到处乱跑的根源。
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        if (ghost) {
+          var gg = ghost;
+          ghost = null;
+          gg.classList.add('reject');
+          window.setTimeout(function () { if (gg.parentNode) gg.parentNode.removeChild(gg); }, 280);
+        }
+        el.classList.remove('reject'); void el.offsetWidth; el.classList.add('reject');
+        window.setTimeout(function () { el.classList.remove('reject'); }, 400);
         toast(whyText(r));
+        clearTrayPending();
         if (KB.sfx) { try { KB.sfx.play('error'); } catch (err) {} }
+      }
+
+      function onCancel(ev) {
+        if (ev.pointerId !== e.pointerId) return;
+        scrollingTray = false;
+        cancelAnimationFrame(raf);
+        off();
+        el.classList.remove('pressing', 'holding', 'grabbing');
+        el.style.setProperty('--p', 0);
+        if (press === P) press = null;
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
       }
 
       // 和面板里拖模块一样挂 document：手指一滑出托盘项，事件就断在元素边界上了
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
-      document.addEventListener('pointercancel', onUp);
+      document.addEventListener('pointercancel', onCancel);
     });
   }
 
@@ -2281,6 +2826,10 @@
     // 色板：选色板 / 新建 / 长按删色块
     if (item.type === 'palette') palettePanel(box, item);
 
+    // 五合一套件：取色器形状/模型 + 量化拾色器 + 色带色板 + 快捷笔刷位
+    if (item.type === 'five') fivePanel(box, item);
+    if (item.type === 'toolkit' && KB.toolkitPanel) KB.toolkitPanel(box, item);
+
     var delBox = H('div', 'rowbtns');
     var dbtn = H('button', 'danger wide', '删除模块');
     dbtn.addEventListener('click', function () {
@@ -2323,40 +2872,99 @@
 
   /* ---------- 色板的设置面板 ---------- */
 
-  function palettePanel(box, item) {
+function palettePanel(box, item, targetOpt, hooks) {
     if (!item.opts) item.opts = {};
-    var opt = item.opts;
+    var opt = targetOpt || item.opts;
+    hooks = hooks || {};
     var wrap = H('div');
     box.appendChild(wrap);
+    var indepData = null, indepBusy = false, indepErrAt = 0;
 
-    function capOf() { return (item.w | 0) * (item.h | 0) * 4; }
+    function loadIndep(id, force) {
+      if (!id || id === '*hist' || !link.cmd) return;
+      var now = Date.now();
+      if (indepBusy || (!force && now < indepErrAt)) return;
+      if (!force && indepData && indepData.id === id && now - (indepData._at || 0) < 2000) return;
+      indepBusy = true;
+      link.cmd('pal.get', { id: id }, 3000).then(function (res) {
+        indepBusy = false;
+        if (res && res.id) {
+          res._at = Date.now();
+          indepData = res;
+          indepErrAt = 0;
+          if (wrap.isConnected) mount();
+        }
+      }).catch(function () {
+        indepBusy = false;
+        indepErrAt = Date.now() + 15000;   // 老后端尚未重启时不反复发不认识的 op
+      });
+    }
+
+    function capOf() { return hooks.capOf ? hooks.capOf() : (item.w | 0) * (item.h | 0) * 4; }
     function pal() { return (board._lastState && board._lastState.pal) || null; }
+    function curMod() {
+      if (hooks.getMod) return hooks.getMod();
+      var m = board.mounts.get(item.id);
+      return (m && m.mod) || null;
+    }
 
     function mount() {
       wrap.innerHTML = '';
       var p = pal() || { id: '', name: '', n: 0, colors: [], list: [], hist: [] };
+      var cap = capOf();
+
+      // 五合一的色带可以独立选色板（independent）：预览和格子都按它自己那份色板显示，
+      // 不切电脑全局当前色板；普通色板模块仍走 hooks.viewOf 或全局色板视图。
+      var targetId = opt.pal || '*hist';
+      if (hooks.independent && opt.palMode !== 'hist' && targetId !== '*hist') loadIndep(targetId);
+      var view;
+      if (hooks.independent) {
+        if (targetId === '*hist' || opt.palMode === 'hist') {
+          var hd = (indepData && indepData.id === '*hist') ? indepData : null;
+          var harr = hd ? hd.colors : (p.hist || []);
+          var hc = hd && hd.n != null ? hd.n : harr.length;
+          view = { id: '*hist', name: '历史色彩', count: hc, arr: harr.slice(0, 64), total: Math.min(64, hc), ro: true };
+        } else {
+          var d = (indepData && indepData.id === targetId) ? indepData : null;
+          var sameGlobal = (p.id === targetId);
+          var arr = d ? d.colors : (sameGlobal ? (p.colors || []) : []);
+          var cnt = d && d.n != null ? d.n : (sameGlobal ? (p.n || arr.length) : arr.length);
+          view = {
+            id: targetId,
+            name: d && d.name ? d.name : (sameGlobal && p.name ? p.name : targetId),
+            count: cnt, arr: (arr || []).slice(0, 64), total: Math.min(64, cnt), ro: false,
+          };
+        }
+      } else {
+        view = hooks.viewOf ? hooks.viewOf(p, cap) : {
+          id: p.id, name: p.name || '—', count: p.n || 0,
+          arr: p.colors || [], total: Math.min(64, p.n || 0), ro: p.id === '*hist',
+        };
+      }
 
       var cur = H('div', 'field');
-      cur.appendChild(H('label', null, '当前色板'));
+      cur.appendChild(H('label', null, hooks.curLabel || '当前色板'));
       var cv = H('div', 'csval');
-      cv.appendChild(H('b', null, p.name || '—'));
-      cv.appendChild(H('span', null,
-        (p.n || 0) + ' 色 · 这一屏放得下 ' + Math.min(p.n || 0, capOf()) + ' 个'));
+      cv.appendChild(H('b', null, view.name || '—'));
+      cv.appendChild(H('span', null, hooks.capLine
+        ? hooks.capLine(p, cap, view)
+        : ((p.n || 0) + ' 色 · 这一屏放得下 ' + Math.min(p.n || 0, cap) + ' 个')));
       cur.appendChild(cv);
       wrap.appendChild(cur);
 
-      if ((p.n || 0) > capOf()) {
-        wrap.appendChild(H('div', 'hintline warn',
-          '色板里的颜色比这一屏多，按先后只显示前 ' + capOf() + ' 个；想摸到后面的，先在下面删掉前几个。'));
+      if ((view.count || 0) > cap) {
+        wrap.appendChild(H('div', 'hintline warn', hooks.overflowText
+          ? hooks.overflowText(cap)
+          : ('色板里的颜色比这一屏多，按先后只显示前 ' + cap + ' 个；想摸到后面的，先在下面删掉前几个。')));
       }
 
-      wrap.appendChild(H('h3', null, '选择色板'));
+      wrap.appendChild(H('h3', null, hooks.pickTitle || '选择色板'));
       var grid = H('div', 'csmodels');
-      var hb = H('button', 'chip' + (p.id === '*hist' ? ' on' : ''), '历史色彩');
+      var hb = H('button', 'chip' + (view.id === '*hist' ? ' on' : ''), '历史色彩');
       hb.addEventListener('click', function () { pick('*hist'); });
       grid.appendChild(hb);
       (p.list || []).forEach(function (it) {
-        var b = H('button', 'chip' + (it.id === p.id ? ' on' : ''), it.name);
+        var b = H('button', 'chip' + (it.id === view.id ? ' on' : ''), it.name);
         b.addEventListener('click', function () { pick(it.id); });
         grid.appendChild(b);
       });
@@ -2372,55 +2980,86 @@
       var nbtn = H('button', 'chip', '建');
       nbtn.addEventListener('click', function () {
         var name = String(inp.value || '').trim() || '色板';
+        if (hooks.independent) {
+          link.send('param.set', { id: 'pal.new', v: { name: name, keepGlobal: true } });
+          if (KB.buzz) KB.buzz(10);
+          setTimeout(function () {
+            link.cmd('pal.get', { id: '*hist' }, 3000).then(function (res) {
+              var list = (res && res.list) || [];
+              var found = null;
+              for (var i = 0; i < list.length; i++) if (list[i].name === name) found = list[i];
+              if (found) {
+                opt.pal = found.id; opt.palMode = 'pal';
+                var m0 = curMod();
+                if (m0 && m0.wanted) m0.wanted(found.id);
+                board.save();
+              }
+              loadIndep(found ? found.id : opt.pal, true);
+              mount();
+            }).catch(function () { mount(); });
+          }, 480);
+          return;
+        }
         link.send('param.set', { id: 'pal.new', v: name });
         opt.pal = '';
         if (KB.buzz) KB.buzz(10);
-        setTimeout(mount, 420);
+        setTimeout(function () {
+          mount();
+          var p2 = pal(), m = curMod();
+          if (p2 && p2.id && p2.id !== '*hist' && m && m.wanted) m.wanted(p2.id);
+        }, 420);
       });
       nrow.appendChild(inp);
       nrow.appendChild(nbtn);
       nf.appendChild(nrow);
       wrap.appendChild(nf);
-      wrap.appendChild(H('div', 'hintline',
+      wrap.appendChild(H('div', 'hintline', hooks.newHint ||
         '新建的色板写进 Krita 的 palettes 目录，电脑端下次启动就能在色板面板里看到它。'));
 
-      if (p.id === '*hist') {
-        wrap.appendChild(H('h3', null, '历史色彩'));
-        wrap.appendChild(H('div', 'hintline',
+      if (view.ro) {
+        wrap.appendChild(H('h3', null, hooks.histTitle || '历史色彩'));
+        wrap.appendChild(H('div', 'hintline', hooks.histHint ||
           '最近点用过的颜色，新的在前、自动去重，最多 64 个。这一页只读。'));
       } else {
         wrap.appendChild(H('h3', null, '色块（长按删除）'));
       }
 
       var eg = H('div', 'paledit');
-      var arr = p.colors || [];
-      var total = Math.min(64, p.n || 0);
+      var arr = view.arr || [];
+      var total = view.total || 0;
       for (var i = 0; i < total; i++) {
-        var c = H('i', 'pe' + (i >= capOf() ? ' off' : ''));
+        var c = H('i', 'pe' + (i >= cap ? ' off' : ''));
         var rgb = arr[i];
         if (rgb) c.style.backgroundColor = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
-        if (p.id !== '*hist') bindDel(c, i);
+        if (!view.ro) bindDel(c, i, view.id);
         eg.appendChild(c);
       }
       if (!total) {
-        eg.appendChild(H('div', 'hintline',
+        eg.appendChild(H('div', 'hintline', hooks.emptyHint ||
           '这个色板还是空的——回模块上点一下空白格，把画布当前的色收进来。'));
       }
       wrap.appendChild(eg);
     }
 
     // 长按删一个色块。删除是就地重排，后面的整体前移一格。
-    function bindDel(node, idx) {
+    function bindDel(node, idx, pidTarget) {
       var timer = null;
       node.addEventListener('pointerdown', function (e) {
         e.stopPropagation();
         clearTimeout(timer);
         timer = setTimeout(function () {
           timer = null;
-          link.send('param.set', { id: 'pal.del', v: idx });
+          if (hooks.independent && pidTarget && pidTarget !== '*hist') {
+            link.send('param.set', { id: 'pal.delto', v: { pal: pidTarget, idx: idx } });
+          } else {
+            link.send('param.set', { id: 'pal.del', v: idx });
+          }
           if (KB.buzz) KB.buzz(26);
           toast('删掉一个色块');
-          setTimeout(mount, 340);
+          setTimeout(function () {
+            if (hooks.independent && pidTarget) loadIndep(pidTarget, true);
+            mount();
+          }, 340);
         }, 550);
       });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
@@ -2431,11 +3070,23 @@
     }
 
     function pick(id) {
+      if (hooks.independent) {
+        opt.pal = id;
+        opt.palMode = id === '*hist' ? 'hist' : 'pal';
+        var m0 = curMod();
+        if (m0 && m0.wanted) m0.wanted(id);
+        else board.save();
+        if (KB.buzz) KB.buzz(8);
+        indepData = null;
+        mount();
+        if (id !== '*hist') loadIndep(id, true);
+        return;
+      }
       opt.pal = id;
       link.send('param.set', { id: 'pal.sel', v: id });
       board.save();
-      var m = board.mounts.get(item.id);
-      if (m && m.mod && m.mod.wanted) m.mod.wanted(id);
+      var m = curMod();
+      if (m && m.wanted) m.wanted(id);
       if (KB.buzz) KB.buzz(8);
       setTimeout(mount, 280);
     }
@@ -2468,22 +3119,29 @@
     });
   }
 
-  function colorBarsPanel(box, item) {
+  function colorBarsPanel(box, item, targetOpt, hooks) {
     if (!item.opts) item.opts = {};
-    var opt = item.opts;
+    var opt = targetOpt || item.opts;
+    hooks = hooks || {};
     var wrap = H('div');
     box.appendChild(wrap);
+
+    function curMod() {
+      if (hooks.getMod) return hooks.getMod();
+      var m = board.mounts.get(item.id);
+      return (m && m.mod) || null;
+    }
 
     function mount() {
       wrap.innerHTML = '';
       var cat = csCatalog || { models: [], depths: {}, profiles: {} };
-      var modelId = opt.model || 'RGBA';
+      var modelId = opt.model || hooks.defaultModel || 'RGBA';
       var real = csRealModel(modelId);
       var depths = (cat.depths && cat.depths[real]) || [];
       if (!depths.length) depths = ['U8'];
       var depth = opt.depth || depths[0];
       var plist = (cat.profiles && cat.profiles[real + '|' + depth]) || [];
-      var mod = board.mounts.get(item.id);
+      var mrec = curMod();
 
       var cur = H('div', 'field');
       cur.appendChild(H('label', null, '当前色彩空间'));
@@ -2493,10 +3151,12 @@
       cur.appendChild(cv);
       wrap.appendChild(cur);
 
+      var followed = opt.link !== false;
       var linkRow = H('div', 'field');
       linkRow.appendChild(H('label', null, '取色空间'));
-      var linkBtn = H('button', 'chip' + (opt.link !== false ? ' on' : ''),
-        opt.link !== false ? '跟随文档' : '独立设置');
+      var linkBtn = H('button', 'chip' + ((followed || hooks.linkAlwaysOn) ? ' on' : ''),
+        hooks.linkLabels ? (followed ? hooks.linkLabels[0] : hooks.linkLabels[1])
+          : (followed ? '跟随文档' : '独立设置'));
       linkBtn.addEventListener('click', function () {
         opt.link = opt.link === false;
         var st = board._lastState;
@@ -2506,16 +3166,21 @@
           opt.depth = cs.depth || opt.depth;
           opt.profile = cs.profile || opt.profile;
         }
-        if (mod && mod.mod && mod.mod.update && st) mod.mod.update(st);
+        if (hooks.onLink) hooks.onLink(opt.link !== false);
+        mrec = curMod();
+        if (mrec && mrec.update && st) mrec.update(st);
+        if (hooks.onRefresh) hooks.onRefresh();
         board.save();
         mount();
       });
       linkRow.appendChild(linkBtn);
       wrap.appendChild(linkRow);
 
-      if (opt.link !== false) {
-        wrap.appendChild(H('div', 'hintline',
+      if (followed) {
+        wrap.appendChild(H('div', 'hintline', hooks.followHint ||
           '正跟着文档的色彩空间走。选下面任意一项就切成独立设置。'));
+      } else if (hooks.independentHint) {
+        wrap.appendChild(H('div', 'hintline', hooks.independentHint));
       }
 
       wrap.appendChild(H('h3', null, '色彩模型'));
@@ -2525,7 +3190,9 @@
         b.addEventListener('click', function () {
           opt.model = mm.id;
           opt.link = false;
-          if (mod && mod.mod && mod.mod.setModel) mod.mod.setModel(mm.id);
+          mrec = curMod();
+          if (hooks.onModel) hooks.onModel(mm.id);
+          else if (mrec && mrec.setModel) mrec.setModel(mm.id);
           board.save();
           mount();
         });
@@ -2541,7 +3208,8 @@
         b.addEventListener('click', function () {
           opt.depth = d;
           opt.link = false;
-          if (mod && mod.mod && mod.mod.bars) mod.mod.bars.paint();
+          if (hooks.onRefresh) hooks.onRefresh();
+          else if (mrec && mrec.bars) mrec.bars.paint();
           board.save();
           mount();
         });
@@ -2565,6 +3233,8 @@
         sel.addEventListener('change', function () {
           opt.profile = sel.value;
           opt.link = false;
+          if (hooks.onRefresh) hooks.onRefresh();
+          else if (mrec && mrec.bars) mrec.bars.paint();
           board.save();
           mount();
         });
@@ -2578,6 +3248,202 @@
     loadCsCatalog().then(function () {
       if (document.body.contains(wrap)) mount();
     });
+    return { refresh: mount };
+  }
+
+  /* ---------- 五合一套件的设置面板 ---------- */
+
+  function fivePanel(box, item) {
+    if (!item.opts) item.opts = {};
+    var opt = item.opts;
+    function curMod() {
+      var m = board.mounts.get(item.id);
+      return (m && m.mod) || null;
+    }
+    function curHSV() {
+      var m = curMod();
+      var c = m && m.current ? m.current() : null;
+      return c || { h: 0.08, s: 0.62, v: 0.42 };
+    }
+
+    box.appendChild(H('h3', null, '取色器形状'));
+    var sgrid = H('div', 'fv-shapegrid');
+    var cards = [];
+    var modelChips = [];
+    var qPanel = null;
+    function syncUI() {
+      var editable = opt.shape === 'square' || opt.shape === 'wide';
+      var cur = curHSV();
+      cards.forEach(function (c) {
+        var id = c.getAttribute('data-shape');
+        c.classList.toggle('on', id === opt.shape);
+        var cv = c.querySelector('canvas');
+        if (cv && KB.paintFiveMini) KB.paintFiveMini(cv, id, opt.model, cur.h, cur.s, cur.v);
+      });
+      modelChips.forEach(function (p) {
+        p[1].classList.toggle('on', editable && opt.model === p[0]);
+        p[1].classList.toggle('off', !editable);
+        p[1].disabled = !editable;
+      });
+    }
+    function afterPickerChanged() {
+      var m = curMod();
+      if (m && m.quantRefresh) m.quantRefresh();
+      if (qPanel) qPanel.refresh();
+      syncUI();
+    }
+    (KB.FIVE_SHAPES || [['triangle', '三角'], ['square', '方块'], ['wide', '宽幅'], ['circle', '圆形']]).forEach(function (pair) {
+      var id = pair[0], name = pair[1];
+      var b = H('button', 'fv-shapecard' + (opt.shape === id ? ' on' : ''));
+      b.type = 'button';
+      b.setAttribute('data-shape', id);
+      var cv = document.createElement('canvas');
+      b.appendChild(cv);
+      b.appendChild(H('span', null, name));
+      b.addEventListener('click', function () {
+        if (opt.shape === id) return;
+        var m = curMod();
+        if (m && m.setShape) m.setShape(id); else opt.shape = id;
+        afterPickerChanged();
+        board.save();
+        if (KB.buzz) KB.buzz(8);
+      });
+      sgrid.appendChild(b);
+      cards.push(b);
+    });
+    box.appendChild(sgrid);
+
+    box.appendChild(H('h3', null, '取色器模型'));
+    var mrow = H('div', 'seg seg4 fv-model-seg');
+    var names = KB.FIVE_MODEL_NAMES || { hsv: { name: 'HSV' }, vhsv: { name: 'v-HSV' }, hsl: { name: 'HSL' }, hsy: { name: "HSY'" } };
+    (KB.FIVE_MODELS || ['hsv', 'vhsv', 'hsl', 'hsy']).forEach(function (id) {
+      var b = H('button', '', names[id] ? names[id].name : id);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (opt.shape !== 'square' && opt.shape !== 'wide') return;
+        if (opt.model === id) return;
+        var m = curMod();
+        if (m && m.setPickerModel) m.setPickerModel(id); else opt.model = id;
+        afterPickerChanged();
+        board.save();
+        if (KB.buzz) KB.buzz(8);
+      });
+      mrow.appendChild(b);
+      modelChips.push([id, b]);
+    });
+    box.appendChild(mrow);
+    box.appendChild(H('div', 'hintline',
+      '方块和宽幅可选 HSV / v-HSV / HSL / HSY\'；三角和圆形固定 HSV。量化条默认跟着取色器模型走。'));
+
+    box.appendChild(H('h3', null, '量化拾色器'));
+    qPanel = colorBarsPanel(box, item, opt.quant, {
+      getMod: curMod,
+      linkAlwaysOn: true,
+      independentHint: '独立设置时，量化条默认跟着取色器模型走；在下面点任意一个色彩模型就固定用它，点「跟随文档」再切回跟文档。',
+      onModel: function (id) {
+        var m = curMod();
+        if (m && m.setQuantModel) m.setQuantModel(id);
+      },
+      onRefresh: function () {
+        var m = curMod();
+        if (m && m.quantRefresh) m.quantRefresh();
+      },
+    });
+
+    box.appendChild(H('h3', null, '色带与色板'));
+    palettePanel(box, item, opt, {
+      independent: true,
+      getMod: curMod,
+      curLabel: '右侧快捷色带色板',
+      capOf: function () { return 8; },
+      capLine: function (p, cap, view) {
+        return view.count + ' 色 · 右侧色带显示前 ' + Math.min(view.count, cap) + ' 个（不影响全局色板）';
+      },
+      overflowText: function (cap) {
+        return '色板里的颜色比色带多，右侧色带只显示前 ' + cap + ' 个。想换后面的，可在下面长按删掉前几个（只动这个色板）。';
+      },
+      pickTitle: '色带显示哪个色板（只改这一块五合一）',
+      newHint: '新建的色板写进 Krita 的 palettes 目录，并直接给这块五合一的色带用；不会把你电脑全局当前色板改掉。',
+      histTitle: '历史色彩（只读）',
+      histHint: 'Krita 原生历史色彩：最近真正画过的颜色，新的在前、自动去重，最多 64 个；右侧色带只取前 8 个。点色带只会换前景色，不算用过、不会改历史。',
+      emptyHint: '这个色板还是空的——回到模块切到色彩页，点右侧色带空白格就能把当前色收进它。',
+    });
+    box.appendChild(H('div', 'hintline',
+      '右侧快捷色带默认读历史色彩；在这里选其它色板，只换这一块五合一的色带。' +
+      '在模块上长按右侧色带（0.45 秒）或点左下「···」菜单底部的「色带色板」也能直接换。'));
+
+    box.appendChild(H('h3', null, '快捷笔刷位'));
+    var slotsWrap = H('div', 'fv-slotsedit');
+    var pdata = null;
+    function findThumb(name) {
+      var it = (pdata && pdata.items) || [];
+      for (var i = 0; i < it.length; i++) if (it[i].name === name) return it[i];
+      return null;
+    }
+    function rebuildSlots() {
+      slotsWrap.innerHTML = '';
+      for (var i = 0; i < 8; i++) {
+        (function (idx) {
+          var name = (opt.slots && opt.slots[idx]) || '';
+          var btn = H('button', 'fv-slotedit');
+          btn.type = 'button';
+          var th = H('div', 'se-thumb');
+          var it = name ? findThumb(name) : null;
+          if (it && it.thumb) {
+            var im = document.createElement('img');
+            im.src = it.thumb; im.alt = ''; im.decoding = 'async';
+            th.appendChild(im);
+          } else {
+            th.textContent = name ? '✎' : '+';
+          }
+          btn.appendChild(th);
+          var tx = H('div', 'se-txt');
+          tx.appendChild(H('span', 'se-k',
+            (idx < 4 ? '大小页' : '不透明度页') + ' · 第 ' + ((idx % 4) + 1) + ' 格'));
+          tx.appendChild(H('span', 'se-n', name || '未绑定'));
+          btn.appendChild(tx);
+          if (name) {
+            var x = H('span', 'se-x', '×');
+            x.title = '清空此位';
+            x.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (opt.slots) delete opt.slots[idx];
+              board.save();
+              var m = curMod();
+              if (m && m.quickChanged) m.quickChanged();
+              rebuildSlots();
+              if (KB.buzz) KB.buzz(10);
+            });
+            btn.appendChild(x);
+          }
+          btn.addEventListener('click', function () {
+            if (!ctx.pickPreset) return;
+            var title = (idx < 4 ? '大小页' : '不透明度页') + ' · 第 ' + ((idx % 4) + 1) + ' 格';
+            ctx.pickPreset(idx, name || null, function (pick) {
+              if (!opt.slots) opt.slots = [];
+              if (pick === null) delete opt.slots[idx]; else opt.slots[idx] = pick;
+              board.save();
+              var m = curMod();
+              if (m && m.quickChanged) m.quickChanged();
+              rebuildSlots();
+            }, title);
+          });
+          slotsWrap.appendChild(btn);
+        })(i);
+      }
+    }
+    rebuildSlots();
+    box.appendChild(slotsWrap);
+    box.appendChild(H('div', 'hintline',
+      '点一格直接打开笔刷预设目录更换，点 × 清空。模块里：点已绑定的位直接切换笔刷，点空位或长按 0.6 秒会开同一个目录。'));
+
+    syncUI();
+    if (KB.loadPresets) {
+      KB.loadPresets(false).then(function (d) {
+        pdata = d;
+        if (document.body.contains(slotsWrap)) rebuildSlots();
+      }).catch(function () {});
+    }
   }
 
   /* ---------- 动作选择器 ---------- */
@@ -2869,6 +3735,7 @@
     if (msg.picker) state.picker = msg.picker;
     if (msg.colorsel) state.colorsel = msg.colorsel;
     if (msg.pal) state.pal = msg.pal;
+    if (msg.toolkit) state.toolkit = msg.toolkit;
     if (msg.preset !== undefined) state.preset = msg.preset;
     state.focus = !!msg.focus;
     state.active_layer = msg.active_layer;
@@ -2891,6 +3758,41 @@
   var updInfo = null;         // 最近一次检查结果
   var updAutoShown = '';      // 这次打开页面已经自动弹过的版本
   var updChecking = false;    // 设置页点了「检查更新」，正在等结果
+  // 「忽略本次更新」：后端新 op update.ignore 落盘（重开记住、多端同步）；
+  // 后端还没重启时先用本机 localStorage 记住，重启后自动并轨到服务端。
+  var UPD_IGN_KEY = 'kriboard.updIgnore.v1';
+  var updLocalIgnored = '';
+  try { updLocalIgnored = localStorage.getItem(UPD_IGN_KEY) || ''; } catch (e) {}
+  var updServerIgnore = false;
+  var updManualView = false;
+
+  function ignoredTag() { return updServerIgnore ? String((updInfo && updInfo.ignored) || '') : updLocalIgnored; }
+  function isUpdIgnored(info) {
+    if (!info || !info.ok || !info.hasUpdate || !info.latest) return false;
+    var t = ignoredTag();
+    return !!t && t.toLowerCase() === String(info.latest).toLowerCase();
+  }
+  function setUpdIgnored(tag) {
+    tag = String(tag || '').replace(/^v/i, '');
+    updLocalIgnored = tag;
+    try {
+      if (tag) localStorage.setItem(UPD_IGN_KEY, tag);
+      else localStorage.removeItem(UPD_IGN_KEY);
+    } catch (e) {}
+    if (tag) hideUpd();
+    else updAutoShown = '';
+    if ($('settingsPage').classList.contains('on')) renderSettings();
+    link.cmd('update.ignore', { tag: tag, clear: !tag }, 4000).then(function (ret) {
+      // 只有后端确实回过完整检查结果（带 latest 与 ignored）才切服务端权威；
+      // 后端还没查过更新时 ret.info 是 pending，不能拿它把当前卡片信息冲掉。
+      if (ret && ret.info && ret.info.latest && 'ignored' in ret.info) {
+        updServerIgnore = true;
+        updInfo = ret.info;
+        if (isUpdIgnored(updInfo) && !updManualView) hideUpd();
+      }
+      if ($('settingsPage').classList.contains('on')) renderSettings();
+    }).catch(function () { /* 老后端未重启：本地 localStorage 这份已经生效 */ });
+  }
 
   function kindLabel(info) {
     if (info && info.kindLabel) return info.kindLabel;
@@ -2938,10 +3840,14 @@
     $('updTip').textContent = tip;
     var a = $('updLink');
     if (info.url) { a.href = info.url; a.hidden = false; } else { a.hidden = true; }
+    var ign = isUpdIgnored(info);
+    $('updTitle').textContent = ign ? '新版本提醒（已忽略自动提醒）' : '发现新版本';
+    if ($('updIgnore')) $('updIgnore').textContent = ign ? '取消忽略' : '忽略本次更新';
   }
 
-  function showUpd() {
+  function showUpd(manual) {
     if (!updInfo || !updInfo.ok || !updInfo.hasUpdate) return;
+    updManualView = !!manual;
     updFill(updInfo);
     updEl.classList.add('on');
   }
@@ -2949,15 +3855,24 @@
 
   $('updOk').addEventListener('click', hideUpd);
   $('updX').addEventListener('click', hideUpd);
+  if ($('updIgnore')) $('updIgnore').addEventListener('click', function () {
+    if (!updInfo) return;
+    var wasIgn = isUpdIgnored(updInfo);
+    setUpdIgnored(wasIgn ? '' : updInfo.latest);
+    hideUpd();
+    toast(wasIgn ? '已取消忽略；若此版本仍未安装，重开会再提醒' : '已忽略本次更新；下个更新版本发布时会再提醒');
+  });
   updEl.addEventListener('click', function (e) { if (e.target === updEl) hideUpd(); });
 
   link.on('update', function (msg) {
     if (!msg) return;
     updInfo = msg;
+    if ('ignored' in msg) updServerIgnore = true;
     updChecking = false;
-    if (msg.ok && msg.hasUpdate && updAutoShown !== msg.latest) {
+    if (isUpdIgnored(msg) && updEl.classList.contains('on') && !updManualView) hideUpd();
+    if (msg.ok && msg.hasUpdate && !isUpdIgnored(msg) && updAutoShown !== msg.latest) {
       updAutoShown = msg.latest;
-      showUpd();
+      showUpd(false);
     }
     if ($('settingsPage').classList.contains('on')) renderSettings();
   });

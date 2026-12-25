@@ -18,6 +18,7 @@
     { id: 'brush.size', label: '笔刷大小', min: 1, max: 2000, scale: 'log', unit: 'px' },
     { id: 'brush.opacity', label: '不透明度', min: 0, max: 100, scale: 'linear', unit: '%' },
     { id: 'brush.flow', label: '流量', min: 0, max: 100, scale: 'linear', unit: '%' },
+    { id: 'canvas.zoom', label: '画面大小', min: 5, max: 3200, scale: 'log', unit: '%' },
   ];
 
   // 老布局里 bind 只有 'size' / 'opacity' / 'flow'
@@ -29,6 +30,15 @@
   function shortOf(pid) {
     return String(pid).split('.')[1] || pid;
   }
+
+  // 连续参数统一保留两位小数；读数去掉多余的 0（16.50 → 16.5），不把小数截成整数。
+  // 笔刷大小沿用 Kriboard 的操控精度：20 以下保留小数，20 及以上取整。
+  function round2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+  function normParam(pid, v) {
+    var n = round2(v);
+    return shortOf(pid) === 'size' && n >= 20 ? Math.round(n) : n;
+  }
+  function fmtNum(pid, v) { return String(normParam(pid, v)); }
 
   function paramDefs(ctx) {
     var list = (ctx && ctx.paramDefs) || [];
@@ -251,8 +261,9 @@
       unit: opt.unit != null ? opt.unit : (def.unit || ''),
       label: opt.label || def.label || '',
       defaultValue: opt.defaultValue,
+      format: function (v) { return fmtNum(pid, v); },
       onChange: function (v, final) {
-        sender.push(Math.round(v));
+        sender.push(normParam(pid, v));
         if (final) sender.flush();
       },
       // 双击旋钮：触发用户配的动作（默认橡皮擦）
@@ -334,7 +345,7 @@
         dot.style.left = (f * 100) + '%';
       }
       var unit = opt.unit != null ? opt.unit : (def.unit || '');
-      val.textContent = Math.round(cur) + unit;
+      val.textContent = fmtNum(pid, cur) + unit;
     }
 
     // 拖动过程中轨道的几何是固定的，起手读一次就够。
@@ -355,7 +366,7 @@
       f = Math.min(1, Math.max(0, f));
       cur = fromT(f);
       paint();
-      sender.push(Math.round(cur));
+      sender.push(normParam(pid, cur));
     }
 
     var dragging = false, moved = false, lastPos = 0, startPos = 0;
@@ -405,7 +416,7 @@
       var f = Math.min(1, Math.max(0, toT(cur) + dt));
       cur = fromT(f);
       paint();
-      sender.push(Math.round(cur));
+      sender.push(normParam(pid, cur));
       // 连续音只在「连续」模式下播（默认是抬手响）。位置照样传给音效，
       // 摩擦声的中心频率跟着值走，盲操能听出大概在哪。
       if (KB.sfx && KB.sfx.live) {
@@ -1149,6 +1160,7 @@
     layerpanel: layerPanelModule,
     palette: paletteModule,
     brushboard: brushBoardModule,
+    toolkit: function (box, ctx, item) { return KB.mountToolkit ? KB.mountToolkit(box, ctx, item) : { update: function () {}, destroy: function () {} }; },
   };
 
   var DERIVED = {
@@ -1162,6 +1174,37 @@
           : [[2, 1], [3, 1], [4, 1]];
       },
     },
+    toolkit: {
+      sizesFor: function () {
+        var mode = (KB.board && KB.board.mode) || 'phoneP';
+        var m = KB.MODES && KB.MODES[mode];
+        var isTablet = m ? m.device === 'tablet' : (mode === 'tabletL' || mode === 'tabletP');
+        var ts = KB.toolkitSizes || {};
+        var src;
+        if (isTablet) src = ts.tablet;
+        else if (mode === 'phoneL') src = ts.phoneL || ts.phone || [[4, 4], [4, 3], [5, 3], [6, 3]];
+        else src = ts.phoneP || ts.phone || [[4, 4], [3, 4], [4, 3], [3, 3]];
+        if (!src || !src.length) src = [[4, 4], [4, 3]];
+        var out = [];
+        for (var i = 0; i < src.length; i++) out.push([src[i][0], src[i][1]]);
+        return out;
+      },
+    },
+  };
+
+  // five.js 在 modules.js 之后加载，把自己的 mount 补进 KB.MOUNTS；applyRegistry
+  // 读的是同一个 MOUNTS 对象，所以 welcome 里带 "five" 就会自动出现在托盘里。
+  var FIVE_MAKE = {
+    page: 'color', shape: 'square', model: 'hsv',
+    pal: '*hist', palMode: 'hist',
+    quant: { model: 'HSV', depth: 'U8', link: false, pct: false, auto: true },
+    sizePresets: [2, 5, 10, 20, 50, 100, 200, 500, 1000],
+    opPresets: [10, 20, 40, 50, 65, 75, 85, 95, 100],
+    slots: [],
+  };
+
+  var TOOLKIT_MAKE = {
+    labels: false, cols: 3, groupLabels: false, groupFilter: 'all', compact: false,
   };
 
   var REGISTRY = {};
@@ -1203,6 +1246,30 @@
         sizes: [[4, 7], [4, 6], [4, 5], [3, 7], [3, 6], [3, 5], [2, 6], [2, 5]],
         defaultSize: [4, 7],
       };
+    }
+    // 五合一同理：旧后端没下发时也用前端这份兜底，重开面板就能拖出来
+    if (!next.five && MOUNTS.five) {
+      next.five = {
+        label: '五合一', mount: MOUNTS.five,
+        sizes: [[4, 4]], defaultSize: [4, 4],
+        make: (function (proto) {
+          return function () { return JSON.parse(JSON.stringify(proto)); };
+        })(FIVE_MAKE),
+      };
+    }
+    if (!next.toolkit && MOUNTS.toolkit) {
+      next.toolkit = {
+        label: '工具箱+选项', mount: MOUNTS.toolkit,
+        sizes: [[4, 4], [4, 3]], defaultSize: [4, 4],
+        sizesFor: DERIVED.toolkit.sizesFor,
+        make: (function (proto) {
+          return function () { return JSON.parse(JSON.stringify(proto)); };
+        })(TOOLKIT_MAKE),
+      };
+    }
+    if (next.toolkit) {
+      if (!next.toolkit.sizes || !next.toolkit.sizes.length) next.toolkit.sizes = [[4, 4], [4, 3]];
+      if (!next.toolkit.sizesFor) next.toolkit.sizesFor = DERIVED.toolkit.sizesFor;
     }
     if (!Object.keys(next).length) return false;
     REGISTRY = next;
@@ -1378,6 +1445,97 @@
           { kind: 'krita', id: 'view_zoom_out', label: '缩小' },
         ] } },
     ],
+  };
+
+  /* ---------------- 内置预设「开发者推荐-套件面板」（0.1.0 新增） ----------------
+     按开发者自己手机与平板四个方向的实机排布定稿（五合一 + 工具箱+选项为主角）：
+       phoneP  4×8 ：五合一(圆形色彩页) 4×4 + 工具箱 4×3 + 抓手 2×1 + pixelart-32 色板 2×1
+       phoneL  8×4 ：五合一(大小页数字格) 4×4 + 工具箱 4×3 + 抓手 2×1 + pixelart-32 色板 2×1
+       tabletL 12×7：五合一(大小页) 4×4；左下 pixelart-32 2×3 + HSV调整 2×1 + 撤销重做 2×1 +
+                     画布旋转滑条 2×1；中间工具箱 4×7；右侧图层面板 4×7
+       tabletP 7×12：五合一(圆形色彩页) 4×4 + pixelart-32 色板 3×4；工具箱 4×5 + 图层面板 3×7；
+                     画布旋转 1×2 + HSV调整 2×1 + 保存导出 2×1 + 流量 1×2；底部动作条 4×1 + 抓手 3×1
+     老的内置「开发者推荐」不动，这套是额外新增的一份。 */
+  var FIVE_COLOR_OPTS = {
+    page: 'color', shape: 'circle', model: 'hsv',
+    pal: '*hist', palMode: 'hist',
+    quant: { model: 'HSV', depth: 'U8', link: false, pct: false, auto: true },
+    sizePresets: [2, 5, 10, 20, 50, 100, 200, 500, 1000],
+    opPresets: [10, 20, 40, 50, 65, 75, 85, 95, 100],
+    slots: ['b) Basic-1 压感', 'b) Airbrush Soft', 'a) Eraser Circle', 'c) Pencil-2', 'd) Ink-1 Precision'],
+  };
+  var FIVE_SIZE_OPTS = {
+    page: 'size', shape: 'square', model: 'hsv',
+    pal: '*hist', palMode: 'hist',
+    quant: { model: 'HSV', depth: 'U8', link: false, pct: false, auto: true },
+    sizePresets: [2, 5, 10, 20, 50, 100, 200, 500, 1000],
+    opPresets: [10, 20, 40, 50, 65, 75, 85, 95, 100],
+    slots: [],
+  };
+  var TK_SUITE_OPTS = { labels: false, cols: 3, groupLabels: false, compact: false, groupFilter: 'all' };
+  var HSV_ACT = [{ kind: 'krita', id: 'krita_filter_hsvadjustment', label: 'HSV 调整...' }];
+  var UNDO_REDO_ACT = [
+    { kind: 'krita', id: 'edit_undo', label: '撤销' },
+    { kind: 'krita', id: 'edit_redo', label: '重做' },
+  ];
+  var SAVE_EXP_ACT = [
+    { kind: 'krita', id: 'file_save', label: '保存' },
+    { kind: 'krita', id: 'file_export_file', label: '导出(X)...' },
+  ];
+  var ZOOM_ACTS = [
+    { kind: 'krita', id: 'edit_undo', label: '撤销' },
+    { kind: 'krita', id: 'edit_redo', label: '重做' },
+    { kind: 'krita', id: 'view_zoom_in', label: '放大' },
+    { kind: 'krita', id: 'view_zoom_out', label: '缩小' },
+  ];
+  function cp(o) { return JSON.parse(JSON.stringify(o)); }
+
+  KB.SUITE_LAYOUTS = {
+    phoneP: {
+      cols: 4, rows: 8,
+      items: [
+        { id: 'suf', type: 'five', x: 0, y: 0, w: 4, h: 4, opts: cp(FIVE_COLOR_OPTS) },
+        { id: 'sut', type: 'toolkit', x: 0, y: 4, w: 4, h: 3, opts: cp(TK_SUITE_OPTS) },
+        { id: 'suh', type: 'hand', x: 0, y: 7, w: 2, h: 1, opts: { sens: 2, sens2: true } },
+        { id: 'sup', type: 'palette', x: 2, y: 7, w: 2, h: 1, opts: { pal: 'pixelart-32' } },
+      ],
+    },
+    phoneL: {
+      cols: 8, rows: 4,
+      items: [
+        { id: 'suf', type: 'five', x: 0, y: 0, w: 4, h: 4, opts: cp(FIVE_SIZE_OPTS) },
+        { id: 'sut', type: 'toolkit', x: 4, y: 0, w: 4, h: 3, opts: cp(TK_SUITE_OPTS) },
+        { id: 'suh', type: 'hand', x: 4, y: 3, w: 2, h: 1, opts: { sens: 2, sens2: true } },
+        { id: 'sup', type: 'palette', x: 6, y: 3, w: 2, h: 1, opts: { pal: 'pixelart-32' } },
+      ],
+    },
+    tabletL: {
+      cols: 12, rows: 7,
+      items: [
+        { id: 'suf', type: 'five', x: 0, y: 0, w: 4, h: 4, opts: cp(FIVE_SIZE_OPTS) },
+        { id: 'sup', type: 'palette', x: 0, y: 4, w: 2, h: 3, opts: { pal: 'pixelart-32' } },
+        { id: 'sua1', type: 'actions', x: 2, y: 4, w: 2, h: 1, opts: { items: cp(HSV_ACT), cell: [2, 1] } },
+        { id: 'sua2', type: 'actions', x: 2, y: 5, w: 2, h: 1, opts: { items: cp(UNDO_REDO_ACT), cell: [1, 1] } },
+        { id: 'sus1', type: 'slider', x: 2, y: 6, w: 2, h: 1, opts: { bind: 'canvas.rotation', label: '画布旋转', unit: '°' } },
+        { id: 'sut', type: 'toolkit', x: 4, y: 0, w: 4, h: 7, opts: cp(TK_SUITE_OPTS) },
+        { id: 'sulp', type: 'layerpanel', x: 8, y: 0, w: 4, h: 7, opts: {} },
+      ],
+    },
+    tabletP: {
+      cols: 7, rows: 12,
+      items: [
+        { id: 'suf', type: 'five', x: 0, y: 0, w: 4, h: 4, opts: cp(FIVE_COLOR_OPTS) },
+        { id: 'sup', type: 'palette', x: 4, y: 0, w: 3, h: 4, opts: { pal: 'pixelart-32' } },
+        { id: 'sut', type: 'toolkit', x: 0, y: 4, w: 4, h: 5, opts: cp(TK_SUITE_OPTS) },
+        { id: 'sulp', type: 'layerpanel', x: 4, y: 4, w: 3, h: 7, opts: {} },
+        { id: 'sus1', type: 'slider', x: 0, y: 9, w: 1, h: 2, opts: { bind: 'canvas.rotation', label: '画布旋转', unit: '°' } },
+        { id: 'sua1', type: 'actions', x: 1, y: 9, w: 2, h: 1, opts: { items: cp(HSV_ACT), cell: [2, 1] } },
+        { id: 'sua2', type: 'actions', x: 1, y: 10, w: 2, h: 1, opts: { items: cp(SAVE_EXP_ACT), cell: [1, 1] } },
+        { id: 'sus2', type: 'slider', x: 3, y: 9, w: 1, h: 2, opts: { bind: 'brush.flow', label: '流量', unit: '%' } },
+        { id: 'sua3', type: 'actions', x: 0, y: 11, w: 4, h: 1, opts: { items: cp(ZOOM_ACTS), cell: [1, 1] } },
+        { id: 'suh', type: 'hand', x: 4, y: 11, w: 3, h: 1, opts: { sens: 2, sens2: true } },
+      ],
+    },
   };
 
   window.KB = window.KB || {};

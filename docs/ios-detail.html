@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iOS 进阶与详细参考 · Kriboard</title>
+<meta name="description" content="iPhone / iPad 用 Kriboard 的完整步骤：取电脑地址、连同一 Wi‑Fi、Safari 输入 IP:8765、添加到主屏幕拿到全屏，以及连不上时的排查顺序。">
+<link rel="icon" href="assets/icon.jpg">
+
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px">
+      <img class="navlogo" src="assets/icon.jpg" alt="Kriboard">
+      <span class="navname">Kriboard</span>
+    </a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="ios.html" class="on">iOS 教程</a>
+      <a href="harmony.html">鸿蒙教程</a>
+      <a href="manual.html">使用手册</a>
+      <a href="developer.html">开发文档</a>
+      <a href="changelog.html">更新记录</a>
+      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero slim">
+  <div class="glow"></div>
+  <div class="heroinner">
+    <div class="tag">iPhone · iPad · 免安装</div>
+    <h1 class="small">iOS 使用教程</h1>
+    <p class="lead">不装 App，不越狱，不用 TestFlight。电脑上装好 Krita 插件，iPhone 用 Safari 打开一串地址就能开始画 —— 全篇只有两个地方比安卓麻烦：地址要手输一次，全屏要靠「添加到主屏幕」。</p>
+    <div class="btnrow" style="margin-top:18px">
+      <a class="btn ghost" href="index.html">返回首页</a>
+    </div>
+    <div class="btnrow" style="margin-top:18px">
+      <a class="btn ghost" href="index.html">返回首页</a>
+    </div>
+  </div>
+</header>
+
+<div class="doc">
+  <aside>
+    <div class="t">本页目录</div>
+    <a href="#quick">三步速通</a>
+    <a href="#pc">一、电脑端准备</a>
+    <a href="#net">二、网络三件事</a>
+    <a href="#open">三、在 iPhone 上打开</a>
+    <a href="#full">四、全屏怎么拿</a>
+    <a href="#ipad">五、iPad 上更好用</a>
+    <a href="#sound">六、声音</a>
+    <a href="#trouble">七、连不上排查</a>
+    <a href="#faq">八、常见问题</a>
+  </aside>
+
+  <div class="prose">
+    <div style="margin:0 0 20px;padding:13px 15px;border-radius:12px;background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.28);font-size:14px;line-height:1.6"><b>只想照着图点几步就上手？</b>本页是系统细节与进阶排查参考；零基础纯图教程在另一页：<a href="ios.html" style="color:#8cc5ff;font-weight:700;text-decoration:none">iPhone / iPad 零基础图解教程 →</a></div>
+    <h2 id="quick">三步速通</h2>
+    <p>已经装好插件的，直接看这三步；第一次装的往下走一遍。</p>
+    <ol class="steps2">
+      <li>电脑上 Krita 菜单 <b>工具 → 脚本 → Kriboard 网页端地址</b>，记下那串 <code>192.168.x.x:8765</code>（可以一键复制）。</li>
+      <li>iPhone 连<b>同一个 Wi‑Fi</b>，Safari 地址栏只输这串地址，<b>后面不加任何文件名</b>。</li>
+      <li>要全屏：Safari <b>分享 → 添加到主屏幕</b>，以后从桌面图标打开。</li>
+    </ol>
+
+    <p style="margin:16px 0 0">需要更全的图文说明和最新模块介绍？直接看 <a href="manual.html#u-ios" style="color:var(--accent2)"><b>用户手册 · iPhone 与 iPad 专篇 →</b></a>（写代码查协议请移步 <a href="developer.html" style="color:var(--accent2)">开发者文档 →</a>）。</p>
+
+    <hr>
+
+    <h2 id="pc">一、电脑端准备</h2>
+    <h3>1. 装插件并重启 Krita</h3>
+    <p>插件包在首页可以直接下载（<code>Kriboard-in-PC-0.0.2-beta-enhance-1219.zip</code>）。两种装法任选：① 不用解压，Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip；② 解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（放好后是 <code>pykrita\kriboard\__init__.py</code> 与 <code>pykrita\kriboard.desktop</code> 平级）。装完打开「设置 → 配置 Krita → Python 插件管理器」<b>勾选 Kriboard in PC</b>，再<b>完全退出 Krita 重新启动</b>——只放文件不勾选不会加载。插件加载后会自己在本机 <code>0.0.0.0:8765</code> 起服务，不用你开任何程序。</p>
+
+    <h3>2. 拿到电脑的局域网地址</h3>
+    <p>要的是路由分给这台电脑的地址（形如 <code>192.168.1.102</code>），不是 <code>127.0.0.1</code>。三个办法，任选：</p>
+    <ul>
+      <li><b>最快</b>：Krita 菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出的小窗口上就是完整地址，点复制。</li>
+      <li>Windows 设置 → 网络和 Internet → WLAN → 点当前网络 → 属性 → 看「IPv4 地址」。</li>
+      <li>按 <code>Win + R</code> 输 <code>cmd</code>，敲 <code>ipconfig</code>，找「IPv4 地址」。</li>
+    </ul>
+    <blockquote><p>端口默认 8765，没改过就不用管。地址后面只跟端口，不加 <code>index.html</code> 这类文件名 —— 入口是固定的，以后升级插件也还是这个地址，刷新就是最新版。</p></blockquote>
+
+    <hr>
+
+    <h2 id="net">二、网络三件事</h2>
+    <ul>
+      <li><b>同一个 Wi‑Fi</b>：iPhone 和电脑连同一个路由器就行，2.4G / 5G 分开也不影响，只要在同一网段。</li>
+      <li><b>关掉 AP 隔离 / 访客网络</b>：路由器一开这个，设备之间互相看不见，页面永远打不开。公司、宿舍、酒店的网络经常默认开着。</li>
+      <li><b>放行防火墙</b>：电脑第一次被访问时 Windows 会弹窗，选「允许访问」。误点了取消就去「Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙」，勾上 Python 和 Krita 的<b>专用网络</b>。</li>
+    </ul>
+
+    <hr>
+
+    <h2 id="open">三、在 iPhone 上打开</h2>
+    <ol class="steps2">
+      <li>打开 <b>Safari</b>，地址栏敲 <code>192.168.1.102:8765</code>（换成你自己的）。只要 <code>IP:端口</code>，<code>http://</code> 不用打，Safari 会补全。</li>
+      <li>第一次打开会问用哪种设备，选<b>手机</b>（竖握 4×8）或<b>平板</b>（横握 12×7）。选错了以后在设置 → 设备布局里能切回来，两套布局各存各的。</li>
+      <li>顶栏出现「已连接 · N ms」就成了。点一下任意按钮，音效才会解锁（iOS 要求先有触摸）。</li>
+    </ol>
+    <blockquote><p><b>别输 127.0.0.1。</b>那个地址指 iPhone 自己，永远打不开。也别在微信、QQ 的内置浏览器里开 —— 它们会拦局域网地址，用 Safari。</p></blockquote>
+
+    <hr>
+
+    <h2 id="full">四、全屏怎么拿</h2>
+    <p><b>iOS 没有给网页全屏的权限。</b>Safari 不支持 <code>requestFullscreen</code>，Chrome、Edge、Firefox 在 iOS 上也都是同一套 WebKit 内核，能力一模一样 —— 换浏览器解决不了，不用去试。</p>
+    <p>唯一等价形态是「添加到主屏幕」，运行起来就是没有浏览器界面的独立窗口：</p>
+    <ol class="steps2">
+      <li>Safari 底部点「分享」（方块加向上箭头）。</li>
+      <li>往下滑，找到「<b>添加到主屏幕</b>」，名字保持 Kriboard，点右上角「添加」。</li>
+      <li>桌面出现 Kriboard 图标（深色底、两条蓝弧）。</li>
+      <li>以后<b>从桌面图标打开</b>，不要从 Safari 打开。</li>
+    </ol>
+    <p>这样打开时没有地址栏、没有工具栏，状态栏半透明压在画面上，横竖屏、触摸、音效、设置页全部正常，和装了个 App 没差别。背后的开关是 Kriboard 页面里声明的 <code>apple-mobile-web-app-capable</code>（值为 <code>yes</code>）和状态栏样式 <code>black-translucent</code>：iOS 看到这两个标记，从主屏幕图标启动时才会给它一个独立 Web 应用窗口，而不是再开一张 Safari 标签页。</p>
+    <p>面板里也有入口：顶栏右上角的四角箭头按钮（齿轮左边），或者<b>设置 → 网页版 → 全屏</b>。在 iOS 上点它只会弹出这段指引；在安卓、鸿蒙、桌面浏览器上，同一个按钮会直接进全屏。</p>
+
+    <hr>
+
+    <h2 id="ipad">五、iPad 上更好用</h2>
+    <ul>
+      <li><b>横着拿</b>，用平板布局（12×7）。右侧那条 4×7 是常驻图层面板，画的时候不用滑抽屉。</li>
+      <li>iPad 上「添加到主屏幕」同样有效，且横屏状态下没有地址栏更省地方。</li>
+      <li>分屏（Safari 与 Krita 画布并排）能用，但面板会被压窄，格子变少。想让 Kriboard 全屏就别开分屏，把 iPad 当第二块屏用。</li>
+      <li>设置 → 屏幕方向 → <b>强制横屏</b>，可以把系统竖屏锁忽略掉，面板始终横着。</li>
+    </ul>
+
+    <hr>
+
+    <h2 id="sound">六、声音</h2>
+    <p>iOS 的侧边静音拨片会连网页音效一起静音，iPhone 15 以后是操作按钮同理。第一次进面板不会有声音，需要先点一下任意控件解锁音频（系统策略，所有网页都一样）。如果声音听着慢半拍，设置 → 音效 → 把「拖动音效」从「连续」切成「抬手响」。</p>
+
+    <hr>
+
+    <h2 id="trouble">七、连不上排查</h2>
+    <p>按顺序试，绝大多数在第一、二条就解决。</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+        <tbody>
+          <tr><td>一直转圈 / 无响应</td><td>地址用了 127.0.0.1</td><td>换成电脑的 <code>192.168.x.x</code></td></tr>
+          <tr><td>一直转圈</td><td>电脑防火墙拦了</td><td>安全中心放行 Python / Krita 的专用网络</td></tr>
+          <tr><td>能打开页面但显示「未连接」</td><td>路由器开了 AP 隔离 / 访客网络</td><td>关掉，或换主网络</td></tr>
+          <tr><td>打开是空白页</td><td>插件没起服务</td><td>重启 Krita，确认插件已启用</td></tr>
+          <tr><td>过一会儿就断</td><td>电脑睡眠</td><td>电源设置里把睡眠改成「从不」</td></tr>
+          <tr><td>换了 Wi‑Fi 就连不上</td><td>电脑 IP 变了</td><td>重新查 IP；或在路由器里给电脑绑定固定 IP</td></tr>
+          <tr><td>没有声音</td><td>侧边静音键 / 还没触摸过</td><td>拨掉静音，先点一下面板</td></tr>
+          <tr><td>横着拿布局还是竖的</td><td>平板模式没开强制横屏</td><td>设置 → 屏幕方向 → 强制横屏</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h2 id="faq">八、常见问题</h2>
+    <h3>锁屏之后再打开要重连吗</h3>
+    <p>不用手动重连，但 iOS 会冻结后台页面，回来时要等一两秒 WebSocket 重连，顶栏会先显示「重连中」。要是显示「未连接」，下拉刷新一次。</p>
+
+    <h3>地址每次开机都不一样</h3>
+    <p>路由器给电脑分了动态 IP。去路由器后台做「IP 与 MAC 绑定」固定下来，之后地址就不会变；也可以每次从 Krita 那个窗口复制。</p>
+
+    <h3>iOS 版本要求</h3>
+    <p>iOS 15 及以后都正常（「添加到主屏幕」和所需接口都有）。更老的版本没有实测，能用浏览器基本就能开，只是主屏幕体验没保证。</p>
+
+    <h3>能不能离线用</h3>
+    <p>不能。面板本身是电脑发出来的，必须和电脑在同一个局域网。它不联网、不上云，数据一分钱都不出你家路由器。</p>
+
+    <h3>iPad 上能不能用 Apple Pencil 画面板</h3>
+    <p>能点、能拖，但面板不需要压感，手指更顺手。笔还是留给画布。</p>
+
+    <h3>拖旋钮的时候怎么没有震动</h3>
+    <p>因为 iOS 压根不给网页调用震动马达的接口（网页震动接口在 iPhone / iPad 浏览器里不开放），所有网页都一样没有震动反馈，不是面板坏了。Kriboard 的替代手感靠现场合成的音效：拨掉侧边静音拨片、进面板后先点一下屏幕解锁声音，拧旋钮、拉滑条就有对应的声音提示。</p>
+
+    <h3>网页版能像安卓 APK 那样扫 USB 或蓝牙自动连电脑吗</h3>
+    <p>不能。自动扫描 USB（adb 端口转发）和蓝牙网络是安卓 APK 外壳调系统底层接口做的，iOS 网页跑在 Safari 沙箱里拿不到这些权限，所以 iOS 网页版只走 Wi-Fi 局域网输 <code>IP:端口</code>。想少打字，第一次连上后「添加到主屏幕」，以后点桌面图标就行。</p>
+
+    <h3>锁屏再打开，面板布局会不会乱掉</h3>
+    <p>不会。布局保存在本机浏览器存储里，同时会备份一份到电脑端（<code>~/.kriboard/layout.json</code>），锁屏只是暂停了网络连接，不会清空你摆好的格子。</p>
+
+    <p style="margin-top:30px"><a href="harmony.html" style="color:var(--accent2)">→ 接着看：鸿蒙使用教程</a>　<a href="manual.html#u-ios" style="color:var(--accent2)">→ 用户手册 · iOS 专篇</a>　<a href="developer.html" style="color:var(--accent2)">→ 开发者文档</a></p>
+  </div>
+</div>
+
+<footer>
+  <div class="flinks">
+    <a href="index.html">首页</a>
+    <a href="ios.html">iOS 教程</a>
+    <a href="harmony.html">鸿蒙教程</a>
+    <a href="manual.html">使用手册</a>
+    <a href="developer.html">开发者文档</a>
+    <a href="changelog.html">更新记录</a>
+    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <p>Kriboard 0.0.2-beta-enhance-1219 · 公共领域</p>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

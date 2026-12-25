@@ -6,7 +6,7 @@
 <title>更新记录 · Kriboard</title>
 <meta name="description" content="Kriboard 版本更新记录：0.0.2-beta-enhance-1219、0.0.2-beta-enhance、0.0.2-beta 及其补丁、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
 <link rel="icon" href="assets/icon.jpg">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
+
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
       <a href="ios.html">iOS 教程</a>
       <a href="harmony.html">鸿蒙教程</a>
       <a href="manual.html">使用手册</a>
+      <a href="developer.html">开发文档</a>
       <a href="changelog.html" class="on">更新记录</a>
       <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
@@ -40,7 +41,8 @@
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v002enh1219">0.0.2-beta-enhance-1219 12-19 · 最新</a>
+    <a href="#v010fresh">0.1.0-fresh 鲜行版 · 最新正式版</a>
+    <a href="#v002enh1219">0.0.2-beta-enhance-1219 12-19</a>
     <a href="#v002enh">0.0.2-beta-enhance 12-18</a>
     <a href="#v002p1">0.0.2-beta 补丁 12-16</a>
     <a href="#v002">0.0.2-beta</a>
@@ -50,9 +52,80 @@
   </aside>
 
   <div class="prose">
-    <h2 id="v002enh1219" style="margin-top:0">0.0.2-beta-enhance-1219（2026-12-19）</h2>
+    <h2 id="v010fresh">0.1.0-fresh（鲜行版 · 2026-12-25 · 最新正式版）</h2>
     <div class="logmeta">
-      <span class="vpill">最新 · 修复更新</span>
+      <span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF">最新正式版 · 鲜行版</span>
+      <span class="datepill">插件 0.1.0-fresh · 前端 20261225-150 · 安卓 0.1.0-fresh · v72 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">后缀 <code>-fresh</code> 的中文名定为<strong>「鲜行版」</strong>：五合一套件与工具箱+选项套件首次正式发布到 GitHub Releases。内置更新检查会把 0.1.0-fresh 识别为比旧版 1219 更新的版本并正常提醒（前端内嵌弹窗 <code>updatecheck.py</code> 版本比较键已实测验证）。</p>
+    <div class="lg" style="border-left:3px solid #FFB84D;background:rgba(255,184,77,.06);margin:12px 0">
+      <p style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>安卓端的四态外壳、方向设置与原生菜单提示在 APK 内，只换 zip 不换 APK 会导致原生壳与新版面板不同步。新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.0-fresh/kriboard-0.1.0-fresh.apk" style="color:#8CC5FF">kriboard-0.1.0-fresh.apk</a>，versionCode 72）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。iPhone / iPad 与鸿蒙用户无需安装任何包，直接用浏览器按<a href="ios.html">iOS 纯图教程</a>或<a href="harmony.html">鸿蒙纯图教程</a>连电脑地址即可。</span></p>
+    </div>
+    <div class="loggrid">
+      <div class="lg">
+        <h4>五合一套件（正式模块）</h4>
+        <ul>
+          <li>颜色球四种形状（圆形/方块/三角/宽幅）× HSV / v-HSV / HSL / HSY' 四种模型，顶部量化拾色器与平头 S/O 滑条</li>
+          <li>大小与不透明度 9 格预设：<b>长按 2 秒</b>把当前参数写入该格并持久保存</li>
+          <li>下方 8 个快捷笔刷位（前 4 位大小、后 4 位不透明度），选中位置高亮</li>
+          <li>右侧 8 格快捷色带：切「历史色彩」或色板，长按 0.5 秒出当前色详情；色带色板可独立换成其它色板、列表支持上下滑动、长按抬起不误选</li>
+          <li>左下角「···」菜单含换色板、换页与详细设置入口</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>工具箱 + 工具选项套件（正式模块）</h4>
+        <ul>
+          <li>左栏 Krita 原生工具网格、右栏当前工具原生选项</li>
+          <li>左栏「工具范围」支持<b>多选分组筛选</b>（带勾选框、工具数统计、全部/空集回全部），保存在模块设置里</li>
+          <li>多种列数与图标规格自适应；修复切工具时选项串页</li>
+          <li>选项滑条平头化并独立滑动（不与外层滚动抢手势）</li>
+          <li>选择形状工具的变形参考点修复为规整 <b>3×3 方阵</b>（40×40 方格、点位圆点图标、当前位置名显示、跨格互斥）</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>套件预设与编辑态</h4>
+        <ul>
+          <li>新增内置预设<b>「开发者推荐-套件面板」</b>（旧「开发者推荐」完整保留），支持「应用」当前方向或<b>「四态全设」</b>一键铺好四个方向</li>
+          <li>编辑托盘紧凑化：横屏底部单行全显、工具箱排第 2 位，竖屏网格 + 说明卡；支持点选规格后点空位放下</li>
+          <li>右下角尺寸缩放彻底重写：移除 30px 隐形热区、固定左上锚点、拖动只显示预览框与 W×H 气泡、松手落最近放得下尺寸、撞邻居变红提示原因；轻点手柄直接弹规格面板</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>色彩、画布大小与参数</h4>
+        <ul>
+          <li>历史色彩改读 Krita 原生历史色，画过才入史，跨模块与五合一实时同步</li>
+          <li>修复色彩模型（HSY' 等）换算精度</li>
+          <li>滑块可绑定「画面大小」参数连续调节画布缩放（5%–3200% 对数刻度，PC 滚轮缩放也同步回读）</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>UI 重构与细节</h4>
+        <ul>
+          <li>模块设置弹层与工具箱设置面板改用连体分段控件、左标签右控件设置行、自适应规格网格，不再出现按钮一坨坨或第 4 个掉队居中</li>
+          <li>修复拟物等主题 CSS 优先级覆盖选中态导致「看不出选了哪个」的问题，四种主题选中态统一高亮</li>
+          <li>设置底部新增「官网」网址卡片（一键复制 / 打开官网）</li>
+        </ul>
+      </div>
+      <div class="lg">
+        <h4>更新提醒、文档与设备教程</h4>
+        <ul>
+          <li>内置<b>「忽略本次更新」</b>：忽略某版本后重新打开不再弹该版本，直到有更新版本发布才再次提醒，也可取消忽略（本地立即生效，重启后落盘同步）</li>
+          <li>官网拆出 iOS 与鸿蒙<b>两张完全独立</b>的零基础纯图快上手页（各自 7 步 9 张红圈标注示意图，无切换器、纯静态）；原长文保留为进阶参考页</li>
+          <li>文档拆为完全独立的<a href="manual.html">用户手册</a>与<a href="developer.html">开发者文档</a>，由 <code>tools/docgen/</code> 生成并经 <code>check_docs.py</code> 校验</li>
+        </ul>
+      </div>
+    </div>
+    <div class="btnrow" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+      <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.0-fresh/Kriboard-in-PC-0.1.0-fresh.zip">下载插件 zip（371.7 KB）</a>
+      <a class="btn ghost" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.0-fresh/kriboard-0.1.0-fresh.apk">下载安卓 APK（124.8 KB）</a>
+      <a class="btn ghost" href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.1.0-fresh">GitHub Release 详情 →</a>
+      <a class="btn ghost" href="manual.html">用户手册</a>
+      <a class="btn ghost" href="developer.html">开发者文档</a>
+    </div>
+
+    <h2 id="v002enh1219">0.0.2-beta-enhance-1219（2026-12-19）</h2>
+    <div class="logmeta">
+      <span class="vpill">最新正式版 · 修复更新</span>
       <span class="datepill">插件 0.0.2-beta-enhance-1219 · 前端 20261219-134 · 安卓 beta3 · v71 · 后端协议 0.4.2</span>
     </div>
     <p style="margin-top:14px">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置，并修正安卓端视频壁纸选不到视频的问题。改动分布在插件前端与安卓外壳两侧，<b>插件与 APP 需同时升级</b>：视频壁纸依赖 v71 的视频选择逻辑，旧 APK（versionCode 70 及以下）点视频格会被拦住并提示安装 v71。</p>
@@ -285,10 +358,11 @@
     <a href="ios.html">iOS 教程</a>
     <a href="harmony.html">鸿蒙教程</a>
     <a href="manual.html">使用手册</a>
+    <a href="developer.html">开发者文档</a>
     <a href="changelog.html">更新记录</a>
     <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
   </div>
-  <p>Kriboard 0.0.2-beta · 公共领域</p>
+  <p>当前正式版：0.0.2-beta-enhance-1219 · 0.1.0 本地开发中 · 公共领域（Unlicense）</p>
 </footer>
 
 <script src="assets/site.js"></script>

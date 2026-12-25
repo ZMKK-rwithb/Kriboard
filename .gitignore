@@ -20,3 +20,10 @@ android/keystore/
 Kriboard-in-PC-*.zip
 .workbuddy/
 site/
+
+# 本地 AI 交接与 IDE 配置（不入库、不公开）
+handoff/
+AGENTS.md
+.trae/
+.trae-html-share-packages/
+promo/

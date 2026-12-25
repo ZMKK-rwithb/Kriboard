@@ -1,6 +1,12 @@
-# kriboard 协议
+# Kriboard 协议参考（WebSocket + HTTP）
 
-WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
+> **新版双文档入口（带全文检索与完整踩坑解释，推荐优先看这两册）：**
+> - **开发者网页文档**（协议全表、后端 API 踩坑、前端状态机与打包维护）：[developer.html](developer.html) · 在线版 <https://zmkk-rwithb.github.io/Kriboard/developer.html>
+> - **普通用户手册**（怎么装、怎么连、12 个模块怎么用、44 条 FAQ）：[manual.html](manual.html) · 在线版 <https://zmkk-rwithb.github.io/Kriboard/manual.html>
+>
+> 本 Markdown 保留给习惯在 GitHub 仓库里直接看纯文本协议的开发者，协议指令表与关键字段已按当前源码主线（本地构建 20261225-150）核对，与 `developer.html` 保持同步。源码里新增顶层 op 后，`python -X utf8 tools/check_docs.py` 会用 AST 核对这些 key 是否都写进了本文档与 `developer.html`。
+
+WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。HTTP 与 WebSocket 共用同一个端口（默认 `8765`，被占用时依次往后顺延）。
 
 ## 客户端 → 服务端
 
@@ -10,38 +16,52 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
 
 带 `id` 的会收到 `ack`；不带 `id` 的用于高频指令（滑块、色轮），没有回执，也不重试。
 
+### `ack` 的异步真相（外部开发者最容易踩的坑）
+
+带 `id` 的请求一定会收到回执 `ack`，但 **`ack` 里的 `ok:true` 不一定代表 Krita 已经执行完了这条指令**。后端有两种执行模式：
+
+- **同步（`p.submit(fn, wait=True)`）**：网络线程把任务交给主线程泵后**阻塞等它跑完**，把 `fn()` 的返回值放进 `ack.ret` 才回包。适合读数据（`state.get`、`layers.get`、`sys.layers`、`sys.info`、`sys.diag`、`params.get`、`actions.get`）以及必须回读确认的 `color_set_hsx`（`color.set` 的 HSX 分支）。
+- **异步（`later(...)`，即 `p.submit(fn)` 默认 `wait=False`）**：只把任务塞进 Krita 主线程执行队列就立刻返回。所以给 `param.set`、`brush.size.set`、`brush.opacity.set`、`brush.flow.set`、`brush.step`、各 `layer.*` 写指令、以及 `color.set` 的 RGB 分支带上 `id` 时，收到的 **`ack` 只代表「指令已成功提交进队列」，不代表「已在 Krita 里执行完毕」**。Krita 主线程正忙着渲染大图时，队列里排在前面的活可能还没干。想知道真实落地结果，请读随后 12Hz 推送的 `state` 快照，**不要把异步 ack 当成同步完成回调用**。
+
+### 随协议同端口提供的 HTTP 接口
+
+- `GET /layout`：读服务端布局备份 JSON（无存档返回 `{}`），响应带 `Cache-Control: no-store`。
+- `POST /layout`：写布局备份。请求体必须是 JSON 对象且含 `items` 数组（长度上限 2 MB），否则返回 400；写入电脑端 `~/.kriboard/layout.json`（原子替换 `.tmp`）。Mock 模式写 `layout-dev.json`。
+- 其它 `GET`：走静态文件分发（`index.html` 外壳、`app.html` 面板本体、`js/`、`assets/` 等），带禁缓存头保证刷新拿到新前端；请求头带 `Upgrade: websocket` 的 `GET` 升级为 WebSocket 连接。
+
 ## 服务端 → 客户端
 
 | t | 说明 |
 |---|---|
 | `welcome` | 握手后第一条。`{mock, port, modes:[{id,label}], params:[{id,label,min,max,scale,unit}]}` |
-| `state` | 8Hz 状态推送（见下） |
+| `state` | **12Hz** 状态推送（每秒 12 次，源码 `state_hz = 12`，见下） |
 | `layers` | 图层结构变化时推送 |
 | `ack` | 指令回执 `{id, ok, ret/err}` |
-| `pong` | 心跳回显，客户端算 RTT |
+| `pong` | 心跳回显 `{t:"pong", ts}`，客户端算 RTT |
+| `update` | 后台检查 GitHub 更新有结果时推送，或收到 `update.ignore` 时广播（`ok`、`hasUpdate`、`latest`、`kind`、`summary`、`url`，以及忽略字段 `ignored` 与 `muted`） |
 
 `state` 载荷：
 
 ```json
 {"t":"state",
- "brush":{"size":24,"opacity":100,"flow":100},
- "params":{"brush.size":24,"brush.opacity":100,"brush.flow":100,
-           "brush.rotation":0,"canvas.zoom":100,"canvas.rotation":0},
- "range":{"size":[1,2000],"opacity":[0,100],"flow":[0,100]},
+ "brush":{"size":24.0,"opacity":100,"flow":100},
+ "params":{"brush.size":24.0,"brush.opacity":100,"brush.flow":100,
+           "brush.rotation":0,"canvas.rotation":0,"canvas.zoom":133.3},
+ "range":{"size":[1,2000],"opacity":[0,100],"flow":[0,100],"zoom":[5,3200]},
  "color":[200,60,50],
+ "color_ok":true,
  "focus":false,
  "doc":{"name":"x.kra","w":2480,"h":3508},
  "layers_rev":1234567,
- "active_layer":"0/1"}
+ "active_layer":"{uuid-...}",
+ "ui":1798089305}
 ```
 
-`params` 是**可绑定参数的当前值**，`welcome.params` 是**参数表**（量程/单位/刻度）。
-手机上的旋钮/滑块绑哪个 id，就从 `welcome.params` 取量程、从 `state.params` 取值。
-`range` 只留给老的 `brush.size/opacity/flow` 三条指令用，新代码读 `params`。
+`params` 是**可绑定参数的当前值**（共 6 个：`brush.size`、`brush.opacity`、`brush.flow`、`brush.rotation`、`canvas.rotation`、`canvas.zoom`），`welcome.params` 是**参数表**（量程 / 单位 / 刻度）。手机上的旋钮 / 滑块绑哪个 id，就从 `welcome.params` 取量程、从 `state.params` 取值。
 
-`range` 是给老通道 `brush.size/opacity/flow` 留的兼容量程，新代码一律读 `params`。
-`BRUSH_SIZE_MAX` 改了，量程会跟着走；后端检测到实际笔刷比量程还大时也会自动放大上限，
-不会出现调不过去的情况。
+**`canvas.zoom`（画面大小）的换算（0.1.0 重新加回，需重启 Krita 加载新后端）**：量程 `5%–3200%`、对数刻度、单位 `%`。Krita 的 `Canvas.setZoomLevel` 内部调 `KoZoomController::setZoom(0, v)`，**吃的是倍率**（Krita 自己的 `zoomTo100()` 传 `1.0`），所以后端写入 `setZoomLevel(clamp(pct,5,3200)/100.0)`；而 `Canvas.zoomLevel()` 返回的是视图倍率 × (文档 DPI / 72)，所以后端读取用 `raw * 7200.0 / doc.resolution()` 换算成界面百分比放进 `state.params["canvas.zoom"]`。若 Krita 视图把缩放夹到上下限，读回的就是被夹后的真实值，前端滑块如实跟随。旧注释里的「raw × 0.48」只是 `72/150` 在 150 DPI 文档下的巧合。
+
+**笔刷大小精度与上限**：后端写 `brush.size` 用 `round(clamp(float(v), 1, self._size_max), 2)`，**支持保留两位小数的大小**（如 `16.35`）。上限 `_size_max` 不是死 2000：每帧 `snapshot()` 计算 `max(_read_max_brush_size(), 当前笔刷大小)`，其中 `_read_max_brush_size()` 读 Krita 设置 `maximumBrushSize`（默认 2000）。用户改大「最大笔刷大小」或当前笔刷本身超 2000 时，量程会自动抬升（乘系数顶高上限的做法已被放弃，避免越拖越大），不会出现调不过去的情况。
 
 `color_ok` 为 `false` 表示后端没能读到前景色（此时 `color` 是缓存值），
 说明取色通路有问题，先用 `sys.diag` 看具体是哪一步。
@@ -56,45 +76,93 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
           "type":"paintlayer","thumb":"data:image/png;base64,..."}]}
 ```
 
-`revision` 一变服务端才重推整棵树，避免每秒传一堆缩略图。
+`revision` 一变服务端才重推整棵树，避免每秒传一堆缩略图。补充两个打包细节：每行实际还带 `path`（原始下标路径字符串）字段；`active` 激活层 id 放在**帧顶层**而不在每行里（后端打包前会把行内的 `active` 摘出来汇总）；`thumb` 缩略图只给**列表前 24 层**生成 48×48 PNG dataURL，再往下不附带 `thumb`，前端用类型图标兜底。图层 `id` 首选 UUID，下标路径兼容保留。
 
 ## 指令表
 
-| op | args | 说明 |
-|---|---|---|
-| `ping` | `{ts}` | 心跳 |
-| `hello` | `{}` | 重新握手，触发 welcome + state |
-| `state.get` | `{}` | 主动取一次状态 |
-| `layers.get` | `{}` | 取图层树 |
-| `actions.get` | `{}` | 取全部菜单动作 `[{id,label}]` |
-| `brush.size.set` | `{v}` | 笔刷直径，像素 |
-| `brush.opacity.set` | `{v}` | 0–100 |
-| `brush.flow.set` | `{v}` | 0–100 |
-| `param.set` | `{id,v}` | 通用参数写入，`id` 见 `welcome.params` |
-| `params.get` | `{}` | 取参数表 |
-| `brush.step` | `{k,d}` | 相对步进（给实体快捷键用）。`k` 传 `pan.x` / `pan.y` 时走画布平移，不碰笔刷 |
-| `color.set` | `{rgb:[r,g,b]}` | 设前景色 |
-| `layer.select` | `{id}` | 选中图层 |
-| `layer.opacity` | `{id,v}` | 0–100 |
-| `layer.visible` | `{id,v}` | 布尔 |
-| `layer.mode` | `{id,v}` | 混合模式 id |
-| `layer.rename` | `{id,v}` | 改名 |
-| `layer.locked` | `{id,v}` | 锁定 |
-| `layer.alpha` | `{id,v}` | 透明度锁定（α） |
-| `layer.inherit` | `{id,v}` | 继承透明度 |
-| `layer.collapse` | `{id,v}` | 组展开/折叠 |
-| `layer.op` | `{op,id}` | `raise` / `lower` / `duplicate` / `merge` / `remove` |
-| `layer.add` | `{kind}` | `paintlayer` 或 `grouplayer` |
-| `action.trigger` | `{id}` | 触发任意 Krita 菜单动作 |
-| `focus.set` | `{on}` | 专注模式：全屏 + 隐藏 docker + 藏任务栏 |
-| `sys.info` | `{}` | 平台 / Python / 文档信息 |
-| `sys.diag` | `{}` | 取色 API 排查：把每个候选函数的实际返回摊开 |
-| `sys.reload` | `{}` | 热重载后端模块，改完代码不用关 Krita |
-| `canvas.pan` | `{dx,dy}` | 平移画布，单位是屏幕像素。正数 = 手指往右下推，内容跟着走 |
+| op | 执行模式 | args | 说明 |
+|---|---|---|---|
+| `state.get` | 同步 wait=True | — | 同步拉取完整状态快照 `b.snapshot()`（含 toolkit），返回真实状态字典 |
+| `layers.get` | 同步 wait=True | — | 同步获取图层树 `b.layers()`，返回 `{revision, list, active}` |
+| `actions.get` | 同步 wait=True | — | 同步获取 Krita 可执行动作列表 `b.actions()`（`[{id, label}]`，动作条/高级选动作用） |
+| `brush.size.set` | 异步 later 入队 | `v` | 快捷改笔刷大小 `b.brush_set('size', v)`，异步入队；上限同 _size_max |
+| `brush.opacity.set` | 异步 later 入队 | `v` | 快捷改笔刷不透明度 `b.brush_set('opacity', v)`（0~100） |
+| `brush.flow.set` | 异步 later 入队 | `v` | 快捷改笔刷流量 `b.brush_set('flow', v)`（0~100） |
+| `param.set` | 异步 later 入队 | `id`, `v` | **最核心通用参数通道** `b.param_set(id, v)`：6 个纯参数（含 `canvas.zoom`）+ `pal.*`（含 `pal.addto`/`pal.delto`）/ `preset.*` / `layer.*` / `app.*` / `topt.*` 全走这里 |
+| `params.get` | 同步 wait=True | — | 同步获取参数元数据列表 `b.params()`（`[{id, label, min, max, scale, unit}]`） |
+| `brush.step` | 异步 later 入队 | `k`, `d`（默认 0） | 步进调节 `b.brush_step(k, d)`；借道高频已注册 op，`k` 为 `pan.x`/`pan.y` 时平移画布滚动条（免加新 op 免重启） |
+| `color.set` | 条件分流（HSX 同步 / rgb 异步） | `model`+`vals` 或 `rgb` | **双通道**：`model ∈ HSV/HSL/HSI/HSY` 且 `vals` 为 list → 同步 `b.color_set_hsx` 并回读真实色；否则异步 `later` 调 `b.color_set(rgb)` |
+| `canvas.pan` | 异步 later 入队 | `dx`, `dy` | 抓手平移画布 `b.canvas_pan(dx, dy)`（操作当前 MDI 子窗口的两条滚动条） |
+| `canvas.paninfo` | 同步 wait=True | — | 同步获取画布滚动条诊断信息 `b._pan_info`（调试平移用） |
+| `layer.select` | 异步 later 入队 | `id` | 选中图层 `b.layer_select(id)`（id 推荐 UUID，兼容 path） |
+| `layer.opacity` | 异步 later 入队 | `id`, `v` | 设置图层不透明度（内部走 `layer_set` 写 `opacity`） |
+| `layer.visible` | 异步 later 入队 | `id`, `v` | 设置图层可见性（`visible` 布尔） |
+| `layer.mode` | 异步 later 入队 | `id`, `v` | 设置图层混合模式（`mode` 内部字符串如 `normal`） |
+| `layer.rename` | 异步 later 入队 | `id`, `v` | 重命名图层（`name` 字符串） |
+| `layer.locked` | 异步 later 入队 | `id`, `v` | 锁定/解锁图层位置与编辑（`locked`） |
+| `layer.alpha` | 异步 later 入队 | `id`, `v` | 锁定/解锁透明度（`alpha_locked`，锁 α） |
+| `layer.inherit` | 异步 later 入队 | `id`, `v` | 设置继承透明度（`inherit_alpha`，蒙版式 α 继承） |
+| `layer.collapse` | 异步 later 入队 | `id`, `v` | 折叠/展开图层组（`collapsed`） |
+| `layer.op` | 异步 later 入队 | `op`, `id` | 图层单步操作 `b.layer_op(op, id)`：`op` ∈ `raise / lower / duplicate / merge / remove` |
+| `layer.add` | 异步 later 入队 | `kind`（可选） | 新建图层 `b.layer_add(kind or 'paintlayer')`：`kind` 为 `paintlayer` 或 `grouplayer` |
+| `action.trigger` | 异步 later 入队 | `id` | 触发 Krita 动作 `b.action_trigger(id)`（底层 `Krita.instance().action(str(id)).trigger()`；撤销 id 用 `edit_undo`，与 Ctrl+Z 同路） |
+| `focus.set` | 异步 later 入队 | `on` | 开关电脑端专注模式 `b.focus(bool(on))`（隐藏 docker/最大化/藏任务栏） |
+| `sys.info` | 同步 wait=True | — | 同步获取系统与色彩空间目录 `b.info()`（含 `catalog: {models, depths, profiles}`） |
+| `sys.diag` | 同步 wait=True | — | 同步获取诊断与笔刷预设全量列表 `b.diag()`（含 `presets: {tags, items:[{name, tags, thumb}], cur}`） |
+| `sys.reload` | 框架内部方法 | — | 服务端内部方法 `self._reload()`：reload `native_color` 与 `backends` 并新建 KritaBackend（**有限热重载**，边界见后文警告） |
+| `sys.layers` | 同步 wait=True | — | 同步获取图层列表 `p.submit(b.layers, wait=True)`——**与 `layers.get` 绑同一个后端方法**，但在字典里是独立一行 key，旧 PROTOCOL 曾漏掉它 |
+| `ui.icons` | 同步 wait=True | `names`（token 列表） | 批量同步导出原生图标 PNG dataURL `b.icons(names)`；token 形如 `tool:&lt;id&gt;`、`btn:&lt;uid&gt;`、`tab:&lt;uid&gt;:&lt;i&gt;`、`lblpm:&lt;uid&gt;` |
+| `ui.docker_icons` | 同步 wait=True | — | 同步获取 docker 面板图标集 `b.docker_icons()` |
+| `update.get` | 框架内部方法 | — | 框架内部方法：同步读当前更新检查缓存快照 `self.update_snapshot()` |
+| `update.check` | 框架内部方法 | — | 唤醒后台更新线程立刻查一次 GitHub Releases `self._wake_update()` |
+| `update.ignore` | 同步调用 `self._update_ignore(a)`（立即广播 `update`） | `tag`（版本号）或 `clear: true` | 内置「忽略本次更新」（只做本地记录，不做任何发布/推送）：把被忽略的纯版本号原子写入 `~/.kriboard/update_prefs.json`（可用环境变量 `KRIBOARD_UPDATE_PREFS` 覆盖路径），返回 `{ok, ignored, info}`，并向所有在线面板广播带 `ignored`/`muted` 的 `update` 消息 |
+| `pal.get` | 同步 wait=True | `id`（色板 id 或 `*hist`） | 同步按指定色板 id 只读颜色 `b.palette_info(id)`，返回 `{id, name, n, colors(前64), ro, list}`；**不修改全局 `_pal_id`、不写 kritarc**，供五合一色带等模块独立显示各自色板 |
+| `ping` | 框架即时回复（不在 _build_ops） | `{ts}`（可选） | 心跳测 RTT：服务端立即回 `pong`（`{t:'pong', ts}`），顶栏据此算延迟 |
+| `hello` | 框架重握手（不在 _build_ops） | `{}` | 重新握手：服务端重发 `welcome` + `state`，断线重连拉齐全量状态用 |
 
 **抓手为什么走 `brush.step`**：`server.py` 的 op 表不热重载，新加一条 op 得重启 Krita，而画布上常有没保存的东西。所以抓手的位移借了 `brush.step` 这条已注册的高频增量通道，后端按 `k` 分流到画布滚动条。`canvas.pan` 是正式入口，重启后可用，两者行为一致。
 
 **平移是怎么实现的**：Krita 没有平移 API。画布 widget 是 `KisOpenGLCanvas2`，真正的滚动条是 `KisCanvasController` 建的 QObject 子级、不在 widget 树里（`Canvas.findChildren` 返回空，parent 也被包成裸 QWidget）。全窗口 388 个 `QScrollBar` 里只能靠「调速范围跨度」认人——画布那两条是一千多的四位数，其它面板都远小于这个数。拿到后 `setValue(value - d)` 就完成平移，走 Krita 自己的 `valueChanged → 重绘`。
+
+## param.set 子命令总览（按当前源码路由核对）
+
+为什么大半控制都走 `param.set {id, v}`？因为 `server.py` 的 `_build_ops` 字典改动后**必须完全重启 Krita** 才生效（op 表在进程内构建一次），而 `param.set` 内部只是调 `KritaBackend.param_set(id, v)` 按 `id` 分发到 `backends.py` 里的处理函数——改 `backends.py` 只需热重载后端模块或重启加载新类，不用动 op 表。
+
+下表是 `param_set` 全部分支的总览（带 `id` 发包时，除特别注明同步返回外，内部均走队列异步执行，ack 只代表入队）：
+
+| 分类 | id 精确清单 | v 载荷与说明 |
+|---|---|---|
+| 纯参数（6 个） | `brush.flow`、`brush.opacity`、`brush.rotation`、`brush.size`、`canvas.rotation`、`canvas.zoom` | 大小 `round(v,2)` 两位小数、上限 `_size_max` 动态跟随 `maximumBrushSize`（默认 2000）；opacity / flow 取整 0–100；角度 0–360；`canvas.zoom` 吃百分比（内部除以 100 转倍率调 `setZoomLevel`），clamp 到 5–3200 |
+| `pal.*` 色板（7 个） | `pal.add`、`pal.del`、`pal.new`、`pal.sel`、`pal.use`、`pal.addto`、`pal.delto` | 见 `state.pal` 一节表格；`pal.use` 只换前景色不入历史；`addto`/`delto` 只操作指定色板不切全局 |
+| `preset.*` 预设（3 个） | `preset.use`、`preset.list`、`preset.refresh` | `use` 传 `{name:"预设名"}` 切预设；`list` 确保索引已建；`refresh` 清缓存重建 |
+| `layer.*` 正式（4 个） | `layer.move`、`layer.merge`、`layer.group`、`layer.del` | `move` 载荷 `{id, above, parent, bottom?}`；其余三个传 `{ids:[...]}`，合并从最下面一对起循环 `mergeDown` |
+| `app.*` 应用（2 个） | `app.eraser`、`app.prev_preset` | 内部 `_app_cmd(action)` **只收 action 一个参数**（不传 v）。`app.eraser` 优先触发 `eraser_preset_action`（等同键盘 E 切专用橡皮预设，不污染原笔刷），兜底才点 `bnEraser`；`app.prev_preset` 触发 `previous_preset` |
+| `topt.*` 工具箱选项（2 个） | `topt.select`、`topt.set` | 见下一节专门说明 |
+
+### 默认关闭的图层调试探针（22 个）
+
+`layer.*` 名下还有 22 个历史调试探针：`setorder`、`pandump`、`activate`、`tools2`、`tools3`、`acts2`、`presetnow`、`presets2`、`methods`、`restypes`、`tools`、`mergetest`、`buttons`、`clickbtn`、`resourcefrom`、`trypreset`、`presets`、`erasemode`、`tryaction`、`viewmethods`、`diag`、`diagmove`。
+
+它们**默认禁用**，必须在启动 Krita 前设置环境变量 `KRIBOARD_LAYER_PROBES=1` 才会放行。其中 `diagmove` 会真移动图层、`mergetest` 会真合并图层、`trypreset` 会真切笔刷、`clickbtn` 会点原生按钮——**它们是内部排障工具，不是公开 API，二次开发脚本一律只用上面 4 个正式 `layer.*` 命令**。（上文历史章节里提到的 `layer.probe` 等早期实测探针同理，现网默认不放行。）
+
+### `topt.select` 与 `topt.set`（工具箱与工具选项）
+
+- **`topt.select`**：参数 `v` 可以是字典 `{id: "..."}` 或纯字符串 `"..."`（工具 id 即按钮 `objectName`）。后端优先在工具箱里找 `objectName` 匹配的按钮执行 `.click()`，找不到再兜底 `Krita.instance().action(tid).trigger()`，成功后清工具箱快照缓存 `_tk_cache = None`。**建议直接回传 `state.toolkit.tools[i].id` 原值**，不要自己硬猜不带斜杠的短 id（例如渐变工具实测 objectName 是 `KritaFill/KisToolGradient`）。
+- **`topt.set`**：参数 `v` 是 `{uid, op, ...}`。后端用 `uid` 去弱引用表 `_tk_wmap` 查 Qt 控件，先做安全检查：`w` 存在且 C++ 对象还活着（`metaObject()` 不抛异常），并且**可见性守卫**要求控件本身未 `isHidden()` 且 `isVisibleTo(root_w)`（`root_w` 为当前工具选项面板根控件）——不可见的旧工具控件一律拒绝写入并返回 False，防止串页误改。通过后清 `_tk_cache` 返回 True，下一帧快照回读真实状态推给手机。
+
+`topt.set` 支持的 `op` 类型字符串全表（注意 `num/slider`、`check/group` 是并列别名，实际能发的字符串一共 11 个）：
+
+| `op` 字符串 | v 里其它参数 | 后端对 Qt 控件执行的操作 |
+|---|---|---|
+| `num`、`slider` | `v` 数值 | 要求 `QSpinBox` / `QDoubleSpinBox`：`QDoubleSpinBox` 按 `min(decimals(), 6)` 四舍五入并 clamp 到上下限后 `setValue`；`QSpinBox` 取整 clamp 后 `setValue` |
+| `check`、`group` | `v` 布尔 | `QGroupBox` 状态不同才 `setChecked`；单选钮（`QRadioButton` 或 `autoExclusive`）只在 `v=True` 且未选中时 `click()`；普通复选框状态不同时 `click()`（用 click 走完整信号槽链） |
+| `btn` | 可选 `menuIdx`（索引或路径 list）、可选 `checked`（布尔） | 有 `menuIdx` 沿菜单 `actions()` 找启用的 QAction `trigger()`；无 `menuIdx` 时有 `checked` 且可勾选则切换勾选，否则直接 `.click()` |
+| `combo` | `text`（字符串）或 `idx`（整数） | 要求 `QComboBox`：可编辑且传了 `text` 则 `setEditText`；否则 `idx` clamp 后只在索引变化时 `setCurrentIndex` |
+| `tabs` | `idx`（整数） | clamp 页码后 `setCurrentIndex` 切 Tab |
+| `text` | `v` 字符串 | `w.setText(str(v))` 并**手动 `w.editingFinished.emit()`**——很多 Krita 文本参数只在结束编辑信号里落盘 |
+| `color` | `'#rrggbb'` 或 `'rrggbb'` | 转 `QColor` 后 `w.setProperty('color', qc)` 并 `repaint()`（存在 Qt 动态属性 `color` 里） |
+| `pickcolor` | 无 | `w.click()` 弹 Krita 原生颜色对话框（C++ 类 `KoColor` 不便从 Python 走 QVariant 直塞） |
+| `grid` | `r`、`c`（默认 0） | `w.model().index(r, c)` 取索引，先 `setCurrentIndex(idx)` 再 `w.clicked.emit(idx)` 模拟点格子 |
 
 ## 图层 id
 
@@ -135,6 +203,19 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
 - `hsx` / `use_hsx`：`[SpecificColorSelector] UseHsx` 与 `HsxMode`（`HSV` / `HSL` / `HSI` / `HSY`）。
   HSX 不是独立色彩模型，是 RGB 下换一套滑块算法。
 - `pct`：`[SpecificColorSelector] UsePercentage`，8/16 位深度时数值是否按百分比显示。
+
+## state 其它关键字段：精确颜色、toolkit 与 ui 热刷新
+
+| 字段 | 内容 | 使用要点 |
+|---|---|---|
+| `color_hsx` | 原生 HSX 浮点回读值 | 配合原生 HSX 链路做精确色相/饱和度/明度对齐 |
+| `color_rgbf` | 原生 RGB 0~1 浮点三元组 | 绕开 8-bit 整数量化误差，颜色滑条精细同步用 |
+| `native_precise` | 布尔：原生浮点精确颜色通道本次是否可用 | 为 `false` 时前端退回普通 `color` 显示，不报错死刷 |
+| `color_ok` | 布尔：前景色读取是否正常 | 无文档或特殊色彩模式下可能为 `false`；`sys.diag` 可展开各读取候选函数返回值排查 |
+| `foreground_depth` | 前景色位深标识 | 配合色彩深度显示与数值换算 |
+| `preset` | 当前笔刷预设名（`View.currentBrushPreset().name()`） | 笔刷板与五合一快捷笔刷位点亮当前正在用的笔刷 |
+| `toolkit` | 工具箱与工具选项快照 `{activeTool, activeLabel, tools, options}` | `activeTool` 是按钮 `objectName`（可能带分组斜杠，如 `KritaFill/KisToolGradient`）；`options` 是反射出来的当前工具选项行/段列表，前端只在切换工具或结构签名变化时重建 DOM，避免旧工具行残留串页 |
+| `ui` | 前端热刷新令牌：`int(os.path.getmtime(web_root + '/js/layers.js'))` 整数秒 | 前端首次记下 `KB.UI_VER`，之后发现 `msg.ui` 变了立即 `location.reload()` 拉新页面。**注意**：因为是 `int()` 整秒，同一秒内连 touch 两次整数 mtime 不变就不会触发刷新，部署脚本需保证 mtime 至少 +2 秒 |
 
 ## catalog — 可选的模型 / 深度 / 特性文件
 
@@ -197,7 +278,11 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。
 | `pal.use` | `[r,g,b]` | 设为前景色（不算用过；真画了才进历史） |
 | `pal.add` | `[r,g,b]` | 追加到当前色板末尾（写文件 + 打进 Krita 的活对象） |
 | `pal.del` | `8` | 删掉第 8 个，后面的整体前移 |
-| `pal.new` | `"名字"` | 在 palettes 目录建一个 `.gpl`，并切过去 |
+| `pal.new` | `"名字"` 或 `{name, keepGlobal:true}` | 字符串：在 palettes 目录建 `.gpl` 并切过去；对象带 `keepGlobal`：建好后不改全局 `_pal_id`、不写 kritarc |
+| `pal.addto` | `{pal:"色板id", rgb:[r,g,b]}` | 把颜色追加到**指定色板**末尾（写文件 + 更新内存活对象），不改全局当前色板 |
+| `pal.delto` | `{pal:"色板id", idx:下标}` | 从**指定色板**删除第 `idx` 个色块（`"*hist"` 只读拒绝），不改全局当前色板 |
+
+**按 id 只读某块色板的颜色**：发 WS `{"op":"pal.get","args":{"id":"色板id"}}`（`*hist` 读历史色彩），返回 `{id, name, n, colors, ro, list}`。它不会切换全局色板，因此五合一右侧色带和色板模块可以同时各显示不同色板、互不干扰。
 
 **为什么要自己写文件**：`krita.Palette.save()` 在这条链路上永远返回 `False`——它内部的 filename 只有 basename（`default.gpl`），`QFile` 按相对路径写不出去。所以持久化走自己的 `.gpl` 序列化。
 
@@ -320,7 +405,8 @@ bnEraser 只作兜底。验证方式：读 `View.currentBrushPreset().name()`，
 新增 `preset.*` 通道，挂在 `param.set` 上（server.py 的 op 表不热重载，加新 op 得重启 Krita）：
 
 - `param.set {id:"preset.use", v:{name:"b) Basic-3 Flow"}}` —— 切预设。
-- `param.set {id:"preset.refresh", v:1}` —— 丢掉 5 分钟缓存，下次 diag 重建。
+- `param.set {id:"preset.list", v:1}` —— 确保预设索引已建立，返回布尔值（`preset.*` 正式 action 共 3 个）。
+- `param.set {id:"preset.refresh", v:1}` —— 丢掉 5 分钟缓存，下次访问强制重建索引。
 - 列表走 `sys.diag` 的 `presets` 字段：`{tags:[...], items:[{name, tags, thumb}], cur}`。
 
 ### 预设 API 的坑

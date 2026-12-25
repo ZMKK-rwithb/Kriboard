@@ -608,7 +608,9 @@
     // 松手把最终颜色发一次。拖的过程中一个包都没发，这里发出去的就是最终值，
     // 中途没有别的包在路上，回包不会再把面板拽回去。
     if (this._lastOut) {
-      if (KB.board) KB.board.noteColorSent(this._lastOut);
+      // noteColorSent 要的是 rgb 数组；以前把整个 packet 传了进去，认领回包时
+      // sent 成了 [undefined, undefined, undefined]，等于没认领。
+      if (KB.board) KB.board.noteColorSent(this._lastOut.display || this._lastOut.rgb);
       this._sender.push(this._lastOut);
       this._sender.flush();
     }

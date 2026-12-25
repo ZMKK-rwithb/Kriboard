@@ -1,16 +1,22 @@
 # Kriboard
 
 > 说明站 / Docs site：<https://zmkk-rwithb.github.io/Kriboard/>
-> 下载 / Downloads：<https://github.com/ZMKK-rwithb/Kriboard/releases>
+> 下载 / Downloads（线上最新正式版）：<https://github.com/ZMKK-rwithb/Kriboard/releases>
+>
+> **普通用户看这里（推荐）**：**[docs/manual.html](docs/manual.html)**（本地双击离线可看） · 在线版 <https://zmkk-rwithb.github.io/Kriboard/manual.html>
+> **开发者 / 二次开发看这里**：**[docs/developer.html](docs/developer.html)**（协议全表、后端踩坑、前端状态机与打包维护） · 在线版 <https://zmkk-rwithb.github.io/Kriboard/developer.html>
+> 两套 HTML 各自有独立三级目录与全文检索、顶栏互切。维护规矩见 **[docs/DOC_RULES.md](docs/DOC_RULES.md)**：改内容改 `tools/docgen/` 源文件，跑 `python -X utf8 tools/build_docs.py` 构建、`python -X utf8 tools/check_docs.py` 校验通过后再算完成。
 
 把 Krita 的面板搬到手机 / 平板上，让电脑屏幕只剩画布。
 
-当前版本 **0.0.2-beta-enhance-1219**（前端构建号 `20261219-134`，安卓 `kriboard-beta3.apk` beta3 · versionCode 71，修复更新）。新增动态壁纸与本地视频壁纸、面板不透明度与颜色模块色彩不透明度设置。手机／平板 × 竖屏／横屏 四套布局各自保存：手机竖屏 4×8、手机横屏 8×4、平板横屏 12×7、平板竖屏 7×12；平板右侧是一条常驻的图层板。
+当前正式版为 **0.1.0-fresh（鲜行版）**（2026-12-25 发布到 GitHub Releases，tag `v0.1.0-fresh`，前端构建号 `20261225-150`，安卓配套 `kriboard-0.1.0-fresh.apk` versionCode 72）。版本后缀 `-fresh` 中文名为「鲜行版」。动态壁纸与本地视频壁纸、面板不透明度与颜色模块色彩不透明度设置继续保留。手机／平板 × 竖屏／横屏 四套布局各自保存：手机竖屏 4×8、手机横屏 8×4、平板横屏 12×7、平板竖屏 7×12；平板右侧是一条常驻的图层板。
 手机端有两条路：装 APK，或者**什么都不装，浏览器直接开** —— iOS、鸿蒙都走这条路。
 **App 与插件需配套升级**：本版的外壳与旋转逻辑在安卓端，旧 APK 配新插件会出现方向与可操作区域不一致。
 内置**新版本提醒**：插件检测到 GitHub 上发布了更新的 Release 时，移动端面板会弹出提醒卡，标明更新性质（常规更新 / 修复更新 / 增强版）与精简公告；设置页新增「版本与更新」，可查看插件与 APP 版本并手动检查。
 
-现在包含：**取色器**（3 种主区形状 × 4 种色彩模型）、**量化色条**、**旋钮与滑块**、**图层抽屉与常驻图层面板**（多选、编组 / 合并、拖动排序、拖进 / 拖出组）、**色板**、**笔刷板**、**抓手**，以及**蓝牙 / 无线 / 有线**三种连接方式。
+在经典模块之外，本版共 **12 个注册模块**：基础经典模块含**取色器**（3 种主区形状 × 4 种色彩模型）、**量化拾色器**、**旋钮**、**滑块**、**动作条**、**色板**、**笔刷板**、**抓手**、**图层条**与**图层面板**（另有图层抽屉，支持多选、编组 / 合并、拖动排序、拖进 / 拖出组），以及**蓝牙 / 无线 / 有线**三种连接方式。
+
+0.1.0-fresh 鲜行版扩展为 **12 个模块**：在经典模块基础上正式新增**五合一**（4×4 一体化调色与笔刷控制）和**工具箱 + 工具选项**（Krita 原生图标工具网格 + 反射当前工具参数面板，左栏工具范围支持多选分组），并升级了内置预设「开发者推荐-套件面板」、紧凑可视化编辑托盘、右下角尺寸缩放、画布「画面大小」滑块绑定与「忽略本次更新」提醒。安卓 APK 与插件 zip 请从官网/Releases 同步下载并一起升级。
 
 ---
 
@@ -36,12 +42,12 @@ python tools/install.py
 然后：
 
 1. 重启 Krita
-2. `设置 → 配置 Krita → Python 插件管理器`，勾选 **kriboard**，确定
-   （装的时候脚本已经把它写进 `kritarc` 的 `[python] enable_kriboard=true`，通常不用再勾）
-3. 画面里会浮出手机要访问的地址，例如 `http://192.168.0.100:8765`
-4. 找不到地址了？`工具 → 脚本 → kriboard 面板地址`
+2. `设置 → 配置 Krita → Python 插件管理器`，勾选 **Kriboard in PC**，确定
+   （用 `tools/install.py` 安装时脚本已写进 `kritarc` 的 `[python] enable_kriboard=true`，通常不用再勾）
+3. 插件启动后自动在后台监听局域网端口（默认 `8765`，被占用会自动往后顺延）
+4. 查地址小窗走菜单 `工具 → 脚本 → Kriboard 网页端地址`（弹窗里有大字 `IP:端口` 与一键复制。注意「插件管理器里勾选启用」和「工具 → 脚本里打开地址窗」是两步，菜单名是「Kriboard 网页端地址」，插件名是「Kriboard in PC」）
 
-用发布包 `Kriboard-in-PC-0.0.2-beta-enhance-1219.zip` 安装：不用解压，Krita 菜单 `工具 → 脚本 → 从文件导入 Python 插件…` 直接选这个 zip（包根目录是 `kriboard/` 和 `kriboard.desktop`，且写入了显式目录项，Krita 的 plugin_importer 才认得出）；然后同样在 Python 插件管理器里勾选 **Kriboard in PC** 并完全退出重启。
+用发布包 `Kriboard-in-PC-0.1.0-fresh.zip` 安装：不用解压，Krita 菜单 `工具 → 脚本 → 从文件导入 Python 插件…` 直接选这个 zip（包根目录是 `kriboard/` 和 `kriboard.desktop`，且写入了显式目录项，Krita 的 plugin_importer 才认得出）；然后同样在 Python 插件管理器里勾选 **Kriboard in PC** 并完全退出重启。
 
 改完插件想验证会不会加载失败，不用开 Krita：
 
@@ -59,7 +65,7 @@ Windows 防火墙第一次会弹窗，要允许专用网络访问，否则手机
 
 ## 装到手机上：APK
 
-`android/kriboard-beta1.apk` 已经打好并签名，直接用。
+正式版请从 Releases 或官网下载与当前插件配套的 `kriboard-0.1.0-fresh.apk`（versionCode 72 / versionName 0.1.0-fresh，与 0.1.0-fresh 插件配套）。新版 APK 使用与原 keystore 完全相同的签名证书，可直接覆盖安装。插件与 APK 需同时升级。
 
 1. 把 apk 传到手机（数据线拷、微信/QQ 发文件都行）
 2. 手机上点开安装，如果提示「未知来源」，允许一次
@@ -103,7 +109,7 @@ bash android/build.sh
 和装了个 App 一样。面板里的全屏按钮（顶栏右上角四角箭头，或 设置 → 网页版）
 在 iOS 上会直接给这条指路，在安卓 / 鸿蒙 / 桌面上则真的进全屏。
 
-完整步骤和连不上的排查表：**[docs/网页版连接指南.md](docs/网页版连接指南.md)**。
+简明连接步骤和排查表：**[docs/网页版连接指南.md](docs/网页版连接指南.md)**；更完整的图文说明见 **[使用手册（网页版）](https://zmkk-rwithb.github.io/Kriboard/manual.html)**（本地 [docs/manual.html](docs/manual.html)）。
 
 ---
 
@@ -165,22 +171,22 @@ Krita 升级换了图标想重导一遍，见 `backends.docker_icons()`，指令
 | 点眼睛 | 切换可见 |
 | 长按任意模块 | 进编辑模式 |
 | 编辑模式拖动模块 | 移到别的空格；落点被占就红框拒绝，不会自己搬家 |
-| 编辑模式点模块 | 开设置：换规格、换绑定参数、删模块 |
-| 底部托盘拖到空格 | 放置新模块；点一下 = 丢到第一个空位 |
+| 编辑模式点模块 | 选中制：第一下选中亮框、第二下开设置（换规格、换绑定、专属参数）；移动用拖动，缩放到右下角手柄 |
+| 托盘拖到空格 | 编辑态从托盘长按拖入模块，或点选预览规格后放置 |
 | 动作条按钮（编辑模式点） | 重新绑定成 Krita 里任意一个菜单动作 |
 | 顶栏右上角四角箭头 | 全屏（iOS 上改为提示「添加到主屏幕」） |
 | 平板右侧图层板 | 混合模式 / 不透明度 / 图层树 / 七个操作口 / 多选，和抽屉是同一份数据 |
 
-布局存在浏览器的 localStorage 里（`kriboard.layout.v3`，里面装手机 / 平板两套），
+布局存在浏览器的 localStorage 里（当前主键 `kriboard.layout.v4`，手机竖屏 / 手机横屏 / 平板横屏 / 平板竖屏四态各存一套，兼容迁移 v3 旧存档），
 同时会同步一份到电脑的 `~/.kriboard/layout.json`：换浏览器、换端口、换 IP 都能捞回来。
 「恢复标准布局」可以重置当前这一套，另一套不动。
 
 ---
 
-## 模块基：刚性网格，两套尺寸
+## 模块基：刚性网格，四态布局
 
-手机是 **4 列 × 8 行**（32 格），平板是 **12 列 × 7 行**（84 格）。首次打开选一次设备，
-之后两套布局各存各的，来回切不会互相覆盖。
+四种网格按「手机 / 平板 × 竖屏 / 横屏」各存一套：手机竖屏 **4×8**（32 格）、手机横屏 **8×4**（32 格）、
+平板横屏 **12×7**（84 格）、平板竖屏 **7×12**（84 格）。首次打开依次确认设备与方向，之后四态来回切互不覆盖。
 
 正常比例下整块一次看全；短屏装不下时整块纵向滚动，不会裁掉任何一行。
 空着的格子显示成虚线框 + 加号——这就是面板本来的样子，不是提示。
@@ -199,6 +205,8 @@ Krita 升级换了图标想重导一遍，见 `backends.docker_icons()`，指令
 | 取色器 | 4×4 / 3×3 / 2×2 |
 | 图层条 | 4×1 / 3×1 / 2×1（2 格宽自动用紧凑排版） |
 | 图层面板 | 4×7 / 4×6 / 4×5 / 3×7 / 3×6 / 3×5（和抽屉同一套控件，常驻在格子里） |
+| 五合一（0.1.0-fresh 起正式提供） | 固定 4×4 一体化套件（颜色球最小 0.5×0.5 子格排布） |
+| 工具箱+选项（0.1.0-fresh 起正式提供） | 手机竖屏 4×4 / 3×4 / 4×3 / 3×3，手机横屏 4×4 / 4×3 / 5×3 / 6×3，平板端 4..6×3..7 共 15 档（默认 4×4）；左栏像素自适应 |
 
 规则是「一格一格算」：模块的 `w/h` 直接就是占了几格，网格尺寸固定（手机 4×8、平板 12×7），
 不会自己长高。放不下的位置直接拒绝：拖动时框变红、松手弹一句提示，**不会把挡路的模块挤走**，
@@ -217,7 +225,10 @@ Krita 升级换了图标想重导一遍，见 `backends.docker_icons()`，指令
 绑定表由后端下发（`backends.PARAMS`），目前是 Krita Python API 能连续调节的全部：
 
 `brush.size` 笔刷大小、`brush.opacity` 不透明度、`brush.flow` 流量、
-`brush.rotation` 笔刷旋转、`canvas.zoom` 画布缩放、`canvas.rotation` 画布旋转。
+`brush.rotation` 笔刷旋转、`canvas.rotation` 画布旋转、`canvas.zoom` 画面大小（共 6 个）。
+`canvas.zoom` 为 0.1.0 本地重新加回（5%–3200% 对数刻度）：Krita 的 `setZoomLevel` 吃的是倍率
+（1.0 = 100%），`zoomLevel()` 读数与文档 DPI 相关，后端按 `doc.resolution()` 换算成百分比写回
+`state.params`（含「画面大小」`canvas.zoom` 等画布缩放参数；升级 zip 后需完全重启 Krita 加载新后端脚本后出现在参数绑定列表中）。
 
 在模块设置里点一下就能换绑，量程和单位跟着参数走。
 
@@ -260,20 +271,26 @@ krita/kriboard/
   web/
     index.html       外壳：版本号 + iframe，负责横屏旋转与缓存刷新
     app.html         面板本体（唯一权威文件，地址固定不随版本改名）
-    js/board.js      模块基：4×8 / 12×7 双网格、空格渲染、放置引擎
-    js/modules.js    模块注册表（规格制度）+ 各种模块的渲染
+    js/board.js      模块基：四态网格（4×8 / 8×4 / 12×7 / 7×12）、空格渲染、放置引擎
+    js/modules.js    模块注册表（规格制度）+ 基础模块渲染
+    js/toolkit.js    工具箱 + 工具选项前端渲染（0.1.0）
     js/knob.js       旋钮
     js/colorwheel.js 取色器
     js/colorbars.js  量化色条
     js/layers.js     图层抽屉 + 常驻图层面板（同一套控件）
     js/main.js       粘合
 tools/
+  build_docs.py      从 tools/docgen/ 生成 manual.html 与 developer.html
+  check_docs.py      文档守门员（双册隔离、协议 AST 覆盖、锚点与禁词检查）
   devserver.py       脱离 Krita 跑 mock
   smoke.py           协议冒烟测试
   check_plugin.py    用假 Krita 跑一遍完整加载链路（不用开 Krita）
   install.py         装进 pykrita
 packaging/安装说明.txt   随插件包分发的说明
-docs/PROTOCOL.md     指令协议
+docs/manual.html     用户手册（由 tools/docgen/manual_*.py 生成，别手改 HTML）
+docs/developer.html  开发者文档（由 tools/docgen/dev_part*.py 生成）
+docs/DOC_RULES.md    长期文档维护规则（改代码先同步文档）
+docs/PROTOCOL.md     指令协议（Markdown 纯文本版）
 docs/网页版连接指南.md  iOS / 鸿蒙 网页版连接步骤
 ```
 
@@ -285,8 +302,7 @@ docs/网页版连接指南.md  iOS / 鸿蒙 网页版连接步骤
 "range": {"size":[1,2000],"opacity":[0,100],"flow":[0,100]}
 ```
 
-旋钮收到就按这个重设量程。想改手机上手感，只改 `backends.py` 里的 `BRUSH_SIZE_MAX`，
-不用碰前端。
+旋钮收到就按这个重设量程。笔刷大小上限 `_size_max` 每帧自动取 `max(Krita 设置里的 maximumBrushSize（默认 2000）, 当前笔刷大小)`，你在 Krita「最大笔刷大小」里调大，面板自动跟着抬；`brush.size` 支持保留两位小数的大小值。
 
 ### 两个关键设计
 
@@ -298,7 +314,7 @@ docs/网页版连接指南.md  iOS / 鸿蒙 网页版连接步骤
 
 ## 已知限制
 
-- **笔刷参数只覆盖大小 / 不透明度 / 流量。** Krita 的 Python API 就暴露这一层，笔刷编辑器里那些细粒度参数没有接口。
+- **连续绑定参数覆盖笔刷大小 / 不透明度 / 流量 / 笔刷旋转 / 画布旋转 / 画面大小（画布缩放）6 项。** 笔刷编辑器里的细粒度参数 Krita 没有 Python 接口（0.1.0 的工具箱改走反射 Krita 工具选项 Qt 控件来调当前工具的参数，不再是这 6 个参数能覆盖的范围）。
 - **前景色走 `View.foregroundColor()`，返回 `ManagedColor` 不是 `QColor`**，分量是 0–1 归一化的。
   写成 `foreGroundColor()`（中间大写 G）会静默失败；拿 QColor 的方式去读 `ManagedColor` 也会失败。
   非 RGB 文档（CMYK 等）目前读不出颜色，`state.color_ok` 会是 `false`。

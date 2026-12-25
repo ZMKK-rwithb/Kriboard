@@ -311,4 +311,68 @@ def check(current, timeout=5.0):
     out["hasUpdate"] = bool(is_newer(info["latest"], current))
     out["source"] = src
     out["checked"] = stamp
+    return apply_ignore(out)
+
+
+def prefs_path():
+    """「忽略本次更新」存在插件端 ~/.kriboard/update_prefs.json，重开面板/换浏览器都记得住。
+    测试可用 KRIBOARD_UPDATE_PREFS 指到临时文件，绝不碰真实用户目录。"""
+    custom = (os.environ.get("KRIBOARD_UPDATE_PREFS") or "").strip()
+    if custom:
+        return custom
+    return os.path.join(os.path.expanduser("~"), ".kriboard", "update_prefs.json")
+
+
+def load_ignored():
+    """读当前被忽略的版本号（纯版本号，不带 v 前缀）；没设过或文件坏了返回空串。"""
+    p = prefs_path()
+    try:
+        with open(p, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict):
+            return normalize(str(data.get("ignored") or ""))
+    except (OSError, ValueError, TypeError):
+        pass
+    return ""
+
+
+def save_ignored(tag):
+    """写入被忽略的版本（空串表示取消忽略）。原子替换，失败返回 False 不抛异常。"""
+    t = normalize(str(tag or ""))
+    p = prefs_path()
+    data = {}
+    try:
+        with open(p, "r", encoding="utf-8") as fh:
+            old = json.load(fh)
+        if isinstance(old, dict):
+            data = old
+    except (OSError, ValueError, TypeError):
+        data = {}
+    data["ignored"] = t
+    folder = os.path.dirname(os.path.abspath(p))
+    try:
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False)
+        os.replace(tmp, p)
+        return True
+    except OSError:
+        return False
+
+
+def apply_ignore(info, ignored=None):
+    """给更新结果附上忽略状态，不改 hasUpdate 的原始事实：
+      hasUpdate —— 最新 Release 是否确实比当前插件新
+      ignored   —— 用户选择忽略的那个版本号（空串 = 没忽略任何版本）
+      muted     —— 本次是否应当保持安静（有新版，但新版正是被忽略的那一个）。
+    用户忽略 v1 后 muted=True；等 v2 发布时 latest 变成 v2 ≠ v1，muted 自动回到 False，
+    于是「直到更新的版本发布才再次提醒、新版本同样可忽略」自然成立。
+    """
+    out = dict(info or {})
+    ig = load_ignored() if ignored is None else normalize(ignored)
+    out["ignored"] = ig
+    latest = normalize(str(out.get("latest") or ""))
+    out["muted"] = bool(out.get("hasUpdate") and ig and latest and latest.lower() == ig.lower())
     return out

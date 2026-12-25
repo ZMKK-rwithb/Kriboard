@@ -563,11 +563,13 @@
         el.innerHTML = '<i>+</i>';
         this.place(el, { x: x, y: y, w: 1, h: 1 });
         var self = this;
-        el.addEventListener('click', function (e) {
-          e.stopPropagation();
-          if (!self.editing) return;
-          if (self.ctx.onSlotTap) self.ctx.onSlotTap();
-        });
+        (function (sx, sy, slotEl) {
+          slotEl.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (!self.editing) return;
+            if (self.ctx.onSlotTap) self.ctx.onSlotTap(sx, sy);
+          });
+        })(x, y, el);
         this.root.appendChild(el);
         this.slots.push({ el: el, x: x, y: y, w: 1, h: 1 });
       }
@@ -610,11 +612,13 @@
     });
     el.appendChild(del);
 
-    // 只留右下角一个手柄。它不是「只能往右下拉」的角标，而是四向手柄：
-    // 手指往哪边推，就从那条边开始长（见 _startResize 里的 lat）。
+    // 右下角改尺寸手柄：按住拖动改宽高（松手才落地），轻点一下直接打开规格选择。
+    // 只有选中的模块显示这个手柄，看得见的才负责缩放，不再有隐形角落热区。
     var rz = document.createElement('div');
     rz.className = 'mod-rz se';
     rz.dataset.dir = 'se';
+    rz.title = '按住拖动改大小；轻点一下选规格';
+    rz.setAttribute('aria-label', '拖动改变模块大小');
     rz.addEventListener('pointerdown', function (e) {
       e.stopPropagation();
       self._startResize(item, el, e, 'se');
@@ -639,7 +643,7 @@
     if (this._lastState) this.update(this._lastState);
   };
 
-  /* ---------------- 拖边缘改大小 ---------------- */
+  /* ---------------- 右下角手柄改大小 ---------------- */
 
   /* 从某个角改大小：dir 的两个字母分别表示被拖动的那两条边（n/s + w/e）。
      对角/对边保持不动（se 锚左上、nw 锚右下、sw 锚右上），返回吸附后的
@@ -727,106 +731,169 @@
     };
   };
 
-  /* 拖动中按新规格把模块内容重新挂载一遍：格子数、横竖滑条、按钮排布都按
-     「松手后」的真实尺寸重新排版，而不是把旧内容跟着外框硬拉变形。
-     只换内容、不动 el 本身——指针捕获、三个拉伸手柄和尺寸牌都留在原地。 */
-  Board.prototype._remountItem = function (item, el) {
-    var def = KB.REGISTRY[item.type];
-    var m = this.mounts.get(item.id);
-    if (!def || !m) return;
-    if (m.mod && m.mod.destroy) { try { m.mod.destroy(); } catch (e) {} }
-    var keep = [];
-    var kids = Array.prototype.slice.call(el.children);
-    for (var i = 0; i < kids.length; i++) {
-      var c = kids[i];
-      if (c.classList.contains('mod-del') || c.classList.contains('mod-rz') ||
-          c.classList.contains('mod-grip') || c.classList.contains('mod-size')) keep.push(c);
-      el.removeChild(c);
-    }
-    el.removeAttribute('data-drag');
-    var mod = null;
-    try {
-      mod = def.mount(el, this.ctx, item);
-    } catch (e) {
-      console.error('模块渲染失败', item.type, e);
-      el.textContent = def.label;
-    }
-    for (i = 0; i < keep.length; i++) el.appendChild(keep[i]);
-    m.mod = mod;
-    if (this._lastState && mod && mod.update) {
-      try { mod.update(this._lastState); } catch (e) { /* 单个模块出错不影响拖动 */ }
-    }
-  };
-
+  /* 右下角缩放（2026-12-24 彻底重写）
+     旧版三个反人类根源一次拔掉：
+       1) 右下角 30×30 隐形热区劫持触控：想挪模块、点右下角按钮都会被抢去改尺寸；
+       2) 一个手柄四向乱跳边：往上推从顶边长、模块位置跟着往上跑，完全不符合「右下角」直觉；
+       3) 拖动中每跨一格就销毁重建模块 DOM（闪烁、内部滚动/状态丢失），落点不可预期。
+     现在：
+       - 只有看得见的蓝色手柄能触发；固定左上角 (x,y)，只改宽 w 和高 h；
+       - 拖动全程只移动一个轻量预览框（.mod-resize-ghost）+ 大号尺寸气泡，模块本身不动、不重建；
+       - 实时用 canPlace 判定，放不下时红框并写明挡住它的模块；松手时若最后位置放不下，
+         自动落到拖动过程中最后一个放得下的规格（lastGood），绝不硬塞也不乱挤邻居；
+       - 轻点一下手柄（没拖动）直接打开模块规格面板，懒得拖也能一键选档。 */
   Board.prototype._startResize = function (item, el, e, dir) {
     var self = this;
-    if (!this.editing) return;
+    if (!this.editing || this._resizing) return;
     if (e.button != null && e.button !== 0) return;
     e.preventDefault();
+    e.stopPropagation();
+
+    var pid = e.pointerId;
     var step = this._step();
     var o = { x: item.x, y: item.y, w: item.w, h: item.h };
     var sx = e.clientX, sy = e.clientY;
-    var tag = el.querySelector('.mod-size');
     var hz = el.querySelector('.mod-rz');
-    // 竖向：第一次上下移动决定「从哪条边往外长」——往上推就从顶边长，往下推就从底边长。
-    // 定死这一次，后面手指原路拖回来就是按同一条边缩，不会一格一格地跳边。
-    var vDir = '';
-    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    var def = KB.REGISTRY[item.type];
+    if (!def) return;
+
+    self._resizing = true;
     self.select(item.id);
     el.classList.add('sel');
-    if (hz) hz.classList.add('on');
-
-    function restore() {
-      item.x = o.x; item.y = o.y; item.w = o.w; item.h = o.h;
-      self.place(el, item);
-      self._remountItem(item, el);
-      if (tag) tag.textContent = o.w + '×' + o.h;
+    el.classList.remove('dragging');
+    if (hz) {
+      hz.classList.add('on');
+      try { hz.setPointerCapture(pid); } catch (err) {}
     }
 
-    function move(ev) {
-      var dx = Math.round((ev.clientX - sx) / step);
-      var dy = Math.round((ev.clientY - sy) / step);
-      // 一个手柄四个方向都能撑：横向右边缘跟手（往右变大、往左收窄），
-    // 竖向先往上就顶边长、先往下就底边长，上下都能把模块撑大。
-    if (!vDir && dy) vDir = dy < 0 ? 'n' : 's';
-    var t = self._resizeTarget(item, 'e' + vDir, o, dx, dy);
-      if (t.x === item.x && t.y === item.y && t.w === item.w && t.h === item.h) return;
-      var specChanged = t.w !== item.w || t.h !== item.h;
-      item.x = t.x; item.y = t.y; item.w = t.w; item.h = t.h;
-      self.place(el, item);              // 外框先到目标格，随后内容按新规格重排
-      if (specChanged) self._remountItem(item, el);
-      el.classList.toggle('bad', !self.canPlace(item.x, item.y, item.w, item.h, item.id));
-      if (tag) tag.textContent = item.w + '×' + item.h;
+    var ghost = document.createElement('div');
+    ghost.className = 'mod-resize-ghost';
+    var bubble = document.createElement('div');
+    bubble.className = 'mrg-bubble';
+    var bubbleMain = document.createElement('b');
+    var bubbleSub = document.createElement('span');
+    bubble.appendChild(bubbleMain); bubble.appendChild(bubbleSub);
+    ghost.appendChild(bubble);
+    this.root.appendChild(ghost);
+
+    var lastGood = { w: o.w, h: o.h };
+    var lastTarget = { w: o.w, h: o.h };
+    var lastOK = true, moved = false;
+
+    function targetFor(ev) {
+      var dxPx = ev.clientX - sx, dyPx = ev.clientY - sy;
+      var dx = Math.round(dxPx / step), dy = Math.round(dyPx / step);
+      var rawW = Math.max(1, o.w + dx), rawH = Math.max(1, o.h + dy);
+      if (def.free) {
+        var mn = def.free.min || [1, 1], mx = def.free.max || [self.cols, self.rows];
+        var maxW = Math.min(mx[0], self.cols - o.x), maxH = Math.min(mx[1], self.rows - o.y);
+        return {
+          w: Math.max(mn[0], Math.min(maxW, rawW)),
+          h: Math.max(mn[1], Math.min(maxH, rawH)),
+        };
+      }
+      var list = self._sizesOf(def, item).filter(function (sz) {
+        return o.x + sz[0] <= self.cols && o.y + sz[1] <= self.rows;
+      });
+      if (!list.length) list = self._sizesOf(def, item);
+      var mostlyX = Math.abs(dxPx) >= Math.abs(dyPx);
+      var best = null, bestScore = 1e18, bestDelta = 1e18, bestArea = 1e18;
+      for (var i = 0; i < list.length; i++) {
+        var w = list[i][0], h = list[i][1];
+        // 主要横着拖时轻微偏向保持原高度，主要竖着拖时偏向保持原宽度，减少斜向跳档
+        var score = Math.abs(w - rawW) + Math.abs(h - rawH);
+        if (mostlyX) score += 0.45 * Math.abs(h - o.h);
+        else score += 0.45 * Math.abs(w - o.w);
+        var delta = Math.abs(w - o.w) + Math.abs(h - o.h);
+        var area = w * h;
+        if (score < bestScore - 1e-6 ||
+            (Math.abs(score - bestScore) < 1e-6 && (delta < bestDelta || (delta === bestDelta && area < bestArea)))) {
+          bestScore = score; bestDelta = delta; bestArea = area;
+          best = { w: w, h: h };
+        }
+      }
+      return best || { w: o.w, h: o.h };
     }
 
-    function up() {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', up);
+    function blockerName(w, h) {
+      for (var i = 0; i < self.layout.items.length; i++) {
+        var it = self.layout.items[i];
+        if (it.id === item.id) continue;
+        if (it.x < o.x + w && o.x < it.x + it.w &&
+            it.y < o.y + h && o.y < it.y + it.h) {
+          return self.labelOf(it);
+        }
+      }
+      return '';
+    }
+
+    function paintPreview(t, ok) {
+      lastTarget = t; lastOK = ok;
+      ghost.style.left = (o.x * step) + 'px';
+      ghost.style.top = (o.y * step) + 'px';
+      ghost.style.width = (t.w * step - GAP) + 'px';
+      ghost.style.height = (t.h * step - GAP) + 'px';
+      ghost.classList.toggle('bad', !ok);
+      bubbleMain.textContent = t.w + ' × ' + t.h;
+      var who = ok ? '' : blockerName(t.w, t.h);
+      bubbleSub.textContent = ok ? '松手生效' : (who ? '被「' + who + '」挡住' : '空间不够');
+      // 气泡默认在预览框上方（远离右下角的手指）；顶行没空间时翻到下方，绝不飞出屏幕
+      ghost.classList.toggle('bubble-below', o.y < 1);
+    }
+
+    function cleanup() {
+      document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerup', onUp, true);
+      document.removeEventListener('pointercancel', onCancel, true);
+      window.removeEventListener('blur', onCancel, true);
+      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
       if (hz) hz.classList.remove('on');
-      var nw = item.w, nh = item.h;
-      var changed = item.x !== o.x || item.y !== o.y || nw !== o.w || nh !== o.h;
-      if (!self.canPlace(item.x, item.y, nw, nh, item.id)) {
-        restore();
-        el.classList.remove('bad');   // 失败分支以前只回滚位置，红框会留在屏幕上
-        if (changed && self.ctx.toast) self.ctx.toast('放不下 ' + nw + '×' + nh);
+      self._resizing = false;
+    }
+
+    function onMove(ev) {
+      if (ev.pointerId != null && ev.pointerId !== pid) return;
+      if (Math.abs(ev.clientX - sx) >= 5 || Math.abs(ev.clientY - sy) >= 5) moved = true;
+      if (ev.cancelable) ev.preventDefault();
+      var t = targetFor(ev);
+      var ok = self.canPlace(o.x, o.y, t.w, t.h, item.id);
+      if (ok) { lastGood.w = t.w; lastGood.h = t.h; }
+      paintPreview(t, ok);
+    }
+
+    function onUp(ev) {
+      if (ev && ev.pointerId != null && ev.pointerId !== pid) return;
+      cleanup();
+      if (!moved) {
+        if (self.ctx.onModuleTap) self.ctx.onModuleTap(item);
         return;
       }
-      el.classList.remove('bad');
-      if (!changed) return;
-      if (KB.buzz) KB.buzz(10);
-      self.setSpec(item, nw, nh);
-      // setSpec 在「尺寸已经是目标值」时会提前返回，模块内部的网格不会重建
-      // （动作条的列数就卡在旧规格上），这里兜一次底
-      self.render();
-      self.save();
+      var nw = lastGood.w, nh = lastGood.h;
+      if (nw !== o.w || nh !== o.h) {
+        item.x = o.x; item.y = o.y; item.w = nw; item.h = nh;
+        self.render();
+        self.select(item.id);
+        self.save();
+        if (KB.buzz) KB.buzz(10);
+        if (KB.sfx) KB.sfx.play('drop');
+        if (!lastOK && self.ctx.toast) {
+          self.ctx.toast('放不下 ' + lastTarget.w + '×' + lastTarget.h + '，已改为 ' + nw + '×' + nh);
+        }
+      } else if (!lastOK && self.ctx.toast) {
+        self.ctx.toast('这里没有空位放下 ' + lastTarget.w + '×' + lastTarget.h + '，保持 ' + o.w + '×' + o.h);
+      }
     }
 
-    // 挂在 document 上而不是模块自己身上：setPointerCapture 一旦没生效，
-    // 模块收不到 pointermove，表现就是「按下去有反应、怎么拖都不动」
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', up);
+    function onCancel(ev) {
+      if (ev && ev.pointerId != null && ev.pointerId !== pid) return;
+      cleanup();
+    }
+
+    paintPreview({ w: o.w, h: o.h }, true);
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onCancel, true);
+    window.addEventListener('blur', onCancel, true);
   };
 
   /* ---------------- 拖动手势 ---------------- */
@@ -840,17 +907,8 @@
       // 手柄和动作条按钮各有各的活，别被整块拖动抢走
       if (e.target.closest('.mod-del') || e.target.closest('.mod-rz')) return;
       if (e.target.closest('.act')) return;
-      // 右下角一块热区：按下去就是改规格，不用先点一下选中，
-      // 再去够那个小方块。但笔刷板的格子必须例外——
-      // 右下那格「+」正好落在这块里，以前点它永远变成拖尺寸。
-      var rb = el.getBoundingClientRect();
-      var onCell = e.target.closest ? e.target.closest('.bbs') : null;
-      if (!onCell && e.pointerType !== 'mouse' &&
-          e.clientX > rb.right - 30 && e.clientY > rb.bottom - 30) {
-        self.select(item.id);
-        self._startResize(item, el, e, 'se');
-        return;
-      }
+      // 已删除旧版「右下角 30×30 像素内一碰就改尺寸」的隐形热区：
+      // 想拖动模块或点右下角按钮时经常被误抢成缩放。现在改尺寸只走看得见的 .mod-rz 手柄。
       self._drag = {
         id: item.id, el: el,
         sx: e.clientX, sy: e.clientY,
@@ -876,6 +934,7 @@
         // 第一次真正动起来的那一帧给一声「拎」，之后不再响
         if (d.moved >= 6 && !d.lifted) {
           d.lifted = true;
+          el.classList.add('dragging');   // 轻抬：浮起阴影 + 换格时 left/top 过渡顺过去
           if (window.KB && KB.sfx) KB.sfx.play('drag');
         }
         // 这里以前写的是 this.cols：监听器里的 this 是元素、不是 board，
@@ -904,6 +963,7 @@
         off();
         el.classList.remove('bad');
         if (d.moved < 6) {
+          el.classList.remove('dragging');
           // 第一次点只做选中：手柄出来，模块内容先不动
           if (!d.wasSel) return;
           // 模块自己能吃这一下就先给它（笔刷板：点格子开选笔刷的目录）
@@ -928,11 +988,15 @@
           item.x = d.ox;
           item.y = d.oy;
           self.place(el, item);
+          // 回弹也留一小段滑回去的路径，别瞬移
+          el.classList.remove('bad');
+          window.setTimeout(function () { el.classList.remove('dragging'); }, 140);
           if (self.ctx.toast) self.ctx.toast(why);
           if (window.KB && KB.sfx) KB.sfx.play('error');
           return;
         }
         if (window.KB && KB.sfx) KB.sfx.play('drop');
+        el.classList.remove('dragging');
         self.render();
         self.save();
       }
@@ -944,6 +1008,7 @@
         el.classList.remove('bad');
         item.x = d.ox; item.y = d.oy;
         self.place(el, item);
+        window.setTimeout(function () { el.classList.remove('dragging'); }, 140);
       }
 
       document.addEventListener('pointermove', onMove);
@@ -1304,7 +1369,19 @@
           return { x: parseInt(p[0], 10), y: parseInt(p[1], 10) };
         }
       }
-      if (this.mapEl && this.root.classList.contains('mapping')) return null;
+      if (this.mapEl && this.root.classList.contains('mapping')) {
+        // 手指落在格子之间的 6px 缝里：elementsFromPoint 只命中外层 .cellmap，
+        // 找不到具体的 i[data-cell]。只要点还在面板范围内，就按格子几何补算一格，
+        // 别让 6px 的缝变成「拖到面板外面了」的死区。
+        var r = this.root.getBoundingClientRect();
+        if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+          var c = this.cellAt(clientX, clientY);
+          c.x = Math.max(0, Math.min(this.cols - 1, c.x));
+          c.y = Math.max(0, Math.min(this.rows - 1, c.y));
+          return c;
+        }
+        return null;
+      }
     }
     return this.cellAt(clientX, clientY);
   };

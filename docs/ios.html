@@ -3,180 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>iOS 使用教程 · Kriboard</title>
-<meta name="description" content="iPhone / iPad 用 Kriboard 的完整步骤：取电脑地址、连同一 Wi‑Fi、Safari 输入 IP:8765、添加到主屏幕拿到全屏，以及连不上时的排查顺序。">
+<title>iPhone / iPad 零基础图解上手 · Kriboard</title>
+<meta name="description" content="给 iPhone / iPad 画画人看的纯图快上手教程：不用装 App，Safari 输地址、添加到主屏幕全屏，跟着 9 张红圈标注图一步步点就行。">
 <link rel="icon" href="assets/icon.jpg">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
+<style>
+:root{--sc-card:#141d2b;--sc-line:rgba(255,255,255,.1);--sc-blue:#4a9eff}
+body{background:#0d131d}
+.sp-wrap{max-width:880px;margin:0 auto;padding:0 16px 64px}
+.sp-hero{padding:34px 18px 26px;text-align:center}
+.sp-hero h1{font-size:clamp(26px,5.4vw,40px);line-height:1.28;margin:12px 0 12px;letter-spacing:-.5px}
+.sp-hero .lead{font-size:17px;line-height:1.75;color:#c7d6ec;max-width:680px;margin:0 auto}
+.sp-kicker{display:inline-block;padding:5px 14px;border-radius:99px;background:rgba(74,158,255,.14);border:1px solid rgba(74,158,255,.3);color:#8cc5ff;font-size:13px;font-weight:600}
+.sp-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 22px}
+.sp-bar a{display:inline-block;padding:9px 14px;border-radius:99px;background:#172131;border:1px solid var(--sc-line);color:#c8d8ef;font-size:14px;text-decoration:none}
+.sp-banner{display:flex;align-items:center;gap:12px;margin:34px 0 14px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,#182d4a,#152032);border:1px solid rgba(74,158,255,.28);scroll-margin-top:16px}
+.sp-banner .n{flex:0 0 auto;padding:4px 12px;border-radius:8px;background:#2f7bff;color:#fff;font-size:13px;font-weight:700}
+.sp-banner h2{margin:0;font-size:20px;color:#fff}
+.sp-card{margin:0 0 20px;padding:20px 18px 18px;border-radius:20px;background:var(--sc-card);border:1px solid var(--sc-line);scroll-margin-top:20px}
+.sp-h{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.sp-num{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--sc-blue);color:#fff;font-size:23px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(74,158,255,.35)}
+.sp-h h3{margin:0;font-size:21px;line-height:1.35;color:#fff}
+.blist{list-style:none;padding:0;margin:8px 0 12px}
+.blist li{position:relative;padding-left:24px;margin:9px 0;font-size:17px;line-height:1.7;color:#d6e2f3}
+.blist li::before{content:"";position:absolute;left:4px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--sc-blue)}
+.blist li b{color:#fff}
+.tap{display:inline-block;padding:1px 9px;margin:0 2px;border-radius:7px;background:#28364b;border:1px solid rgba(255,255,255,.24);color:#fff;font-weight:700;font-size:.92em;line-height:1.55;box-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap}
+.url-code{display:inline-block;padding:3px 10px;border-radius:8px;background:#0d1828;border:1px solid rgba(74,158,255,.4);color:#8cc5ff;font-weight:700;font-size:17px;letter-spacing:.3px}
+.fig-box{margin-top:12px;border-radius:16px;background:#0b111b;border:1px solid rgba(255,255,255,.09);overflow:hidden;padding:6px}
+.illus-svg{display:block;width:100%;height:auto}
+.fig-cap{font-size:13.5px;color:#9fb3ce;line-height:1.6;margin:10px 4px 0;text-align:center}
+.note-card{margin:12px 0 0;padding:14px 16px;border-radius:14px;line-height:1.65;font-size:16px}
+.note-card.gold{background:rgba(255,209,102,.09);border:1px solid rgba(255,209,102,.32);color:#ffe7b3}
+.note-card.blue{background:rgba(74,158,255,.1);border:1px solid rgba(74,158,255,.28);color:#cde5ff}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.help-mini{background:#131c2a;border:1px solid var(--sc-line);border-radius:14px;padding:14px}
+.help-mini h4{margin:0 0 6px;font-size:16px;color:#fff}
+.help-mini p{margin:0;font-size:14.5px;color:#c7d6ec;line-height:1.65}
+.sp-foot{margin-top:34px;padding:22px 18px;border-radius:18px;background:#121a27;border:1px solid var(--sc-line);text-align:center;font-size:14.5px;line-height:1.9;color:#b8c6dc}
+.sp-foot a{color:#8cc5ff;text-decoration:none;font-weight:600}
+@media(max-width:560px){
+  .sp-card{padding:16px 14px 14px;border-radius:16px}
+  .sp-h h3{font-size:19px}
+  .blist li{font-size:16px}
+  .help-grid{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
-
-<nav>
-  <div class="navin">
-    <a href="index.html" style="display:flex;align-items:center;gap:10px">
-      <img class="navlogo" src="assets/icon.jpg" alt="Kriboard">
-      <span class="navname">Kriboard</span>
-    </a>
-    <div class="navlinks">
-      <a href="index.html">首页</a>
-      <a href="ios.html" class="on">iOS 教程</a>
-      <a href="harmony.html">鸿蒙教程</a>
-      <a href="manual.html">使用手册</a>
-      <a href="changelog.html">更新记录</a>
-      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
-    </div>
-  </div>
-</nav>
-
-<header class="hero slim">
-  <div class="glow"></div>
-  <div class="heroinner">
-    <div class="tag">iPhone · iPad · 免安装</div>
-    <h1 class="small">iOS 使用教程</h1>
-    <p class="lead">不装 App，不越狱，不用 TestFlight。电脑上装好 Krita 插件，iPhone 用 Safari 打开一串地址就能开始画 —— 全篇只有两个地方比安卓麻烦：地址要手输一次，全屏要靠「添加到主屏幕」。</p>
-  </div>
+<nav><div class="navin"><a href="index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit"><img class="navlogo" src="assets/icon.jpg" alt="Kriboard"><span class="navname">Kriboard</span></a><div class="navlinks"><a href="index.html">首页</a><a href="ios.html" class="on">iOS 图解教程</a><a href="harmony.html">鸿蒙图解教程</a><a href="manual.html">使用手册</a><a href="developer.html">开发文档</a><a href="changelog.html">更新记录</a></div></div></nav>
+<header class="sp-hero">
+  <div class="sp-wrap" style="padding-bottom:0"><span class="sp-kicker">仅适用于 iPhone / iPad · 用自带 Safari</span><h1>iPhone / iPad 看图上手</h1><p class="lead">不用装 App、不用越狱。在电脑上勾好插件开关，用 Safari 输一次地址、放到桌面，你的 iPhone / iPad 就是电脑 Krita 的全屏调色盘。</p><div class="sp-bar"><a href="#step-pc">① 电脑上准备</a><a href="#step-ios">② iPhone/iPad 怎么弄</a><a href="#step-first">③ 进去怎么用</a><a href="#step-trouble">④ 连不上看这 4 条</a></div><div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 336" role="img" aria-label="电脑负责画画，手机或平板负责调色选工具的连接关系图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="20" y="30" width="246" height="174" rx="12" fill="#1B2534" stroke="#556B8D" stroke-width="3" opacity="1.0"/><rect x="32" y="44" width="222" height="138" rx="6" fill="#2B3B4F" stroke="none" stroke-width="0" opacity="1.0"/><circle cx="128" cy="106" r="40" fill="#F3A65A" stroke="none" stroke-width="0"/><circle cx="114" cy="96" r="8" fill="#223047" stroke="none" stroke-width="0"/><circle cx="142" cy="96" r="8" fill="#223047" stroke="none" stroke-width="0"/><path d="M112,122 Q128,134 144,122" stroke="#223047" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="54" width="40" height="110" rx="6" fill="#1A2332" stroke="none" stroke-width="0" opacity="1.0"/><circle cx="232" cy="76" r="10" fill="#FF6B6B" stroke="none" stroke-width="0"/><circle cx="232" cy="104" r="10" fill="#4CD98A" stroke="none" stroke-width="0"/><circle cx="232" cy="132" r="10" fill="#4A9EFF" stroke="none" stroke-width="0"/><rect x="120" y="204" width="46" height="20" rx="4" fill="#44546E" stroke="none" stroke-width="0" opacity="1.0"/><rect x="80" y="224" width="126" height="8" rx="4" fill="#44546E" stroke="none" stroke-width="0" opacity="1.0"/><path d="M286,70 Q310,48 334,70" stroke="#4CD98A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M276,54 Q310,22 344,54" stroke="#4CD98A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="310" cy="84" r="6" fill="#4CD98A" stroke="none" stroke-width="0"/><line x1="272" y1="110" x2="348" y2="110" stroke="#FF6B4A" stroke-width="4" stroke-linecap="round" marker-end="url(#ar1)"/><line x1="348" y1="128" x2="272" y2="128" stroke="#FF6B4A" stroke-width="4" stroke-linecap="round" marker-end="url(#ar1)"/><text x="310" y="176" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#7CC2FF" font-weight="700" text-anchor="middle" opacity="1.0">同一Wi-Fi</text><text x="310" y="202" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="16" fill="#9FB3CE" font-weight="500" text-anchor="middle" opacity="1.0">不花流量</text><rect x="368" y="30" width="232" height="210" rx="20" fill="#101722" stroke="#7E90AA" stroke-width="4" opacity="1.0"/><rect x="380" y="42" width="208" height="186" rx="14" fill="#141C28" stroke="#3B4E6B" stroke-width="2" opacity="1.0"/><circle cx="402" cy="64" r="6" fill="#4CD98A" stroke="none" stroke-width="0"/><text x="416" y="71" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#9CE6B8" font-weight="600" text-anchor="start" opacity="1.0">已连接</text><rect x="444" y="86" width="88" height="18" rx="4" fill="#F43B3B" stroke="none" stroke-width="0" opacity="1.0"/><rect x="444" y="108" width="88" height="16" rx="4" fill="#43D97A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="444" y="128" width="88" height="16" rx="4" fill="#3D9BFF" stroke="none" stroke-width="0" opacity="1.0"/><circle cx="480.96" cy="177.1" r="22.44" fill="none" stroke="#FF4B6B" stroke-width="11"/><circle cx="480.96" cy="177.1" r="10.440000000000001" fill="#E8954B" stroke="none" stroke-width="0"/><rect x="398" y="94" width="26" height="116" rx="8" fill="#243145" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="88" width="20" height="19" rx="4" fill="#FF6B4A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="112" width="20" height="19" rx="4" fill="#4CD98A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="136" width="20" height="19" rx="4" fill="#4A9EFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="160" width="20" height="19" rx="4" fill="#F5C542" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="184" width="20" height="19" rx="4" fill="#B57BFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="554" y="208" width="20" height="19" rx="4" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1.0"/><text x="143" y="282" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">电脑：画在这里画</text><text x="143" y="310" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#9FB3CE" font-weight="500" text-anchor="middle" opacity="1.0">Krita + Kriboard 插件</text><text x="484" y="282" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">手机/平板：调色遥控台</text><text x="484" y="310" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#9FB3CE" font-weight="500" text-anchor="middle" opacity="1.0">调色、改大小、管图层</text></svg></div><p class="fig-cap">一句话记住：靠<b>家里同一个 Wi-Fi</b> 连着电脑。画和笔刷都在电脑里，不上传任何网站。</p></div>
 </header>
+<main class="sp-wrap">
 
-<div class="doc">
-  <aside>
-    <div class="t">本页目录</div>
-    <a href="#quick">三步速通</a>
-    <a href="#pc">一、电脑端准备</a>
-    <a href="#net">二、网络三件事</a>
-    <a href="#open">三、在 iPhone 上打开</a>
-    <a href="#full">四、全屏怎么拿</a>
-    <a href="#ipad">五、iPad 上更好用</a>
-    <a href="#sound">六、声音</a>
-    <a href="#trouble">七、连不上排查</a>
-    <a href="#faq">八、常见问题</a>
-  </aside>
+  <div class="sp-banner" id="step-pc"><span class="n">第一部分</span><h2>先在电脑上准备（4 小步）</h2></div>
 
-  <div class="prose">
-    <h2 id="quick">三步速通</h2>
-    <p>已经装好插件的，直接看这三步；第一次装的往下走一遍。</p>
-    <ol class="steps2">
-      <li>电脑上 Krita 菜单 <b>工具 → 脚本 → Kriboard 网页端地址</b>，记下那串 <code>192.168.x.x:8765</code>（可以一键复制）。</li>
-      <li>iPhone 连<b>同一个 Wi‑Fi</b>，Safari 地址栏只输这串地址，<b>后面不加任何文件名</b>。</li>
-      <li>要全屏：Safari <b>分享 → 添加到主屏幕</b>，以后从桌面图标打开。</li>
-    </ol>
-
-    <hr>
-
-    <h2 id="pc">一、电脑端准备</h2>
-    <h3>1. 装插件并重启 Krita</h3>
-    <p>插件包在首页可以直接下载（<code>Kriboard-in-PC-0.0.2-beta-enhance-1219.zip</code>）。两种装法任选：① 不用解压，Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip；② 解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（放好后是 <code>pykrita\kriboard\__init__.py</code> 与 <code>pykrita\kriboard.desktop</code> 平级）。装完打开「设置 → 配置 Krita → Python 插件管理器」<b>勾选 Kriboard in PC</b>，再<b>完全退出 Krita 重新启动</b>——只放文件不勾选不会加载。插件加载后会自己在本机 <code>0.0.0.0:8765</code> 起服务，不用你开任何程序。</p>
-
-    <h3>2. 拿到电脑的局域网地址</h3>
-    <p>要的是路由分给这台电脑的地址（形如 <code>192.168.1.102</code>），不是 <code>127.0.0.1</code>。三个办法，任选：</p>
-    <ul>
-      <li><b>最快</b>：Krita 菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出的小窗口上就是完整地址，点复制。</li>
-      <li>Windows 设置 → 网络和 Internet → WLAN → 点当前网络 → 属性 → 看「IPv4 地址」。</li>
-      <li>按 <code>Win + R</code> 输 <code>cmd</code>，敲 <code>ipconfig</code>，找「IPv4 地址」。</li>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">1</div><h3>下载电脑插件，不用解压直接放进 Krita</h3></div>
+    <ul class="blist">
+      <li>在 <a href="index.html" style="color:#8cc5ff;font-weight:700">官网首页</a> 点蓝色按钮<span class="tap">下载 Krita 插件</span>，会下载到一个 <b>.zip</b> 压缩包。</li>
+      <li>打开电脑的 Krita，点最上面菜单<span class="tap">工具</span> → <span class="tap">脚本</span> → <span class="tap">从文件导入 Python 插件…</span>，选中刚下载的那个 zip 文件。</li>
     </ul>
-    <blockquote><p>端口默认 8765，没改过就不用管。地址后面只跟端口，不加 <code>index.html</code> 这类文件名 —— 入口是固定的，以后升级插件也还是这个地址，刷新就是最新版。</p></blockquote>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 364" role="img" aria-label="Krita 工具菜单脚本里从文件导入 Python 插件步骤图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="20" y="20" width="580" height="46" rx="8" fill="#222B39" stroke="#38465E" stroke-width="2" opacity="1.0"/><text x="42" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">文件</text><text x="122" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">编辑</text><text x="202" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">图像</text><text x="282" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">图层</text><rect x="350" y="25" width="70" height="36" rx="6" fill="#3A2C26" stroke="none" stroke-width="0" opacity="1.0"/><text x="362" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFB097" font-weight="700" text-anchor="start" opacity="1.0">工具</text><rect x="348" y="23" width="74" height="40" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><text x="454" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">设置</text><text x="534" y="51" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">帮助</text><rect x="24" y="74" width="172" height="212" rx="8" fill="#1D2533" stroke="#4A5B76" stroke-width="2" opacity="1.0"/><text x="44" y="110" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#8E9EB8" font-weight="500" text-anchor="start" opacity="1.0">新建 / 撤销等</text><rect x="30" y="126" width="160" height="40" rx="6" fill="#2D4D73" stroke="none" stroke-width="0" opacity="1.0"/><text x="44" y="154" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">脚本</text><text x="176" y="154" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="end" opacity="1.0">▶</text><text x="44" y="198" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#8E9EB8" font-weight="500" text-anchor="start" opacity="1.0">选项…</text><rect x="198" y="104" width="304" height="180" rx="10" fill="#232E3F" stroke="#6C85AD" stroke-width="2" opacity="1.0"/><text x="216" y="140" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">运行脚本…</text><text x="216" y="188" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">从文件导入 Python 插件…</text><text x="216" y="236" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">管理脚本…</text><line x1="204" y1="160" x2="496" y2="160" stroke="#344259" stroke-width="1.5" stroke-linecap="round"/><rect x="204" y="156" width="292" height="46" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><circle cx="540" cy="148" r="21" fill="#FF6B4A" stroke="#FFFFFF" stroke-width="3"/><text x="540" y="156" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">1</text><line x1="526" y1="164" x2="504" y2="174" stroke="#FF6B4A" stroke-width="4" stroke-linecap="round" marker-end="url(#ar2)"/><rect x="24" y="306" width="572" height="44" rx="10" fill="#182C26" stroke="#2C5C46" stroke-width="1.5" opacity="1.0"/><text x="310" y="335" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#7BE7B2" font-weight="600" text-anchor="middle" opacity="1.0">下载到的 .zip 压缩包不用解压！直接选它导入就行</text></svg></div>
+  </section>
 
-    <hr>
-
-    <h2 id="net">二、网络三件事</h2>
-    <ul>
-      <li><b>同一个 Wi‑Fi</b>：iPhone 和电脑连同一个路由器就行，2.4G / 5G 分开也不影响，只要在同一网段。</li>
-      <li><b>关掉 AP 隔离 / 访客网络</b>：路由器一开这个，设备之间互相看不见，页面永远打不开。公司、宿舍、酒店的网络经常默认开着。</li>
-      <li><b>放行防火墙</b>：电脑第一次被访问时 Windows 会弹窗，选「允许访问」。误点了取消就去「Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙」，勾上 Python 和 Krita 的<b>专用网络</b>。</li>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">2</div><h3>打勾「Kriboard in PC」，然后把 Krita 关掉重开</h3></div>
+    <ul class="blist">
+      <li>点 Krita 顶部菜单<span class="tap">设置</span> → <span class="tap">配置 Krita…</span>，左边列表拉到下面找到<span class="tap">Python 插件管理器</span>。</li>
+      <li>在列表里找到 <b>Kriboard in PC</b>，<b>把它左边的小方框打勾</b>，点右下角<span class="tap">确定</span>。</li>
+      <li><b>最关键的一步：把 Krita 整个程序关掉，再双击图标重新打开。</b>只点叉关掉一张画布不算关，插件要重启 Krita 才会醒。</li>
     </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 374" role="img" aria-label="配置 Krita Python 插件管理器勾选 Kriboard in PC 并重启示意图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="28" y="22" width="564" height="250" rx="12" fill="#202A38" stroke="#586C8C" stroke-width="2.5" opacity="1.0"/><rect x="28" y="22" width="564" height="40" rx="12" fill="#2C384B" stroke="none" stroke-width="0" opacity="1.0"/><rect x="28" y="44" width="564" height="18" rx="0" fill="#2C384B" stroke="none" stroke-width="0" opacity="1.0"/><text x="46" y="50" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#E4EDFA" font-weight="600" text-anchor="start" opacity="1.0">配置 Krita · Python 插件管理器</text><text x="560" y="50" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="24" fill="#B8C6DC" font-weight="600" text-anchor="end" opacity="1.0">×</text><text x="50" y="90" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">可用插件列表（勾选要启用的插件）</text><rect x="46" y="102" width="528" height="44" rx="6" fill="#283446" stroke="none" stroke-width="0" opacity="1.0"/><text x="96" y="132" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#7F8FA8" font-weight="400" text-anchor="start" opacity="1.0">其它插件（不用管）</text><rect x="62" y="114" width="20" height="20" rx="4" fill="none" stroke="#6C7E99" stroke-width="2" opacity="1.0"/><rect x="46" y="154" width="528" height="50" rx="8" fill="#263B59" stroke="none" stroke-width="0" opacity="1.0"/><rect x="62" y="167" width="24" height="24" rx="5" fill="#4A9EFF" stroke="#8CC5FF" stroke-width="2" opacity="1.0"/><text x="74" y="187" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">✓</text><text x="98" y="188" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="25" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">Kriboard in PC</text><rect x="50" y="150" width="520" height="58" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><circle cx="582" cy="152" r="21" fill="#FF6B4A" stroke="#FFFFFF" stroke-width="3"/><text x="582" y="160" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">1</text><rect x="430" y="222" width="128" height="38" rx="8" fill="#2F7BFF" stroke="none" stroke-width="0" opacity="1.0"/><text x="494" y="249" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">确定</text><rect x="426" y="218" width="136" height="46" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><text x="412" y="249" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FF8F73" font-weight="700" text-anchor="end" opacity="1.0">② 点「确定」</text><rect x="24" y="294" width="572" height="68" rx="12" fill="#2E2415" stroke="#E8A93E" stroke-width="2" opacity="1.0"/><text x="44" y="324" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFD166" font-weight="800" text-anchor="start" opacity="1.0">③ 装完必须把 Krita 整个关掉再重新打开！</text><text x="44" y="350" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#F6E3C2" font-weight="500" text-anchor="start" opacity="1.0">只关掉一张画布不算关闭程序；关掉重开插件才会启动</text></svg></div>
+  </section>
 
-    <hr>
-
-    <h2 id="open">三、在 iPhone 上打开</h2>
-    <ol class="steps2">
-      <li>打开 <b>Safari</b>，地址栏敲 <code>192.168.1.102:8765</code>（换成你自己的）。只要 <code>IP:端口</code>，<code>http://</code> 不用打，Safari 会补全。</li>
-      <li>第一次打开会问用哪种设备，选<b>手机</b>（竖握 4×8）或<b>平板</b>（横握 12×7）。选错了以后在设置 → 设备布局里能切回来，两套布局各存各的。</li>
-      <li>顶栏出现「已连接 · N ms」就成了。点一下任意按钮，音效才会解锁（iOS 要求先有触摸）。</li>
-    </ol>
-    <blockquote><p><b>别输 127.0.0.1。</b>那个地址指 iPhone 自己，永远打不开。也别在微信、QQ 的内置浏览器里开 —— 它们会拦局域网地址，用 Safari。</p></blockquote>
-
-    <hr>
-
-    <h2 id="full">四、全屏怎么拿</h2>
-    <p><b>iOS 没有给网页全屏的权限。</b>Safari 不支持 <code>requestFullscreen</code>，Chrome、Edge、Firefox 在 iOS 上也都是同一套 WebKit 内核，能力一模一样 —— 换浏览器解决不了，不用去试。</p>
-    <p>唯一等价形态是「添加到主屏幕」，运行起来就是没有浏览器界面的独立窗口：</p>
-    <ol class="steps2">
-      <li>Safari 底部点「分享」（方块加向上箭头）。</li>
-      <li>往下滑，找到「<b>添加到主屏幕</b>」，名字保持 Kriboard，点右上角「添加」。</li>
-      <li>桌面出现 Kriboard 图标（深色底、两条蓝弧）。</li>
-      <li>以后<b>从桌面图标打开</b>，不要从 Safari 打开。</li>
-    </ol>
-    <p>这样打开时没有地址栏、没有工具栏，状态栏半透明压在画面上，横竖屏、触摸、音效、设置页全部正常，和装了个 App 没差别。</p>
-    <p>面板里也有入口：顶栏右上角的四角箭头按钮（齿轮左边），或者<b>设置 → 网页版 → 全屏</b>。在 iOS 上点它只会弹出这段指引；在安卓、鸿蒙、桌面浏览器上，同一个按钮会直接进全屏。</p>
-
-    <hr>
-
-    <h2 id="ipad">五、iPad 上更好用</h2>
-    <ul>
-      <li><b>横着拿</b>，用平板布局（12×7）。右侧那条 4×7 是常驻图层面板，画的时候不用滑抽屉。</li>
-      <li>iPad 上「添加到主屏幕」同样有效，且横屏状态下没有地址栏更省地方。</li>
-      <li>分屏（Safari 与 Krita 画布并排）能用，但面板会被压窄，格子变少。想让 Kriboard 全屏就别开分屏，把 iPad 当第二块屏用。</li>
-      <li>设置 → 屏幕方向 → <b>强制横屏</b>，可以把系统竖屏锁忽略掉，面板始终横着。</li>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">3</div><h3>打开地址小窗口，抄下里面那串数字</h3></div>
+    <ul class="blist">
+      <li>Krita 重启好后，再点菜单<span class="tap">工具</span> → <span class="tap">脚本</span> → <span class="tap">Kriboard 网页端地址</span>，会弹出下图这个叫「Kriboard · 网页端地址」的小窗口。</li>
+      <li>把窗口中间灰框里那串数字（长得像 <span class="url-code">192.168.1.23:8765</span>）抄在手机备忘录或纸上。</li>
+      <li><b>http:// 不用打</b>；最后那个数字如果是 8766 而不是 8765，<b>以你窗口里显示的数字为准</b>，原样抄。</li>
     </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 408" role="img" aria-label="工具脚本菜单打开 Kriboard 网页端地址弹窗的真实界面示意" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar4" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="40" y="22" width="540" height="316" rx="12" fill="#222B39" stroke="#6A809F" stroke-width="2.5" opacity="1.0"/><rect x="40" y="22" width="540" height="42" rx="12" fill="#2E3A4C" stroke="none" stroke-width="0" opacity="1.0"/><rect x="40" y="46" width="540" height="18" rx="0" fill="#2E3A4C" stroke="none" stroke-width="0" opacity="1.0"/><text x="58" y="52" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#DCE7F7" font-weight="600" text-anchor="start" opacity="1.0">Kriboard · 网页端地址</text><text x="558" y="52" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="24" fill="#B8C6DC" font-weight="500" text-anchor="end" opacity="1.0">×</text><text x="66" y="100" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="26" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">用手机接管这个 Krita 面板</text><text x="66" y="132" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#B8C6DC" font-weight="400" text-anchor="start" opacity="1.0">两个设备连同一个 Wi-Fi</text><rect x="424" y="108" width="140" height="34" rx="17" fill="#FF6B4A" stroke="none" stroke-width="0" opacity="1.0"/><text x="494" y="132" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">就抄这一串</text><line x1="494" y1="142" x2="494" y2="156" stroke="#FF6B4A" stroke-width="4" stroke-linecap="round" marker-end="url(#ar4)"/><rect x="66" y="160" width="488" height="64" rx="10" fill="#1A2230" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><text x="310" y="205" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="40" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">192.168.1.23:8765</text><rect x="66" y="244" width="116" height="40" rx="8" fill="#3A475C" stroke="none" stroke-width="0" opacity="1.0"/><text x="124" y="271" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#E5EEFB" font-weight="500" text-anchor="middle" opacity="1.0">复制地址</text><rect x="194" y="244" width="148" height="40" rx="8" fill="#3A475C" stroke="none" stroke-width="0" opacity="1.0"/><text x="268" y="271" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#E5EEFB" font-weight="500" text-anchor="middle" opacity="1.0">在电脑上打开</text><rect x="354" y="244" width="90" height="40" rx="8" fill="#3A475C" stroke="none" stroke-width="0" opacity="1.0"/><text x="399" y="271" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#E5EEFB" font-weight="500" text-anchor="middle" opacity="1.0">收起</text><text x="66" y="318" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#8CC5FF" font-weight="500" text-anchor="start" opacity="1.0">上面显示的若是 8766 等别的端口，照抄窗口里的就行</text><rect x="24" y="354" width="572" height="42" rx="9" fill="#17293E" stroke="#2C4F7A" stroke-width="1.5" opacity="1.0"/><text x="310" y="382" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#8CCBFF" font-weight="700" text-anchor="middle" opacity="1.0">菜单路径：工具 → 脚本 → Kriboard 网页端地址</text></svg></div>
+  </section>
 
-    <hr>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">4</div><h3>手机和电脑连「同一个 Wi-Fi」</h3></div>
+    <ul class="blist">
+      <li>看看你的设备，Wi-Fi 名字要和这台电脑连的是<b>同一个家里的 Wi-Fi</b>。一个路由器的 2.4G 和 5G 信号混着连也没关系。</li>
+      <li>如果电脑弹出蓝框问「是否允许 Python / Krita 访问网络」，点<span class="tap">允许访问</span>。不小心点了取消也没关系，重开一次 Krita 再点允许。</li>
+    </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 290" role="img" aria-label="手机或平板和电脑连接同一个家庭 Wi-Fi 示意图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar5" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="254" y="96" width="112" height="46" rx="10" fill="#2B3A50" stroke="#7A93B8" stroke-width="2" opacity="1.0"/><circle cx="280" cy="119" r="5" fill="#4CD98A" stroke="none" stroke-width="0"/><circle cx="300" cy="119" r="5" fill="#4CD98A" stroke="none" stroke-width="0"/><line x1="278" y1="96" x2="270" y2="66" stroke="#7A93B8" stroke-width="4" stroke-linecap="round"/><line x1="342" y1="96" x2="350" y2="66" stroke="#7A93B8" stroke-width="4" stroke-linecap="round"/><path d="M276,52 Q310,24 344,52" stroke="#4CD98A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M286,64 Q310,44 334,64" stroke="#4CD98A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="310" y="168" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#7BE7B2" font-weight="700" text-anchor="middle" opacity="1.0">家里的同一个 Wi-Fi</text><rect x="32" y="52" width="130" height="92" rx="10" fill="#1D2838" stroke="#5D7497" stroke-width="2.5" opacity="1.0"/><rect x="42" y="62" width="110" height="66" rx="5" fill="#2C3F5A" stroke="none" stroke-width="0" opacity="1.0"/><text x="97" y="104" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">电脑</text><text x="97" y="170" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#9FB3CE" font-weight="500" text-anchor="middle" opacity="1.0">连这个 Wi-Fi</text><line x1="162" y1="112" x2="252" y2="118" stroke="#4CD98A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/><text x="208" y="98" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="28" fill="#4CD98A" font-weight="800" text-anchor="middle" opacity="1.0">✓</text><rect x="458" y="36" width="82" height="124" rx="14" fill="#15202E" stroke="#7E90AA" stroke-width="3" opacity="1.0"/><rect x="466" y="50" width="66" height="92" rx="6" fill="#1E3550" stroke="none" stroke-width="0" opacity="1.0"/><text x="499" y="104" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">平板</text><line x1="368" y1="118" x2="458" y2="108" stroke="#4CD98A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/><text x="410" y="98" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="28" fill="#4CD98A" font-weight="800" text-anchor="middle" opacity="1.0">✓</text><text x="499" y="190" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#9FB3CE" font-weight="500" text-anchor="middle" opacity="1.0">也连同一个 Wi-Fi</text><rect x="24" y="206" width="572" height="72" rx="10" fill="#261A20" stroke="#7D3848" stroke-width="1.5" opacity="1.0"/><text x="42" y="236" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FF9B9B" font-weight="600" text-anchor="start" opacity="1.0">✗ 不要输 127.0.0.1（那指的是手机自己，永远打不开）</text><text x="42" y="264" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFC4C4" font-weight="500" text-anchor="start" opacity="1.0">✗ 手机别开着 5G 流量硬连；宿舍 / 酒店别开「访客网络」</text></svg></div>
+    <p class="fig-cap">电脑部分到这儿就全部做完了！<b>这个小窗口放一边就行</b>，不用关。</p>
+  </section>
+<div class="sp-banner" id="step-ios"><span class="n">第二部分</span><h2>在你的 iPhone / iPad 上操作</h2></div>
+  <section class="sp-card" id="sec-ios">
+    <div class="sp-h"><div class="sp-num">5</div><h3>用蓝色指南针 Safari，输入那串数字</h3></div>
+    <ul class="blist">
+      <li>打开<b>系统自带的 Safari</b>（蓝底白色指南针图标）。<b>别从微信聊天里点开</b>，微信里的浏览器打不开这种家里地址。</li>
+      <li>点最上面的地址栏，把第 3 步抄下的那串（例如 <span class="url-code">192.168.1.23:8765</span>）输进去，点右下角<span class="tap">前往</span>。<b>只输数字、点和冒号</b>，后面别加汉字。</li>
+      <li>看到左上角出现<span class="tap">● 已连接</span>绿字就成功了！先随便用手指点一下面板上的按钮（苹果规定网页要先摸一下屏幕才出声）。</li>
+    </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 468" role="img" aria-label="iPhone 与 iPad 用 Safari 输入电脑地址后看到已连接的示意图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar6" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="96" y="12" width="428" height="446" rx="30" fill="#0B0F17" stroke="#8B9BB4" stroke-width="4" opacity="1.0"/><rect x="112" y="28" width="396" height="416" rx="20" fill="#131B27" stroke="none" stroke-width="0" opacity="1.0"/><rect x="128" y="46" width="364" height="48" rx="24" fill="#273244" stroke="#FF6B4A" stroke-width="3.5" opacity="1.0"/><text x="310" y="78" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="25" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">192.168.1.23:8765</text><circle cx="528" cy="70" r="21" fill="#FF6B4A" stroke="#FFFFFF" stroke-width="3"/><text x="528" y="78" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">1</text><text x="310" y="124" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFB4A0" font-weight="700" text-anchor="middle" opacity="1.0">① 点上面地址栏，敲入这串数字</text><rect x="126" y="140" width="368" height="136" rx="12" fill="#192534" stroke="#33496B" stroke-width="2" opacity="1.0"/><circle cx="154" cy="170" r="8" fill="#4CD98A" stroke="none" stroke-width="0"/><text x="172" y="179" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="25" fill="#7BF2A6" font-weight="700" text-anchor="start" opacity="1.0">已连接 · 6ms</text><rect x="136" y="196" width="330" height="18" rx="5" fill="#E85D4A" stroke="none" stroke-width="0" opacity="1.0"/><circle cx="186" cy="244" r="18" fill="#E88A4A" stroke="none" stroke-width="0"/><circle cx="236" cy="244" r="18" fill="#3D9BFF" stroke="none" stroke-width="0"/><circle cx="286" cy="244" r="18" fill="#4CD98A" stroke="none" stroke-width="0"/><rect x="130" y="148" width="232" height="46" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><text x="310" y="300" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#7BF2A6" font-weight="700" text-anchor="middle" opacity="1.0">看到这行绿色「已连接」就成功了！</text><rect x="126" y="316" width="368" height="84" rx="10" fill="#232D3D" stroke="none" stroke-width="0" opacity="1.0"/><rect x="138" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="180" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="222" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="264" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="306" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="348" y="324" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="138" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="180" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="222" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="264" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="306" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="348" y="354" width="34" height="24" rx="4" fill="#3B4960" stroke="none" stroke-width="0" opacity="1.0"/><rect x="396" y="344" width="88" height="40" rx="8" fill="#2F7BFF" stroke="none" stroke-width="0" opacity="1.0"/><text x="440" y="371" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">前往</text><rect x="392" y="340" width="96" height="48" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><text x="310" y="434" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#FFB4A0" font-weight="700" text-anchor="middle" opacity="1.0">② 输完点右下角蓝色「前往」打开面板</text></svg></div>
+  </section>
 
-    <h2 id="sound">六、声音</h2>
-    <p>iOS 的侧边静音拨片会连网页音效一起静音，iPhone 15 以后是操作按钮同理。第一次进面板不会有声音，需要先点一下任意控件解锁音频（系统策略，所有网页都一样）。如果声音听着慢半拍，设置 → 音效 → 把「拖动音效」从「连续」切成「抬手响」。</p>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">6</div><h3>点「分享」，往下滑找「添加到主屏幕」</h3></div>
+    <ul class="blist">
+      <li>点 Safari 工具栏上的<span class="tap">分享</span>（就是<b>一个方框加一个向上箭头</b>）。iPhone 它在屏幕<b>最底下</b>；iPad 多数在屏幕<b>最右上角</b>地址栏旁边。</li>
+      <li>在弹出来的菜单里用手指往下滑一点，找到<b>「添加到主屏幕」</b>（有的系统写「添加至主屏幕」），点这一行。</li>
+    </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 480" role="img" aria-label="Safari 分享按钮位置与添加到主屏幕菜单项示意图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar7" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="20" y="20" width="240" height="232" rx="24" fill="#101722" stroke="#7E90AA" stroke-width="3" opacity="1.0"/><rect x="30" y="30" width="220" height="164" rx="14" fill="#141C28" stroke="#3B4E6B" stroke-width="2" opacity="1.0"/><rect x="94" y="74" width="100" height="18" rx="4" fill="#F43B3B" stroke="none" stroke-width="0" opacity="1.0"/><rect x="94" y="96" width="100" height="16" rx="4" fill="#43D97A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="94" y="116" width="100" height="16" rx="4" fill="#3D9BFF" stroke="none" stroke-width="0" opacity="1.0"/><circle cx="136.0" cy="157.4" r="14.96" fill="none" stroke="#FF4B6B" stroke-width="11"/><circle cx="136.0" cy="157.4" r="8" fill="#E8954B" stroke="none" stroke-width="0"/><rect x="48" y="82" width="26" height="94" rx="8" fill="#243145" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="76" width="20" height="19" rx="4" fill="#FF6B4A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="100" width="20" height="19" rx="4" fill="#4CD98A" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="124" width="20" height="19" rx="4" fill="#4A9EFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="148" width="20" height="19" rx="4" fill="#F5C542" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="172" width="20" height="19" rx="4" fill="#B57BFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="216" y="196" width="20" height="19" rx="4" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="30" y="200" width="220" height="40" rx="8" fill="#222E40" stroke="none" stroke-width="0" opacity="1.0"/><text x="58" y="228" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="28" fill="#8FB4E8" font-weight="700" text-anchor="middle" opacity="1.0">‹</text><text x="100" y="228" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="28" fill="#8FB4E8" font-weight="700" text-anchor="middle" opacity="1.0">›</text><rect x="134" y="214" width="24" height="18" rx="4" fill="none" stroke="#8FB4E8" stroke-width="2" opacity="1.0"/><path d="M146,216 L146,202 M139,208 L146,201 L153,208" stroke="#8FB4E8" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="236" y="227" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#8FB4E8" font-weight="700" text-anchor="middle" opacity="1.0">⊞</text><circle cx="146" cy="217" r="26" fill="none" stroke="#FF6B4A" stroke-width="4"/><rect x="320" y="14" width="282" height="44" rx="22" fill="#FF6B4A" stroke="none" stroke-width="0" opacity="1.0"/><text x="461" y="43" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">① 点 Safari 的「分享」</text><path d="M326,58 Q286,110 168,204" stroke="#FF6B4A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ar7)"/><rect x="318" y="72" width="284" height="84" rx="10" fill="#192436" stroke="#2D4366" stroke-width="1.5" opacity="1.0"/><text x="332" y="98" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFD166" font-weight="700" text-anchor="start" opacity="1.0">iPad 按钮在屏幕右上角</text><text x="332" y="124" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#D6E2F3" font-weight="500" text-anchor="start" opacity="1.0">（地址栏右边方框箭头），</text><text x="332" y="146" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#D6E2F3" font-weight="500" text-anchor="start" opacity="1.0">底部找不到就看右上角。</text><rect x="318" y="170" width="284" height="80" rx="10" fill="#192436" stroke="#2D4366" stroke-width="1.5" opacity="1.0"/><text x="332" y="196" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">分享图标长这样：</text><rect x="336" y="206" width="24" height="20" rx="4" fill="none" stroke="#8CCBFF" stroke-width="2.5" opacity="1.0"/><path d="M348,214 L348,200 M341,207 L348,200 L355,207" stroke="#8CCBFF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="374" y="225" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#8CCBFF" font-weight="600" text-anchor="start" opacity="1.0">方框加一个向上箭头</text><rect x="24" y="284" width="572" height="182" rx="18" fill="#202B3B" stroke="#5C7396" stroke-width="2.5" opacity="1.0"/><text x="46" y="318" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#B8C6DC" font-weight="500" text-anchor="start" opacity="1.0">分享菜单（往下稍微滑一点）</text><rect x="44" y="330" width="40" height="40" rx="9" fill="#3A8EF6" stroke="none" stroke-width="0" opacity="1.0"/><text x="64" y="357" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#FFFFFF" font-weight="600" text-anchor="middle" opacity="1.0">传</text><text x="98" y="358" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#C7D4E8" font-weight="500" text-anchor="start" opacity="1.0">隔空投送 / 信息…</text><rect x="44" y="386" width="40" height="40" rx="9" fill="#FFFFFF" stroke="none" stroke-width="0" opacity="1.0"/><rect x="53" y="395" width="22" height="22" rx="4" fill="none" stroke="#222B38" stroke-width="2" opacity="1.0"/><path d="M64,401 L64,412 M58.5,406.5 L69.5,406.5" stroke="#222B38" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="98" y="415" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="25" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">添加到主屏幕</text><text x="570" y="415" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="24" fill="#B8C6DC" font-weight="600" text-anchor="end" opacity="1.0">›</text><rect x="38" y="380" width="544" height="52" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><circle cx="584" cy="380" r="21" fill="#FF6B4A" stroke="#FFFFFF" stroke-width="3"/><text x="584" y="388" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">2</text></svg></div>
+    <div class="note-card gold"><b>为什么要多这一步？</b>是<b>苹果的规定</b>：iPhone / iPad 不允许网页直接把浏览器地址栏变没（换 Chrome 也一样）。从桌面图标打开就能全屏——就这一次麻烦，以后天天省事。</div>
+  </section>
 
-    <hr>
+  <section class="sp-card">
+    <div class="sp-h"><div class="sp-num">7</div><h3>点右上角「添加」，以后从桌面图标进</h3></div>
+    <ul class="blist">
+      <li>弹出来的窗口里名字保持 <b>Kriboard</b> 不用改，直接点右上角蓝色的<span class="tap">添加</span>。</li>
+      <li>回到桌面，找到深色 <b>Kriboard</b> 图标。<b>以后每次画画都点这个图标打开</b>：没有浏览器地址栏，跟装了个 App 一样。</li>
+      <li>不小心从 Safari 里打开了带地址栏的版本也没关系，退回桌面点图标进就行。</li>
+    </ul>
+    <div class="fig-box"><svg class="illus-svg" viewBox="0 0 620 330" role="img" aria-label="添加到主屏幕右上角点添加与桌面 Kriboard 图标启动图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar8" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="24" y="26" width="332" height="246" rx="20" fill="#222D3E" stroke="#6B82A6" stroke-width="2.5" opacity="1.0"/><rect x="24" y="26" width="332" height="48" rx="20" fill="#2D3A4F" stroke="none" stroke-width="0" opacity="1.0"/><rect x="24" y="50" width="332" height="24" rx="0" fill="#2D3A4F" stroke="none" stroke-width="0" opacity="1.0"/><text x="44" y="58" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="20" fill="#8CCBFF" font-weight="500" text-anchor="start" opacity="1.0">取消</text><text x="190" y="58" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="21" fill="#FFFFFF" font-weight="700" text-anchor="middle" opacity="1.0">添加到主屏幕</text><text x="334" y="58" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#4DA3FF" font-weight="700" text-anchor="end" opacity="1.0">添加</text><rect x="284" y="30" width="64" height="40" rx="12" fill="rgba(255,112,67,0.10)" stroke="#FF6B4A" stroke-width="4" opacity="1.0"/><circle cx="356" cy="28" r="21" fill="#FF6B4A" stroke="#FFFFFF" stroke-width="3"/><text x="356" y="36" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="23" fill="#FFFFFF" font-weight="800" text-anchor="middle" opacity="1.0">1</text><rect x="152" y="90" width="76" height="76" rx="18" fill="#0F1B2D" stroke="none" stroke-width="0" opacity="1.0"/><path d="M174,138 Q190,110 206,138" stroke="#4A9EFF" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M174,148 Q190,120 206,148" stroke="#2F6BFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="48" y="182" width="284" height="44" rx="9" fill="#161E2B" stroke="#465B7C" stroke-width="1.5" opacity="1.0"/><text x="190" y="212" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="600" text-anchor="middle" opacity="1.0">Kriboard</text><text x="190" y="250" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#B8C6DC" font-weight="500" text-anchor="middle" opacity="1.0">名字保持默认 Kriboard 不用改</text><line x1="368" y1="150" x2="420" y2="150" stroke="#FF6B4A" stroke-width="6" stroke-linecap="round" marker-end="url(#ar8)"/><rect x="434" y="26" width="164" height="246" rx="26" fill="#101826" stroke="#7E90AA" stroke-width="3" opacity="1.0"/><rect x="446" y="42" width="140" height="214" rx="18" fill="#1B2B47" stroke="none" stroke-width="0" opacity="1.0"/><rect x="476" y="68" width="80" height="80" rx="20" fill="#0D1A2E" stroke="#4A9EFF" stroke-width="2" opacity="1.0"/><path d="M494,116 Q516,84 538,116" stroke="#4A9EFF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M494,128 Q516,96 538,128" stroke="#2F6BFF" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="516" cy="108" r="48" fill="none" stroke="#FF6B4A" stroke-width="4"/><text x="516" y="180" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#FFFFFF" font-weight="600" text-anchor="middle" opacity="1.0">Kriboard</text><text x="516" y="224" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#FFD166" font-weight="600" text-anchor="middle" opacity="1.0">以后点它启动</text><text x="310" y="310" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFD166" font-weight="700" text-anchor="middle" opacity="1.0">以后每次点桌面图标打开＝全屏无地址栏</text></svg></div>
+  </section>
 
-    <h2 id="trouble">七、连不上排查</h2>
-    <p>按顺序试，绝大多数在第一、二条就解决。</p>
-    <div class="tw">
-      <table>
-        <thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
-        <tbody>
-          <tr><td>一直转圈 / 无响应</td><td>地址用了 127.0.0.1</td><td>换成电脑的 <code>192.168.x.x</code></td></tr>
-          <tr><td>一直转圈</td><td>电脑防火墙拦了</td><td>安全中心放行 Python / Krita 的专用网络</td></tr>
-          <tr><td>能打开页面但显示「未连接」</td><td>路由器开了 AP 隔离 / 访客网络</td><td>关掉，或换主网络</td></tr>
-          <tr><td>打开是空白页</td><td>插件没起服务</td><td>重启 Krita，确认插件已启用</td></tr>
-          <tr><td>过一会儿就断</td><td>电脑睡眠</td><td>电源设置里把睡眠改成「从不」</td></tr>
-          <tr><td>换了 Wi‑Fi 就连不上</td><td>电脑 IP 变了</td><td>重新查 IP；或在路由器里给电脑绑定固定 IP</td></tr>
-          <tr><td>没有声音</td><td>侧边静音键 / 还没触摸过</td><td>拨掉静音，先点一下面板</td></tr>
-          <tr><td>横着拿布局还是竖的</td><td>平板模式没开强制横屏</td><td>设置 → 屏幕方向 → 强制横屏</td></tr>
-        </tbody>
-      </table>
+  <div class="sp-banner" id="step-first"><span class="n">第三部分</span><h2>连上以后怎么用（最简单的 3 个动作）</h2></div>
+
+  <section class="sp-card">
+    <ul class="blist">
+      <li><b>第一次进来会问「先选一种握法」</b>：手机就点<span class="tap">手机</span>，平板就点<span class="tap">平板</span>；然后横着拿选<span class="tap">横屏</span>、竖着拿选<span class="tap">竖屏</span>。选错也没事，点右上角<span class="tap">⚙</span> → <b>设备布局</b> 随时换，每种方向各存一套。</li>
+      <li><b>最常用的操作就一句话</b>：手指在色环或颜色格上点一下，电脑上的前景色就变；拧旋钮或推滑块调笔刷大小，右边就能切图层。<b>画本身还是在电脑屏幕上画</b>。</li>
+      <li><b>想把面板排成自己喜欢的样子</b>：点右上角<span class="tap">编辑</span>，拖动模块挪位置、拖右下角蓝色手柄改大小、从下面托盘加新模块；改完再点一次右上角<span class="tap">完成</span>。</li>
+    </ul>
+    <div class="note-card blue">
+      "<b>新套件一键铺好：</b>现在官网下载的正式版就是 <code>0.1.0-fresh</code>（鲜行版），已经自带<strong>五合一</strong>、<strong>工具箱+选项</strong>两大套件！想快速体验：点右上角<span class="tap">⚙</span> → <b>模块组预设</b> → 找到<b>「开发者推荐-套件面板」</b>，点<span class="tap">应用</span>只铺当前方向，或点<span class="tap">四态全设</span>一次把竖屏横屏都排好。"
     </div>
+  </section>
 
-    <hr>
+  <div class="sp-banner" id="step-trouble"><span class="n">第四部分</span><h2>如果打不开？只看这 4 条，按顺序试</h2></div>
 
-    <h2 id="faq">八、常见问题</h2>
-    <h3>锁屏之后再打开要重连吗</h3>
-    <p>不用手动重连，但 iOS 会冻结后台页面，回来时要等一两秒 WebSocket 重连，顶栏会先显示「重连中」。要是显示「未连接」，下拉刷新一次。</p>
+  <section class="sp-card">
+    <div class="fig-box" style="margin-top:0"><svg class="illus-svg" viewBox="0 0 620 330" role="img" aria-label="连不上时四个最常见原因自查示意图" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar9" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF6B4A"/></marker></defs><rect x="20" y="16" width="284" height="140" rx="12" fill="#1B2534" stroke="#3B5072" stroke-width="2" opacity="1.0"/><text x="36" y="48" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">① 别输 127</text><text x="36" y="74" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">输入 127 只指手机自己</text><text x="36" y="106" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#FF9494" font-weight="600" text-anchor="start" opacity="1.0">✗ 127.0.0.1</text><text x="36" y="136" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#7BE7B2" font-weight="700" text-anchor="start" opacity="1.0">✓ 弹窗里那串 192…</text><rect x="316" y="16" width="284" height="140" rx="12" fill="#1B2534" stroke="#3B5072" stroke-width="2" opacity="1.0"/><text x="332" y="48" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">② 同一个 Wi-Fi</text><text x="332" y="74" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">手机关掉流量开关试试</text><text x="332" y="106" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#FF9494" font-weight="600" text-anchor="start" opacity="1.0">手机开流量直连</text><text x="332" y="136" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#7BE7B2" font-weight="700" text-anchor="start" opacity="1.0">和电脑同一路由器 Wi-Fi</text><rect x="20" y="172" width="284" height="140" rx="12" fill="#1B2534" stroke="#3B5072" stroke-width="2" opacity="1.0"/><text x="36" y="204" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">③ 防火墙要点允许</text><text x="36" y="230" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">弹窗点过取消会被拦住</text><text x="36" y="262" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#FF9494" font-weight="600" text-anchor="start" opacity="1.0">点了「取消」</text><text x="36" y="292" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#7BE7B2" font-weight="700" text-anchor="start" opacity="1.0">重启 Krita → 点「允许」</text><rect x="316" y="172" width="284" height="140" rx="12" fill="#1B2534" stroke="#3B5072" stroke-width="2" opacity="1.0"/><text x="332" y="204" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="22" fill="#FFFFFF" font-weight="700" text-anchor="start" opacity="1.0">④ 让电脑自己先试</text><text x="332" y="230" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="17" fill="#A9B8D0" font-weight="500" text-anchor="start" opacity="1.0">最快分清是谁的问题</text><text x="332" y="262" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="18" fill="#FF9494" font-weight="600" text-anchor="start" opacity="1.0">手机端干着急</text><text x="332" y="292" font-family=""PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif" font-size="19" fill="#7BE7B2" font-weight="700" text-anchor="start" opacity="1.0">点窗口「在电脑上打开」</text></svg></div>
+    <div class="help-grid">
+      <div class="help-mini"><h4>1. 检查开头是不是 192.168</h4><p>如果输入的是 <b>127.0.0.1</b> 永远打不开——那串数字只代表这台设备自己。回去看电脑弹窗里 <b>192.168</b> 开头的那串，连最后 <b>:数字</b> 一起输全。</p></div>
+      <div class="help-mini"><h4>2. 关掉「蜂窝数据 / 流量」试下</h4><p>有的手机 Wi-Fi 弱会偷偷切流量。下拉控制中心把<b>流量（蜂窝数据）关掉</b>，确认 Wi-Fi 图标亮着，再刷新一次页面。</p></div>
+      <div class="help-mini"><h4>3. 别从微信里点开链接</h4><p>微信内置浏览器常把家里局域网地址拦死。退回桌面，用 <b>Safari</b> 手动把那串数字敲进地址栏。</p></div>
+      <div class="help-mini"><h4>4. 让电脑自己先开一次（最灵）</h4><p>在电脑那个「Kriboard · 网页端地址」小窗口里点<span class="tap">在电脑上打开</span>：<b>电脑自己能打开</b> → 多半是 Wi-Fi 不一样或防火墙没点允许；<b>电脑自己也打不开</b> → 回第 2 步确认插件打勾、Krita 彻底重开过。</p></div>
+    </div>
+  </section>
 
-    <h3>地址每次开机都不一样</h3>
-    <p>路由器给电脑分了动态 IP。去路由器后台做「IP 与 MAC 绑定」固定下来，之后地址就不会变；也可以每次从 Krita 那个窗口复制。</p>
-
-    <h3>iOS 版本要求</h3>
-    <p>iOS 15 及以后都正常（「添加到主屏幕」和所需接口都有）。更老的版本没有实测，能用浏览器基本就能开，只是主屏幕体验没保证。</p>
-
-    <h3>能不能离线用</h3>
-    <p>不能。面板本身是电脑发出来的，必须和电脑在同一个局域网。它不联网、不上云，数据一分钱都不出你家路由器。</p>
-
-    <h3>iPad 上能不能用 Apple Pencil 画面板</h3>
-    <p>能点、能拖，但面板不需要压感，手指更顺手。笔还是留给画布。</p>
-
-    <p style="margin-top:30px"><a href="harmony.html" style="color:var(--accent2)">→ 接着看：鸿蒙使用教程</a>　<a href="manual.html" style="color:var(--accent2)">→ 完整使用手册</a></p>
-  </div>
-</div>
-
-<footer>
-  <div class="flinks">
-    <a href="index.html">首页</a>
-    <a href="ios.html">iOS 教程</a>
-    <a href="harmony.html">鸿蒙教程</a>
-    <a href="manual.html">使用手册</a>
-    <a href="changelog.html">更新记录</a>
-    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
-  </div>
-  <p>Kriboard 0.0.2-beta-enhance-1219 · 公共领域</p>
-</footer>
-
-<script src="assets/site.js"></script>
+  <div>想看系统版本要求、iPad 台前调度或更多排查细节？<a href="ios-detail.html">iOS 进阶参考说明</a></div><div><a href="manual.html">完整用户手册</a> · <a href="index.html">返回官网首页</a></div><div style="color:#7f8fa8">用的是华为 / 鸿蒙手机或平板？<a href="harmony.html">去鸿蒙专用图解教程 →</a></div>
+</main>
 </body>
 </html>

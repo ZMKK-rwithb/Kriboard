@@ -91,15 +91,90 @@ def install_stubs():
     qtcore.QBuffer = _FakeQBuffer
     qtcore.QByteArray = _FakeQByteArray
     qtcore.QIODevice = types.SimpleNamespace(WriteOnly=1)
+
+    # ---- 通用 Qt 符号占位（假环境下没有真实 Qt 控件树，工具箱反射遍历空树即可）----
+    class _QtNamespace(object):
+        def __getattr__(self, _name):
+            return 0
+
+    qtcore.Qt = _QtNamespace()
+    qtcore.pyqtSignal = lambda *a, **k: _SIGNAL()
+    qtcore.QObject = type("QObject", (object,), {
+        "objectName": lambda self: "",
+        "metaObject": lambda self: self,
+        "inherits": lambda self, _n: False,
+    })
+
+    class _QPoint(object):
+        def __init__(self, x=0, y=0):
+            self._x, self._y = x, y
+
+        def x(self):
+            return self._x
+
+        def y(self):
+            return self._y
+
+    qtcore.QPoint = _QPoint
+
+    def _make_qtype(name):
+        def __init__(self, *a, **k):
+            pass
+
+        def __getattr__(self, _attr):
+            return lambda *a, **k: None
+
+        return type(name, (object,), {"__init__": __init__, "__getattr__": __getattr__})
+
     qtgui = types.ModuleType("PyQt5.QtGui")
     qtgui.QColor = _FakeQColor
-    qtgui.QIcon = lambda *a, **k: None
+    qtgui.QIcon = type("QIcon", (object,), {
+        "__init__": lambda self, *a, **k: None,
+        "isNull": lambda self: True,
+        "cacheKey": lambda self: 0,
+        "pixmap": lambda self, *a, **k: None,
+        "availableSizes": lambda self: [],
+    })
+    for _n in ("QPixmap", "QKeySequence", "QFont", "QPainter"):
+        setattr(qtgui, _n, _make_qtype(_n))
+
+    qtwidgets = types.ModuleType("PyQt5.QtWidgets")
+
+    class _FakeQApplication(object):
+        @staticmethod
+        def instance():
+            return None
+
+        @staticmethod
+        def allWidgets():
+            return []
+
+        @staticmethod
+        def topLevelWidgets():
+            return []
+
+        @staticmethod
+        def activeWindow():
+            return None
+
+    qtwidgets.QApplication = _FakeQApplication
+    for _n in (
+        "QWidget", "QAbstractButton", "QPushButton", "QToolButton", "QLabel", "QLineEdit",
+        "QSpinBox", "QDoubleSpinBox", "QComboBox", "QSlider", "QCheckBox", "QRadioButton",
+        "QGroupBox", "QTabWidget", "QTabBar", "QFrame", "QAbstractItemView", "QStackedWidget",
+        "QScrollArea", "QMainWindow", "QDialog", "QVBoxLayout", "QHBoxLayout", "QLayout",
+    ):
+        setattr(qtwidgets, _n, _make_qtype(_n))
+
     pyqt5 = types.ModuleType("PyQt5")
+    pyqt5.__path__ = []   # 声明成包，后续 import PyQt5.QtWidgets 才能命中 sys.modules
     pyqt5.QtCore = qtcore
     pyqt5.QtGui = qtgui
+    pyqt5.QtWidgets = qtwidgets
     sys.modules["PyQt5"] = pyqt5
     sys.modules["PyQt5.QtCore"] = qtcore
     sys.modules["PyQt5.QtGui"] = qtgui
+    sys.modules["PyQt5.QtWidgets"] = qtwidgets
 
 
 # ---------------------------------------------------------------- 假 Krita
@@ -193,6 +268,9 @@ class FakeNode:
 
 
 class FakeDoc:
+    def resolution(self):
+        return 150
+
     def __init__(self):
         self._root = FakeNode("root", [
             FakeNode("线稿"),
@@ -231,22 +309,23 @@ class FakeDoc:
 
 
 class _FakeCanvas:
-    """View.canvas() 的占位对象。
+    """View.canvas() 的占位对象（按 2026-12-24 反汇编核准的真实单位建模）。
 
-    缩放/旋转挂在 Canvas 上而不是 View 上（真机上就是这么分的），
-    所以这里得把 zoomLevel / rotation 存住，否则 set 完再读回永远是初值，
-    测试会误报“写不进去”。
+    真机 setZoomLevel(v) 吃倍率（1.0 = 100%，Krita 的 zoomTo100 就传 1.0），
+    并由 KoZoomController 夹取倍率范围；zoomLevel() 返回 factor * (dpi / 72)。
+    这里故意按 150 DPI 建模，专门抓「把百分比 100 直接塞给 setZoomLevel」的旧错误。
     """
 
     def __init__(self):
-        self._zoom = 100.0
+        self._factor = 1.0
+        self._dpi = 150.0
         self._rotation = 0.0
 
     def zoomLevel(self):
-        return self._zoom
+        return self._factor * (self._dpi / 72.0)
 
     def setZoomLevel(self, v):
-        self._zoom = float(v)
+        self._factor = max(0.05, min(32.0, float(v)))
 
     def rotation(self):
         return self._rotation
@@ -503,6 +582,9 @@ def main():
     install_stubs()
     inst = install_krita()
     os.environ["KRIBOARD_PORT"] = str(free_port())
+    import tempfile as _tf
+    os.environ["KRIBOARD_UPDATE_PREFS"] = os.path.join(
+        _tf.mkdtemp(prefix="kb_cp_prefs_"), "update_prefs.json")
 
     print("1) 导入插件包 …", end=" ")
     import kriboard  # noqa: E402
@@ -590,21 +672,42 @@ def main():
 
     print("11) 任意参数通道 …", end=" ")
     # 旋钮/滑块绑「笔刷旋转」「画布旋转」时必须真的写进去，不能只在前端转圈。
-    # canvas.zoom 已从参数表移除：Canvas.setZoomLevel 会被视图夹住，读回不跟手。
+    # canvas.zoom（画面大小）：写百分比 150 必须经倍率换算成 1.5，读回也是约 150%。
     ws.send({"op": "param.set", "id": 60, "args": {"id": "brush.rotation", "v": 45}})
     assert ws.wait("ack")["ok"], "param.set 失败"
     ws.send({"op": "param.set", "id": 61, "args": {"id": "canvas.rotation", "v": 30}})
     assert ws.wait("ack")["ok"], "param.set 失败"
+    ws.send({"op": "param.set", "id": 63, "args": {"id": "canvas.zoom", "v": 150}})
+    assert ws.wait("ack")["ok"], "canvas.zoom param.set 失败"
     time.sleep(0.4)
     st = ws.wait("state")
     got = st.get("params") or {}
     assert abs(got.get("brush.rotation", 0) - 45) < 0.6, got
     assert abs(got.get("canvas.rotation", 0) - 30) < 0.6, got
-    assert "canvas.zoom" not in got, "canvas.zoom 不该还在参数表里"
+    assert abs(got.get("canvas.zoom", 0) - 150) < 1.5, got
+    # 超出视图量程时被夹住，读回也必须是真实被夹后的值（不做假旋钮）
+    ws.send({"op": "param.set", "id": 64, "args": {"id": "canvas.zoom", "v": 99999}})
+    assert ws.wait("ack")["ok"], "canvas.zoom clamp param.set 失败"
+    time.sleep(0.4)
+    got = ws.wait("state").get("params") or {}
+    assert abs(got.get("canvas.zoom", 0) - 3200) < 2.0, got
+    ws.send({"op": "param.set", "id": 65, "args": {"id": "canvas.zoom", "v": 100}})
+    assert ws.wait("ack")["ok"]
+    time.sleep(0.3)
     ws.send({"op": "params.get", "id": 62, "args": {}})
     table = ws.wait("ack")["ret"]
     ids = [p["id"] for p in table]
-    assert "brush.size" in ids and "canvas.rotation" in ids, ids
+    assert "brush.size" in ids and "canvas.rotation" in ids and "canvas.zoom" in ids, ids
+    # pal.get 按 id 读任意色板，不切全局色板；addto/delto 也只动目标色板
+    ws.send({"op": "pal.get", "id": 66, "args": {"id": "*hist"}})
+    pk = ws.wait("ack")["ret"]
+    assert pk["id"] == "*hist" and pk["ro"], pk
+    ws.send({"op": "update.ignore", "id": 67, "args": {"tag": "9.9.9"}})
+    ir = ws.wait("ack")["ret"]
+    assert ir.get("ok") and ir.get("ignored") == "9.9.9", ir
+    ws.send({"op": "update.ignore", "id": 68, "args": {"clear": True}})
+    ir2 = ws.wait("ack")["ret"]
+    assert ir2.get("ok") and ir2.get("ignored") == "", ir2
     print("ok（%d 个参数：%s）" % (len(ids), "、".join(ids)))
 
     print("12) 专注模式开关 …", end=" ")

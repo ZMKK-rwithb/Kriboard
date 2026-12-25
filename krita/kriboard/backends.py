@@ -121,12 +121,37 @@ RANGES = {
 # 手机上的旋钮 / 滑块可以绑这些参数。Krita 的 Python API 只暴露到这一层，
 # 再细的笔刷参数没有接口——这里是「能连续调节」的全部。
 #
-# 两个实测出来的坑（2026-12-01）：
-#   * Canvas.zoomLevel() 返回的不是百分比（raw × 0.48 = 实际百分比，48 DPI 基准），
-#     而 setZoomLevel() 反而直接吃百分比；更糟的是写入会被视图夹住，
-#     设 100% 落在 90% 附近、读回不跟手 —— 所以画布缩放**不放进参数表**，
-#     免得做出一个假旋钮。
-#   * View.setBrushRotation 只在笔尖本身带旋转动态时才有效，普通像素笔设了也读回 0
+# 笔刷旋转的实测坑：View.setBrushRotation 只在笔尖本身带旋转动态时才有效，
+# 普通像素笔设了也读回 0，所以 note 里写明。
+#
+# 画布缩放 canvas.zoom 重新加回（2026-12-24 反汇编 + 真机只读复核）：
+#   旧版把它删掉的真正原因不是「Krita 接口天生读写不对称」，而是两端单位理解反了：
+#   * Canvas.setZoomLevel(v) 内部调 KoZoomController::setZoom(0, v)，**吃倍率**：
+#     Krita 自己的 KisZoomManager::zoomTo100() 传的就是 1.0。旧版传 100 等于要 10000%
+#     缩放，被视图夹到上限，看上去就像「设 100 落到别的数」。
+#   * Canvas.zoomLevel() 内部调 KisZoomManager::zoom()，返回视图变换倍率乘 (文档 DPI / 72)。
+#     真机只读实测：150 DPI 文档状态栏显示 133.3% 时 zoomLevel() = 2.777778
+#     （2.777778 × 7200 / 150 = 133.33%）。旧注释的「乘 0.48」只是 72/150 凑巧用在 150 DPI 文档，
+#     换个 DPI 的图就不准。现在用 doc.resolution() 动态换算，写 pct/100 倍率，读回真实百分比。
+
+ZOOM_MIN_PCT = 5.0
+ZOOM_MAX_PCT = 3200.0
+
+
+def zoom_pct_from_raw(raw, dpi):
+    """Canvas.zoomLevel() 原始读数 + 文档 DPI → 与 Krita 状态栏一致的缩放百分比。"""
+    try:
+        r = float(raw)
+        d = float(dpi)
+    except (TypeError, ValueError):
+        return None
+    if r <= 0 or d < 1:
+        return None
+    pct = r * 7200.0 / d
+    if pct < 0.5 or pct > 100000:
+        return None
+    return round(pct, 1)
+
 
 PARAMS = [
     {"id": "brush.size", "label": "笔刷大小", "min": 1, "max": BRUSH_SIZE_MAX,
@@ -139,6 +164,8 @@ PARAMS = [
      "scale": "linear", "unit": "°", "note": "需要笔尖本身支持旋转"},
     {"id": "canvas.rotation", "label": "画布旋转", "min": 0, "max": 360,
      "scale": "linear", "unit": "°"},
+    {"id": "canvas.zoom", "label": "画面大小", "min": 5, "max": 3200,
+     "scale": "log", "unit": "%"},
 ]
 
 
@@ -293,6 +320,83 @@ class BaseBackend:
 
 # ---------------------------------------------------------------- mock
 
+# ---------------------------------------------------------------- 工具套件（工具箱 + 工具选项）
+
+# Krita 工具箱全部 36 个原生工具按钮 objectName -> 手机端简短中文名（完整名称放 full/tip）。
+TOOLBOX_SHORT_NAMES = {
+    "InteractionTool": "选择形状",
+    "SvgTextTool": "文字",
+    "KarbonCalligraphyTool": "书法",
+    "PathTool": "锚点编辑",
+    "KisToolSelectOutline": "套索",
+    "KisToolSelectContiguous": "魔棒",
+    "KisToolSelectElliptical": "椭圆选区",
+    "KisToolSelectMagnetic": "磁性选区",
+    "KisToolSelectRectangular": "矩形选区",
+    "KisToolSelectPolygonal": "多边形选区",
+    "KisToolSelectSimilar": "相似选区",
+    "KisToolSelectPath": "曲线选区",
+    "KritaShape/KisToolLazyBrush": "智能填色",
+    "KritaFill/KisToolFill": "填充",
+    "KritaShape/KisToolSmartPatch": "智能补丁",
+    "KritaSelected/KisToolColorSampler": "拾色器",
+    "KritaFill/KisToolGradient": "渐变",
+    "KisToolEncloseAndFill": "闭合填充",
+    "KisToolCrop": "裁剪",
+    "KritaTransform/KisToolMove": "移动图层",
+    "KisToolTransform": "变形",
+    "PanTool": "抓手",
+    "ZoomTool": "缩放视图",
+    "KritaShape/KisToolRectangle": "矩形",
+    "KisToolPolygon": "多边形",
+    "KritaShape/KisToolMultiBrush": "多路笔刷",
+    "KisToolLine": "直线",
+    "KritaShape/KisToolBrush": "手绘笔刷",
+    "KritaShape/KisToolEllipse": "椭圆",
+    "KisToolPolyline": "折线",
+    "KritaShape/KisToolDyna": "力学笔刷",
+    "KisToolPencil": "手绘路径",
+    "KisToolPath": "曲线",
+    "ToolReferenceImages": "参考图",
+    "KisAssistantTool": "辅助尺",
+    "KritaShape/KisToolMeasure": "测量",
+}
+
+TOOLBOX_GROUP_NAMES = {
+    "main": "基础工具",
+    "0 Krita/Shape": "形状工具",
+    "2 Krita/Transform": "变形工具",
+    "3 Krita/Fill": "填充工具",
+    "4 Krita/View": "视图工具",
+    "5 Krita/Select": "选择工具",
+}
+
+TOOLBOX_ORDER_HINT = [
+    "InteractionTool", "SvgTextTool", "PathTool", "KarbonCalligraphyTool",
+    "KisToolSelectOutline", "KisToolSelectContiguous",
+]
+
+
+def _topt_clean_text(val, strip_colon=False):
+    """去掉 Qt 快捷键 & 标记、HTML 标签和末尾快捷键括号，让手机上显示干净。"""
+    import html as _html
+    if val is None:
+        return ""
+    t = str(val)
+    if not t:
+        return ""
+    if "<" in t and ">" in t:
+        t = re.sub(r"</(p|div|li|tr|h\d)>\s*|<br\s*/?>", " ", t, flags=re.I)
+        t = re.sub(r"<[^>]+>", " ", t)
+        t = _html.unescape(t)
+    t = t.replace("&&", "\u0001").replace("&", "").replace("\u0001", "&")
+    t = re.sub(r"\s*[（(][A-Za-z]{1,2}[）)]\s*$", "", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if strip_colon:
+        t = t.rstrip("：:").strip()
+    return t
+
+
 class MockBackend(BaseBackend):
     mock = True
 
@@ -301,6 +405,7 @@ class MockBackend(BaseBackend):
         self._params = {
             "brush.size": 24.0, "brush.opacity": 100.0, "brush.flow": 100.0,
             "brush.rotation": 0.0, "canvas.rotation": 0.0,
+            "canvas.zoom": 100.0,
         }
         self._color = [200, 60, 50]
         self._pan = [0, 0]
@@ -344,9 +449,10 @@ class MockBackend(BaseBackend):
             "brush": dict(self._brush),
             "params": dict(self._params),
             "range": {
-                "size": [1, int(self._size_max)],
+                "size": [1, round(float(self._size_max), 2)],
                 "opacity": [0, 100],
                 "flow": [0, 100],
+                "zoom": [int(ZOOM_MIN_PCT), int(ZOOM_MAX_PCT)],
             },
             "color": list(self._color),
             "focus": self._focus,
@@ -357,6 +463,7 @@ class MockBackend(BaseBackend):
             "colorsel": dict(self._colorsel),
             "pal": self._pal(),
             "preset": getattr(self, "_preset_cur", None) or "b) Basic-1",
+            "toolkit": self._mock_toolkit_state(),
         }
 
     def _pal(self):
@@ -375,6 +482,20 @@ class MockBackend(BaseBackend):
             "list": [{"id": k, "name": k} for k in sorted(self._pal_store.keys())],
         }
 
+    def palette_info(self, pid=None, limit=64):
+        """按 id 只读取任意色板颜色，不切 self._pal_id。"""
+        want = str(pid or self._pal_id or "")
+        if want != "*hist" and want not in self._pal_store:
+            want = self._pal_id if self._pal_id in self._pal_store else "*hist"
+        pal_list = [{"id": k, "name": k} for k in sorted(self._pal_store.keys())]
+        if want == "*hist":
+            arr = list(self._pal_hist)
+            return {"id": "*hist", "name": "历史色彩", "n": len(arr),
+                    "colors": arr[:limit], "ro": True, "list": pal_list}
+        arr = list(self._pal_store.get(want) or [])
+        return {"id": want, "name": want, "n": len(arr),
+                "colors": arr[:limit], "ro": False, "list": pal_list}
+
     def _preset_index(self):
         """mock 环境给几条假数据，前端布局能在 devserver 里调。"""
         return {
@@ -392,8 +513,428 @@ class MockBackend(BaseBackend):
             self._preset_cur = str((arg or {}).get("name") or "")
         return True
 
+    def _mock_tk_init(self):
+        if getattr(self, "_tk_inited", False):
+            return
+        self._tk_inited = True
+        self._tk_vals = {}
+        self._tk_active = "KisToolSelectContiguous"
+        self._tk_log = []
+        self._tk_grp_checked = {}
+
+        groups = ["基础工具", "基础工具", "基础工具", "基础工具", "选择工具", "选择工具"]
+        tools = []
+        last_g = None
+        for i, (tid, label) in enumerate(sorted(TOOLBOX_SHORT_NAMES.items(), key=lambda kv: kv[0])):
+            # 简单稳定分组（Mock 用）：按类别前缀归类，完整 36 个工具全部在列
+            pass
+        # 使用固定顺序：把全部 36 个按功能分组排列
+        order = [
+            "InteractionTool", "SvgTextTool", "PathTool", "KarbonCalligraphyTool",
+            "KisToolLine", "KritaShape/KisToolRectangle", "KisToolPolygon", "KritaShape/KisToolEllipse",
+            "KisToolPolyline", "KisToolPath", "KisToolPencil", "KritaShape/KisToolMultiBrush",
+            "KritaShape/KisToolDyna", "KritaShape/KisToolBrush",
+            "KritaTransform/KisToolMove", "KisToolTransform", "KisToolCrop",
+            "KritaFill/KisToolFill", "KisToolEncloseAndFill", "KritaFill/KisToolGradient",
+            "KritaShape/KisToolLazyBrush", "KritaShape/KisToolSmartPatch", "KritaSelected/KisToolColorSampler",
+            "PanTool", "ZoomTool", "ToolReferenceImages",
+            "KisAssistantTool", "KritaShape/KisToolMeasure",
+            "KisToolSelectOutline", "KisToolSelectContiguous", "KisToolSelectElliptical",
+            "KisToolSelectMagnetic", "KisToolSelectRectangular", "KisToolSelectPolygonal",
+            "KisToolSelectSimilar", "KisToolSelectPath",
+        ]
+        self._tk_tools = []
+        last_g = None
+        shape_ids = {"KisToolLine", "KritaShape/KisToolRectangle", "KisToolPolygon",
+                     "KritaShape/KisToolEllipse", "KisToolPolyline", "KisToolPath"}
+        for tid in order:
+            if tid in shape_ids:
+                g = "形状工具"
+            elif tid in ("KritaTransform/KisToolMove", "KisToolTransform"):
+                g = "变形工具"
+            elif tid in ("KritaFill/KisToolFill", "KisToolEncloseAndFill", "KritaFill/KisToolGradient"):
+                g = "填充工具"
+            elif tid in ("PanTool", "ZoomTool", "ToolReferenceImages"):
+                g = "视图工具"
+            elif tid in ("KisToolSelectOutline", "KisToolSelectContiguous", "KisToolSelectElliptical",
+                         "KisToolSelectMagnetic", "KisToolSelectRectangular", "KisToolSelectPolygonal",
+                         "KisToolSelectSimilar", "KisToolSelectPath"):
+                g = "选择工具"
+            else:
+                g = "基础工具"
+            sep = (last_g is not None and g != last_g)
+            last_g = g
+            self._tk_tools.append({
+                "id": tid, "label": TOOLBOX_SHORT_NAMES.get(tid, tid),
+                "full": TOOLBOX_SHORT_NAMES.get(tid, tid) + "工具",
+                "tip": TOOLBOX_SHORT_NAMES.get(tid, tid) + "工具 (B)",
+                "group": g, "icon": "tool:" + tid, "sep": sep,
+            })
+
+    def _mock_tk_templates(self, tid):
+        """为不同工具族生成贴合真实 Krita 的选项行（uid 固定便于锁与状态测试）。"""
+        v = self._tk_vals
+        def row(*segs, rid=None):
+            ids = []
+            def grab(s):
+                if not isinstance(s, dict): return
+                if 'uid' in s: ids.append(str(s['uid']))
+                for it in (s.get('items') or []):
+                    if isinstance(it, dict) and it.get('uid'): ids.append(str(it['uid']))
+            for s in segs: grab(s)
+            return {"type": "row", "id": rid or ("r-" + "-".join(ids)[:120]), "segs": list(segs)}
+
+        def btn(uid, label, icon=True, checked=False, tip="", menu=None, swatch=None, text="", en=True, checkable=True, ex=None):
+            if ("_chk_" + uid) in v and not ex:
+                checked = bool(v["_chk_" + uid])
+            if ex is None:
+                ex = (uid.startswith("sel_op") or uid.startswith("sel_sl") or uid.startswith("sel_bd")
+                      or uid.startswith("sel_lc") or uid.startswith("tf_m") or uid.startswith("tx_al")
+                      or (uid.startswith("gn_") and "b" in uid[3:]))
+            it = {"uid": uid, "text": text, "label": label, "tip": tip or label,
+                  "icon": icon, "iconKey": "btn:" + uid, "checked": bool(checked),
+                  "checkable": checkable, "en": bool(en), "menu": menu, "swatch": swatch, "exclusive": bool(ex)}
+            return it
+
+        def spin(uid, label, val, lo, hi, dec=0, suf="", step=None):
+            if step is None:
+                step = 1 if dec == 0 else 10 ** (-dec)
+            return {"kind": "slider", "uid": uid, "label": label, "value": val, "min": lo,
+                    "max": hi, "step": step, "dec": dec, "suffix": suf, "en": True, "tip": label}
+
+        def check(uid, text, on=False, radio=False, en=True):
+            return {"kind": "check", "uid": uid, "label": text, "checked": bool(on), "radio": radio,
+                    "en": bool(en), "tip": text}
+
+        def combo(uid, label, cur, items):
+            cur = max(0, min(len(items) - 1, int(cur))) if items else 0
+            return {"kind": "combo", "uid": uid, "label": label, "cur": cur,
+                    "curText": items[cur] if items else "", "items": list(items),
+                    "en": True, "tip": label}
+
+        def bgrp(label, items):
+            seg = {"kind": "btns", "label": label, "items": items}
+            if len(items) > 1 and all(it.get("exclusive") for it in items):
+                seg["exclusive"] = True
+            return seg
+
+        if tid.startswith("KisToolSelect") or tid in ("KritaSelected/KisToolColorSampler",):
+            rows = []
+            mode = v.get("sel_mode", 1)
+            mode_btns = [
+                btn("sel_m0", "像素选区", True, mode == 0, "像素选区：适合像素画"),
+                btn("sel_m1", "矢量选区", True, mode == 1, "矢量选区：轮廓平滑"),
+            ]
+            rows.append(row(bgrp("模式", mode_btns)))
+            op = v.get("sel_op", 0)
+            ops = ["替换", "交集", "添加", "减去", "互斥"]
+            rows.append({"type": "header", "text": "操作", "id": "h-op"})
+            rows.append(row(bgrp("", [btn("sel_op%d" % i, t, True, op == i, t) for i, t in enumerate(ops)])))
+            sl = v.get("sel_sl", 0)
+            sl_btns = [
+                btn("sel_sl0", "当前图层", True, sl == 0, "当前图层"),
+                btn("sel_sl1", "所有图层", True, sl == 1, "所有图层"),
+                btn("sel_sl2", "标签图层", True, sl == 2, "带有指定颜色标签的图层"),
+            ]
+            rows.append(row(bgrp("采样图层", sl_btns)))
+            if sl == 2:
+                label_colors = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e91e63", "#95a5a6"]
+                lc = v.get("sel_label", 0)
+                rows.append(row(bgrp("标签颜色", [
+                    btn("sel_lc%d" % i, "", False, lc == i, "颜色标签%d" % (i + 1), swatch=c)
+                    for i, c in enumerate(label_colors)
+                ])))
+            bd = v.get("sel_bd", 0)
+            rows.append(row(bgrp("选区边界", [
+                btn("sel_bd0", "相连区域", True, bd == 0, "相连颜色区域"),
+                btn("sel_bd1", "自定义色", True, bd == 1, "自定义边界颜色"),
+            ])))
+            if bd == 1:
+                rows.append(row({"kind": "color", "uid": "sel_bcolor", "label": "边界颜色",
+                                 "color": v.get("sel_bcolor", "#3a7bd5"), "direct": True, "en": True,
+                                 "tip": "自定义边界颜色（Mock 可直接选色）"},
+                                {"kind": "color", "uid": "sel_ncolor", "label": "原生取色",
+                                 "color": v.get("sel_ncolor", "#3a7bd5"), "direct": False, "en": True,
+                                 "tip": "打开电脑端原生颜色选择器"}, rid="r-sel-bcol2"))
+            rows.append(row(spin("sel_th", "色差阈值", v.get("sel_th", 2), 1, 100, 0)))
+            rows.append(row(spin("sel_ex", "边缘扩展", v.get("sel_ex", 20), 0, 100, 0, "%")))
+            rows.append(row(check("sel_use", "当前选区被视作采样边界", v.get("sel_use", False))))
+            rows.append({"type": "header", "text": "边缘微调", "id": "h-edge"})
+            rows.append(row(check("sel_aa", "抗锯齿：边缘平滑", v.get("sel_aa", True))))
+            rows.append(row(spin("sel_grow", "扩大/缩小", v.get("sel_grow", 0), -40, 40, 0, " 像素"),
+                            bgrp("", [btn("sel_deep", "最深边界", True, v.get("sel_deep", False), "最深/最不透明颜色作为填充边界")])))
+            rows.append(row(spin("sel_fe", "羽化半径", v.get("sel_fe", 0), 0, 40, 0, " 像素")))
+            return rows
+
+        if tid == "KritaShape/KisToolBrush":
+            return [
+                row(combo("br_sm", "防抖和笔画平滑", v.get("br_sm", 1),
+                          ["无", "基本 - 只平滑笔画棱角", "高级 - 平滑全部线条", "稳定器 - 减少抖动"])),
+                row(check("br_as", "吸附到辅助尺", v.get("br_as", False))),
+                row(combo("br_mode", "平滑模式", v.get("br_mode", 0), ["基本", "时间驱动", "距离驱动", "画布轨迹"])),
+                row(spin("br_st", "平滑强度", v.get("br_st", 0.5), 0, 1, 2)),
+                row({"kind": "text", "uid": "br_note", "label": "标签输入测试", "value": v.get("br_note", ""), "ro": False, "en": True, "tip": "文本参数测试"}, rid="r-br-text"),
+            ]
+
+        if "Line" in tid or "Rectangle" in tid or "Ellipse" in tid or "Polygon" in tid or "Polyline" in tid or "Pencil" in tid or tid.endswith("KisToolPath"):
+            aa_on = v.get("sh_ang_snap", False)
+            fill_cur = v.get("sh_fill", 1)
+            return [
+                row(combo("sh_fill", "填充", fill_cur, ["不填充", "前景色", "背景色", "图案"])),
+                row(combo("sh_out", "描边", v.get("sh_out", 1), ["不描边", "笔刷", "笔刷 (背景色)"])),
+                {"type": "header", "text": "图案变形", "id": "h-pat"},
+                row(spin("sh_rot", "旋转", v.get("sh_rot", 0), 0, 360, 1, "˚")),
+                row(spin("sh_sca", "缩放", v.get("sh_sca", 100), 0, 400, 1, "%")),
+                row(check("sh_sm", "自动平滑曲线", v.get("sh_sm", False))),
+                row(check("sh_ang", "启用角度吸附", v.get("sh_ang_snap", False))),
+                row(spin("sh_angv", "角度", v.get("sh_angv", 15), 1, 360, 0, "˚")),
+                row(combo("sh_curve", "曲线模式", v.get("sh_curve", 1), ["原始", "曲线", "直线"])),
+            ]
+
+        if tid == "KisToolTransform":
+            tmode = v.get("tf_mode", 0)
+            modes = ["自由变形", "透视", "网格变形", "外框变形", "液化变形", "曲线网格"]
+            rows = [
+                row(combo("tf_pre", "预览", v.get("tf_pre", 1), ["快速预览", "精确 (快速预渲染)", "双线性预览"])),
+                row(bgrp("", [btn("tf_m%d" % i, m, True, tmode == i, m) for i, m in enumerate(modes)])),
+            ]
+            sub = v.get("tf_sub", 0)
+            radios = [check("tf_r%d" % i, t, sub == i, True) for i, t in enumerate(["位置", "旋转", "缩放", "斜切"])]
+            rows.append({"type": "row", "id": "r-tf-radios", "segs": radios})
+            if sub == 0:
+                rows.append(row(spin("tf_x", "X", v.get("tf_x", 296), -2000, 2000, 0, " 像素"),
+                                spin("tf_y", "Y", v.get("tf_y", 480), -2000, 2000, 0, " 像素")))
+            elif sub == 1:
+                rows.append(row(spin("tf_a", "角度", v.get("tf_a", 15.5), -180, 180, 1, "˚")))
+            elif sub == 2:
+                rows.append(row(spin("tf_sx", "水平缩放", v.get("tf_sx", 100), 1, 400, 1, "%"),
+                                spin("tf_sy", "垂直缩放", v.get("tf_sy", 100), 1, 400, 1, "%")))
+            else:
+                rows.append(row(spin("tf_sk", "斜切", v.get("tf_sk", 0), -80, 80, 1, "˚")))
+            rows.append(row(combo("tf_alg", "平滑算法", v.get("tf_alg", 3), ["最近邻算法", "双线性算法", "双三次算法", "双立方算法", "Lanczos3 算法"])))
+            rows.append(row(bgrp("", [btn("tf_fh", "水平翻转", True, False, "翻转对象 (水平)", checkable=False),
+                                     btn("tf_fv", "垂直翻转", True, False, "翻转对象 (垂直)", checkable=False),
+                                     btn("tf_rcc", "逆时针90°", True, False, "逆时针旋转90度", checkable=False),
+                                     btn("tf_rc", "顺时针90°", True, False, "顺时针旋转90度", checkable=False)])))
+            rows.append(row(bgrp("", [btn("tf_reset", "重置", False, False, "重置所有选项为默认值", text="重置", checkable=False, menu=[
+                {"text": "重置位置", "sep": False, "en": True, "idx": 0},
+                {"text": "重置全部参数", "sep": False, "en": True, "idx": 1},
+            ]), btn("tf_apply", "应用", False, False, "应用变形", text="应用", checkable=False)])))
+            return rows
+
+        if tid == "InteractionTool":
+            tc = int(v.get("tab_demo", 0))
+            tabs_r = {"type": "tabs", "uid": "tab_demo", "cur": tc,
+                      "items": [{"text": "几何", "tip": "几何属性"}, {"text": "描边", "tip": "描边设置"},
+                                {"text": "填充", "tip": "填充设置"}], "en": True, "label": "属性", "tip": ""}
+            if tc == 0:
+                body_rows = [row(spin("it_w", "宽度", v.get("it_w", 100), 0, 500, 0, " 像素")),
+                             row(spin("it_h", "高度", v.get("it_h", 80), 0, 500, 0, " 像素"))]
+            elif tc == 1:
+                body_rows = [row(spin("it_st", "描边宽度", v.get("it_st", 2.5), 0, 50, 1, " px")),
+                             row(check("it_dash", "虚线描边", v.get("it_dash", False)))]
+            else:
+                body_rows = [row(combo("it_fmode", "填充方式", v.get("it_fmode", 0), ["无填充", "前景色", "图案"]))]
+            return [tabs_r] + body_rows
+
+        if tid == "PanTool":
+            return [{"type": "header", "text": "无选项", "id": "h-none"}]
+
+        if tid == "SvgTextTool":
+            return [
+                row(combo("tx_font", "字体", v.get("tx_font", 0), ["Microsoft YaHei UI", "SimHei", "SimSun", "KaiTi", "Noto Sans CJK SC"])),
+                row(spin("tx_sz", "字号", v.get("tx_sz", 12), 1, 300, 1, " pt"),
+                    bgrp("", [btn("tx_al%d" % i, t, True, v.get("tx_al", 0) == i, t) for i, t in enumerate(["左对齐", "居中", "右对齐"])])),
+                row(spin("tx_ls", "字符间距", v.get("tx_ls", 0), -20, 20, 2)),
+                row(bgrp("", [btn("tx_edit", "编辑选中文字", False, False, "编辑选中文字", text="编辑选中文字", checkable=False)])),
+            ]
+
+        # 其余工具默认模板（保证 36 个工具全部有可用参数面板）
+        return [
+            row(combo("gn_%s_mode" % tid[:8], "模式", v.get("gn_mode", 0), ["标准模式", "高级模式", "自定义模式"])),
+            row(spin("gn_%s_val" % tid[:8], "强度", v.get("gn_val", 50), 0, 100, 0, "%")),
+            row(check("gn_%s_ck" % tid[:8], "启用附加选项", v.get("gn_ck", True))),
+            row(spin("gn_%s_val2" % tid[:8], "偏移", v.get("gn_val2", 1.25), -50, 50, 2, "")),
+            row(bgrp("", [btn("gn_%s_b%d" % (tid[:8], i), t, True, v.get("gn_b", 0) == i, t)
+                          for i, t in enumerate(["选项 A", "选项 B", "选项 C"])])),
+        ]
+
+    def _mock_toolkit_state(self):
+        self._mock_tk_init()
+        tools = []
+        for t in self._tk_tools:
+            d = dict(t)
+            d["checked"] = (t["id"] == self._tk_active)
+            d["en"] = True
+            tools.append(d)
+        rows = self._mock_tk_templates(self._tk_active)
+        # 根据 groupbox / radio 勾选联动启用状态（模拟真实 Krita 禁用态）
+        for r in rows:
+            for s in (r.get("segs") or []):
+                if s.get("kind") == "slider" and s.get("uid") == "sh_angv" and not self._tk_vals.get("sh_ang", False):
+                    s["en"] = False
+                if s.get("kind") == "slider" and s.get("uid") == "sh_rot" and not self._tk_vals.get("sh_ang", True):
+                    s["en"] = True
+        return {
+            "activeTool": self._tk_active,
+            "activeLabel": (TOOLBOX_SHORT_NAMES.get(self._tk_active) or self._tk_active) + "工具",
+            "tools": tools,
+            "options": rows,
+            "cmdLog": self._tk_log[-30:],
+            "mock": True,
+        }
+
+    def _mock_topt_cmd(self, act, value):
+        self._mock_tk_init()
+        v = self._tk_vals
+        if act == "select":
+            tid = str((value or {}).get("id") if isinstance(value, dict) else value or "")
+            if any(t["id"] == tid for t in self._tk_tools):
+                self._tk_active = tid
+                self._tk_log.append("select:" + tid)
+                return True
+            return False
+        if act == "set":
+            if not isinstance(value, dict):
+                return False
+            uid = str(value.get("uid") or "")
+            op = str(value.get("op") or "")
+            if not uid:
+                return False
+            if op in ("num", "slider"):
+                num = float(value.get("v"))
+                v[uid] = round(num, 4)
+                return True
+            if op in ("check", "group"):
+                want = bool(value.get("v"))
+                if uid.startswith("sel_m") and want:
+                    v["sel_mode"] = int(uid[-1])
+                    return True
+                if uid.startswith("sel_op") and want:
+                    v["sel_op"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_sl") and want:
+                    v["sel_sl"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_bd") and want:
+                    v["sel_bd"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_lc") and want:
+                    v["sel_label"] = int(uid[6:])
+                    return True
+                if uid.startswith("tf_r") and want:
+                    v["tf_sub"] = int(uid[-1])
+                    return True
+                if uid.startswith("sh_curve") and False:
+                    pass
+                v[uid] = want
+                return True
+            if op == "btn":
+                idx = value.get("menuIdx")
+                if idx is not None:
+                    self._tk_log.append("menu:%s:%s" % (uid, idx))
+                    return True
+                if value.get("checked") is False and (value.get("exclusive") or str(uid).startswith(("sel_op", "sel_sl", "sel_bd", "sel_lc", "tf_m", "tx_al"))):
+                    return True
+                if uid.startswith("sel_op") and uid[6:].isdigit():
+                    v["sel_op"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_sl") and uid[6:].isdigit():
+                    v["sel_sl"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_bd") and uid[6:].isdigit():
+                    v["sel_bd"] = int(uid[6:])
+                    return True
+                if uid.startswith("sel_lc") and uid[6:].isdigit():
+                    v["sel_label"] = int(uid[6:])
+                    return True
+                if uid.startswith("tf_m"):
+                    v["tf_mode"] = int(uid[4:])
+                    return True
+                if uid.startswith("tx_al"):
+                    v["tx_al"] = int(uid[5:])
+                    return True
+                if uid.startswith("gn_") and "b" in uid[3:]:
+                    tail = uid.rsplit("b", 1)[-1]
+                    if tail.isdigit():
+                        v["gn_b"] = int(tail)
+                        return True
+                if "checked" in value and value.get("checked") is not None:
+                    v["_chk_" + uid] = bool(value.get("checked"))
+                    self._tk_log.append("btn:" + uid + ":" + str(v["_chk_" + uid]))
+                    return True
+                # 无 checked 入参：对 checkable 按钮做本地翻转，否则只记动作日志
+                rows = self._mock_tk_templates(self._tk_active)
+                cur_chk = [None]
+                def find_b(segs_):
+                    for s_ in segs_:
+                        if s_.get("uid") == uid:
+                            cur_chk[0] = (s_, s_.get("checkable"))
+                        for it_ in (s_.get("items") or []):
+                            if it_.get("uid") == uid:
+                                cur_chk[0] = (it_, it_.get("checkable"))
+                for r_ in rows:
+                    if r_.get("segs"):
+                        find_b(r_["segs"])
+                if cur_chk[0] and cur_chk[0][1]:
+                    v["_chk_" + uid] = not bool(cur_chk[0][0].get("checked"))
+                    self._tk_log.append("btn:" + uid + ":" + str(v["_chk_" + uid]))
+                else:
+                    self._tk_log.append("btn:" + uid)
+                return True
+            if op == "pickcolor":
+                self._tk_log.append("pickcolor:" + uid)
+                return True
+            if op == "combo":
+                v[uid] = int(value.get("idx", value.get("v", 0)))
+                return True
+            if op == "tabs":
+                v[uid] = int(value.get("idx", 0))
+                return True
+            if op == "text":
+                v[uid] = str(value.get("v") or "")
+                return True
+            if op == "color":
+                v[uid] = str(value.get("v") or "#ffffff")
+                return True
+            if op == "grid":
+                self._tk_log.append("grid:%s:%s,%s" % (uid, value.get("r"), value.get("c")))
+                return True
+            return False
+        return False
+
+    def _mock_icons(self, names):
+        import base64
+        out = {}
+        if not isinstance(names, (list, tuple)):
+            return out
+        palette = ["#6cb6ff", "#7ce38b", "#f0883e", "#d2a8ff", "#f778ba", "#79c0ff", "#56d4dd", "#e3b341"]
+        for n in list(names)[:60]:
+            key = str(n)
+            if not (key.startswith("tool:") or key.startswith("btn:") or key.startswith("tab:")):
+                continue
+            h = sum(ord(ch) for ch in key)
+            col = palette[h % len(palette)]
+            # 原生风格线条图标占位 SVG
+            body = '<circle cx="12" cy="12" r="8" fill="none" stroke="%s" stroke-width="2"/>' % col
+            if h % 3 == 1:
+                body = '<path d="M5 18 L19 6 M12 6 H19 V13" fill="none" stroke="%s" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' % col
+            elif h % 3 == 2:
+                body = '<rect x="5" y="5" width="14" height="14" rx="3" fill="%s" fill-opacity="0.35" stroke="%s" stroke-width="2"/>' % (col, col)
+            svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24">%s</svg>' % body
+            out[key] = "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+        return out
+
+    def icons(self, names):
+        return self._mock_icons(names)
+
     def diag(self):
-        return {"presets": self._preset_index()}
+        out = {"presets": self._preset_index()}
+        try:
+            out["toolkit"] = self._mock_toolkit_state()
+        except Exception:
+            pass
+        return out
 
     def _pal_cmd(self, act, value):
         if act == "sel":
@@ -428,10 +969,36 @@ class MockBackend(BaseBackend):
                 return False
             arr.pop(i)
             return True
+        if act in ("addto", "delto"):
+            arg = value if isinstance(value, dict) else {}
+            tpid = str(arg.get("pal") or "")
+            if not tpid or tpid == "*hist" or tpid not in self._pal_store:
+                return False
+            arr = self._pal_store[tpid]
+            if act == "addto":
+                rgb = _as_rgb(arg.get("rgb"))
+                if not rgb:
+                    return False
+                arr.append(rgb)
+                return True
+            try:
+                i = int(arg.get("idx"))
+            except (TypeError, ValueError):
+                return False
+            if i < 0 or i >= len(arr):
+                return False
+            arr.pop(i)
+            return True
         if act == "new":
-            name = str(value or "色板")
-            self._pal_store[name] = []
-            self._pal_id = name
+            if isinstance(value, dict):
+                name = str(value.get("name") or "色板")
+                self._pal_store.setdefault(name, [])
+                if not value.get("keepGlobal"):
+                    self._pal_id = name
+            else:
+                name = str(value or "色板")
+                self._pal_store[name] = []
+                self._pal_id = name
             return True
         return False
 
@@ -441,11 +1008,13 @@ class MockBackend(BaseBackend):
         for p in PARAMS:
             q = dict(p)
             if q["id"] == "brush.size":
-                q["max"] = int(self._size_max)
+                q["max"] = round(float(self._size_max), 2)
             out.append(q)
         return out
 
     def param_set(self, pid, value):
+        if str(pid).startswith("topt."):
+            return self._mock_topt_cmd(str(pid)[5:], value)
         if str(pid).startswith("pal."):
             return self._pal_cmd(str(pid)[4:], value)
         # 图层批量/移动、应用内动作也走这条通用通道：
@@ -454,7 +1023,7 @@ class MockBackend(BaseBackend):
         if str(pid).startswith("layer."):
             return self._layer_cmd(str(pid)[6:], value)
         if str(pid).startswith("app."):
-            return self._app_cmd(str(pid)[4:], value)
+            return self._app_cmd(str(pid)[4:])
         if str(pid).startswith("preset."):
             return self._preset_cmd(str(pid)[7:], value)
         if pid not in self._params:
@@ -470,10 +1039,13 @@ class MockBackend(BaseBackend):
                 break
         if pid == "brush.size":
             hi = max(hi, float(self._size_max))
-        self._params[pid] = round(clamp(v, lo, hi), 1)
+        self._params[pid] = round(clamp(v, lo, hi), 2)
         short = pid.split(".")[1] if "." in pid else pid
         if short in self._brush:
-            self._brush[short] = int(self._params[pid])
+            if short == "size":
+                self._brush[short] = round(float(self._params[pid]), 2)
+            else:
+                self._brush[short] = int(round(self._params[pid]))
         self._size_max = float(max(BRUSH_SIZE_MAX, self._brush["size"]))
         return True
 
@@ -487,10 +1059,15 @@ class MockBackend(BaseBackend):
         if key in self._brush:
             # 和真机一样：量程 = max(2000, 当前笔刷)，从手机拖不出去
             if key == "size":
-                self._brush["size"] = int(clamp(value, 1, self._size_max))
+                val = round(float(clamp(float(value), 1, self._size_max)), 2)
+                self._brush["size"] = val
+                self._params["brush.size"] = val
                 return
             lo, hi = RANGES.get(key, [0, 100])
-            self._brush[key] = int(clamp(value, lo, hi))
+            val = int(clamp(value, lo, hi))
+            self._brush[key] = val
+            if ("brush." + key) in self._params:
+                self._params["brush." + key] = float(val)
 
     def brush_step(self, key, delta):
         if key == "pan.x":
@@ -685,6 +1262,7 @@ class MockBackend(BaseBackend):
             "python": sys.version.split()[0],
             "mock": True,
             "doc": "mock.kra",
+            "toolkit": self._mock_toolkit_state(),
             "catalog": self._colorsel_catalog(),
             "colorsel": dict(self._colorsel),
             "pan": list(self._pan),
@@ -1064,7 +1642,7 @@ class KritaBackend(BaseBackend):
         for p in PARAMS:
             q = dict(p)
             if q["id"] == "brush.size":
-                q["max"] = int(self._size_max)
+                q["max"] = round(float(self._size_max), 2)
             out.append(q)
         return out
 
@@ -1076,6 +1654,25 @@ class KritaBackend(BaseBackend):
             return v.canvas()
         except Exception:  # noqa: BLE001
             return None
+
+    def _doc_dpi(self):
+        """当前文档分辨率（DPI），2 秒缓存一次；读不到回落 72，绝不让 snapshot 崩掉。"""
+        now = time.time()
+        doc = self._doc()
+        key = id(doc) if doc is not None else 0
+        cache = getattr(self, "_zoom_dpi_cache", None)
+        if cache and cache[0] == key and now - cache[2] < 2.0:
+            return cache[1]
+        dpi = 72.0
+        try:
+            if doc is not None:
+                dpi = float(doc.resolution() or 72.0)
+        except Exception:  # noqa: BLE001
+            dpi = 72.0
+        if dpi < 1.0:
+            dpi = 72.0
+        self._zoom_dpi_cache = (key, dpi, now)
+        return dpi
 
     def _pan_target(self):
         """当前要平移的画布：MDI 里那个活动的子窗口。
@@ -1309,6 +1906,12 @@ class KritaBackend(BaseBackend):
                 got["canvas.rotation"] = round(float(c.rotation()) % 360, 1)
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                pct = zoom_pct_from_raw(c.zoomLevel(), self._doc_dpi())
+                if pct is not None:
+                    got["canvas.zoom"] = pct
+            except Exception:  # noqa: BLE001
+                pass
         return got
 
     def param_set(self, pid, value):
@@ -1317,6 +1920,12 @@ class KritaBackend(BaseBackend):
         if str(pid).startswith("pal."):
             try:
                 return self._pal_cmd(str(pid)[4:], value)
+            except Exception:  # noqa: BLE001
+                self._note_err("param_set:%s" % pid)
+                return False
+        if str(pid).startswith("topt."):
+            try:
+                return self._topt_cmd(str(pid)[5:], value)
             except Exception:  # noqa: BLE001
                 self._note_err("param_set:%s" % pid)
                 return False
@@ -1342,7 +1951,7 @@ class KritaBackend(BaseBackend):
                 # 想用更大的笔刷就在 Krita 里设好，手机读到的上限会跟着抬。
                 val = clamp(val, 1, self._size_max)
                 v.setBrushSize(val)
-                self._brush["size"] = int(val)
+                self._brush["size"] = round(float(val), 2)
             elif pid == "brush.opacity":
                 val = clamp(val, 0, 100)
                 v.setPaintingOpacity(val / 100.0)
@@ -1359,6 +1968,14 @@ class KritaBackend(BaseBackend):
                     self._note_err("param_set:no_canvas")
                     return False
                 c.setRotation(val % 360.0)
+            elif pid == "canvas.zoom":
+                c = self._canvas_of(v)
+                if c is None:
+                    self._note_err("param_set:no_canvas")
+                    return False
+                pct = clamp(val, ZOOM_MIN_PCT, ZOOM_MAX_PCT)
+                # 吃倍率（1.0 = 100%）：传 pct/100，写完下一帧读回真实 zoomLevel 换算百分比
+                c.setZoomLevel(pct / 100.0)
             else:
                 return False
         except Exception:  # noqa: BLE001
@@ -1841,7 +2458,34 @@ class KritaBackend(BaseBackend):
                      for k, v in sorted(idx.items(), key=lambda kv: kv[1]["name"].lower())],
         }
 
-    def _pal_new(self, name):
+    def palette_info(self, pid=None, limit=64):
+        """只读返回指定色板（含 *hist）的颜色，绝不修改全局 _pal_id 或 Krita 色板设置。
+
+        五合一右侧快捷色带与色板模块可以各看各的色板：谁也不用发 pal.sel 去抢全局色板。
+        """
+        idx = self._pal_index()
+        want = str(pid or self._pal_current() or "")
+        if want != "*hist" and want not in idx:
+            cur = self._pal_current()
+            if cur == "*hist" or cur in idx:
+                want = cur
+            else:
+                want = "*hist" if not idx else sorted(idx.keys())[0]
+        pal_list = [{"id": k, "name": v["name"]}
+                    for k, v in sorted(idx.items(), key=lambda kv: kv[1]["name"].lower())]
+        if want == "*hist":
+            hist = self._pal_hist()
+            return {
+                "id": "*hist", "name": "历史色彩", "n": len(hist),
+                "colors": hist[:limit], "ro": True, "list": pal_list,
+            }
+        all_colors = self._pal_colors(want)
+        return {
+            "id": want, "name": idx[want]["name"], "n": len(all_colors),
+            "colors": all_colors[:limit], "ro": False, "list": pal_list,
+        }
+
+    def _pal_new(self, name, keep_global=False):
         d = self._pal_dir()
         base = re.sub(r"[^\w\u4e00-\u9fff-]+", "-", name).strip("-") or "palette"
         stem, n = base, 2
@@ -1856,6 +2500,9 @@ class KritaBackend(BaseBackend):
             self._note_err("pal_new")
             return False
         self._pal_idx = None
+        if keep_global:
+            # 五合一独立建色板：新色板归五合一用，_pal_id 与 Krita 设置都保持原样
+            return True
         self._pal_id = stem
         try:
             Krita.instance().writeSetting("kriboard", PAL_CUR_KEY, stem)
@@ -1905,7 +2552,35 @@ class KritaBackend(BaseBackend):
             self._gpl_write(pid, colors)
             self._pal_live_del(pid, i)
             return True
+        if act in ("addto", "delto"):
+            arg = value if isinstance(value, dict) else {}
+            tpid = str(arg.get("pal") or "")
+            idx = self._pal_index()
+            if not tpid or tpid == "*hist" or tpid not in idx:
+                return False
+            colors = self._pal_colors(tpid, fresh=True)
+            if act == "addto":
+                rgb = _as_rgb(arg.get("rgb"))
+                if not rgb:
+                    return False
+                colors.append(rgb)
+                self._gpl_write(tpid, colors)
+                self._pal_live_add(tpid, rgb)
+                return True
+            try:
+                i = int(arg.get("idx"))
+            except (TypeError, ValueError):
+                return False
+            if i < 0 or i >= len(colors):
+                return False
+            colors.pop(i)
+            self._gpl_write(tpid, colors)
+            self._pal_live_del(tpid, i)
+            return True
         if act == "new":
+            if isinstance(value, dict):
+                return self._pal_new(str(value.get("name") or "色板"),
+                                    keep_global=bool(value.get("keepGlobal")))
             return self._pal_new(str(value or "色板"))
         return False
 
@@ -2013,7 +2688,7 @@ class KritaBackend(BaseBackend):
         # 没开文档时别去读笔刷值，读到的是 0，会把手机上的旋钮拽到底
         if v is not None and doc is not None:
             try:
-                self._brush["size"] = int(v.brushSize())
+                self._brush["size"] = round(float(v.brushSize()), 2)
             except Exception:  # noqa: BLE001
                 pass
             try:
@@ -2041,9 +2716,10 @@ class KritaBackend(BaseBackend):
         # 不乘 1.1、不落盘：乘系数会让手机每拖一次都把上限顶高一截，最后能滑到上万。
         self._size_max = float(max(self._read_max_brush_size(), self._brush["size"]))
         ranges = {
-            "size": [1, int(self._size_max)],
+            "size": [1, round(float(self._size_max), 2)],
             "opacity": [0, 100],
             "flow": [0, 100],
+            "zoom": [int(ZOOM_MIN_PCT), int(ZOOM_MAX_PCT)],
         }
 
         layers = self._collect()
@@ -2092,7 +2768,21 @@ class KritaBackend(BaseBackend):
             "colorsel": self._colorsel(),
             "pal": self._pal(),
             "preset": self._cur_preset_name(v),
+            "toolkit": self._toolkit_state_safe(),
         }
+
+    def _toolkit_state_safe(self):
+        """工具箱反射会遍历上百个 Qt 原生控件，切工具或工具箱 docker 重建的瞬间
+        可能撞到 wrapped C/C++ object has been deleted 之类的 RuntimeError。
+        一旦出错只降级用上一份缓存（或空壳），绝不能抛上去让整个 snapshot 失败、
+        把颜色/笔刷/图层的 12Hz 状态推送一起拖停（表现为手机面板卡住不跟手）。"""
+        try:
+            return self._toolkit_state()
+        except Exception:
+            cached = getattr(self, "_tk_cache", None)
+            if isinstance(cached, dict) and cached:
+                return cached
+            return {"activeTool": "", "activeLabel": "", "tools": [], "options": []}
 
     @staticmethod
     def _cur_preset_name(view):
@@ -2166,7 +2856,9 @@ class KritaBackend(BaseBackend):
             return
         try:
             if key == "size":
-                v.setBrushSize(int(clamp(value, 1, self._size_max)))
+                val = float(clamp(float(value), 1, self._size_max))
+                v.setBrushSize(val)
+                self._brush["size"] = round(val, 2)
             elif key == "opacity":
                 v.setPaintingOpacity(clamp(value, 0, 100) / 100.0)
             elif key == "flow":
@@ -2323,9 +3015,20 @@ class KritaBackend(BaseBackend):
             elif op == "lower":
                 self._move_node(node, False)
             elif op == "merge":
-                merged = node.mergeDown()
-                if merged is not None:
-                    doc.setActiveNode(merged)
+                # mergeDown() 返回 bool（成功也常是 False），保留的是下面那层、删掉本层，
+                # 且合并后节点会重建（旧引用和 uid 都会失效），只能按下标重新读 childNodes。
+                parent = node.parentNode()
+                before = list(parent.childNodes()) if parent is not None else []
+                idx = -1
+                for i, n in enumerate(before):
+                    if n is node or (self._node_key(n) and self._node_key(n) == self._node_key(node)):
+                        idx = i
+                        break
+                node.mergeDown()
+                after = list(parent.childNodes()) if parent is not None else []
+                if after and idx > 0 and len(after) < len(before):
+                    target = after[max(0, min(idx - 1, len(after) - 1))]
+                    doc.setActiveNode(target)
         except Exception:  # noqa: BLE001
             self._note_err("layer_op:%s" % op)
         self._refresh(doc)
@@ -2351,7 +3054,28 @@ class KritaBackend(BaseBackend):
                     node = self._find(lid)
                     if node is not None:
                         node.remove()
-            elif action == "setorder":
+            elif self._layer_debug_probes_on():
+                return self._layer_debug_probe(action, arg, doc, ids)
+            else:
+                return False
+        except Exception:  # noqa: BLE001
+            self._note_err("layer_cmd:%s" % action)
+            return False
+        self._refresh(doc)
+        self._cache_at = 0.0
+        return True
+
+    @staticmethod
+    def _layer_debug_probes_on():
+        """实验探针总开关：默认关闭。它们会直接改根图层顺序、移动图层、模拟点击按钮，
+        正式面板业务只用 move / merge / group / del，误发探针指令可能弄乱画布。
+        排查 Krita API 时可设环境变量 KRIBOARD_LAYER_PROBES=1 后重载后端开启。"""
+        return os.environ.get("KRIBOARD_LAYER_PROBES", "") == "1"
+
+    def _layer_debug_probe(self, action, arg, doc, ids):
+        """历史调试 Krita API 时积累的实验探针（不参与任何正式业务，默认不可达）。"""
+        try:
+            if action == "setorder":
                 # 实验用：按给定 id 列表直接 setChildNodes，看它到底按哪个方向解释。
                 parent = doc.rootNode()
                 want = []
@@ -2873,14 +3597,1378 @@ class KritaBackend(BaseBackend):
                 out["root_children"] = [n.name() for n in root.childNodes()]
                 self._diag = out
                 return True
-            else:
-                return False
+            self._refresh(doc)
+            self._cache_at = 0.0
+            return True
         except Exception:  # noqa: BLE001
-            self._note_err("layer_cmd:%s" % action)
+            self._note_err("layer_probe:%s" % action)
             return False
-        self._refresh(doc)
-        self._cache_at = 0.0
-        return True
+
+    # ------------------------------------------------------------ 工具箱 + 工具选项（topt.*）
+    #
+    # 通道说明（不重启 Krita 即可热重载）：
+    # - 写操作：param.set id="topt.select" / "topt.set"（server.py 通用 param.set 队列进主线程）
+    # - 读快照：sys.info 返回的顶层 "toolkit" 字段（含内部 100ms 节流缓存）
+    # - 原生图标：ui.icons 传 token："tool:<toolId>" / "btn:<uid>" / "tab:<uid>:<i>" / "lblpm:<uid>"
+
+    def _topt_init_state(self):
+        if not getattr(self, "_tk_state_ready", False):
+            self._tk_state_ready = True
+            self._tk_cache = None
+            self._tk_cache_at = 0.0
+            self._tk_wmap = {}
+            self._tk_png_cache = {}
+            self._tk_label_colors = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e91e63", "#95a5a6"]
+
+    def _toolbox_find_docker(self):
+        try:
+            for d in (Krita.instance().dockers() or []):
+                try:
+                    if str(d.objectName()) == "ToolBox":
+                        return d
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return None
+
+    def _toolbox_ordered_buttons(self):
+        """按 Krita 工具箱面板真实分组顺序与 (y,x) 排好全部 KoToolBoxButton。"""
+        from PyQt5.QtWidgets import QAbstractButton, QScrollArea
+        tb = self._toolbox_find_docker()
+        if tb is None:
+            return []
+        troot = tb.widget()
+        if troot is None:
+            return []
+        inner = troot.widget() if isinstance(troot, QScrollArea) else troot
+        containers = []
+        lay = inner.layout() if inner is not None else None
+        if lay is not None:
+            for i in range(lay.count()):
+                it = lay.itemAt(i)
+                w = it.widget() if it is not None else None
+                if w is not None:
+                    containers.append(w)
+        ordered = []
+        seen_ptrs = set()
+        try:
+            import sip as _sip
+            key_of = lambda o: _sip.unwrapinstance(o)
+        except Exception:
+            key_of = id
+
+        def add_from_container(cw):
+            cname = ""
+            try:
+                cname = str(cw.objectName() or "")
+            except Exception:
+                pass
+            bs = []
+            for b in (cw.findChildren(QAbstractButton) or []):
+                try:
+                    if b.metaObject().className() == "KoToolBoxButton":
+                        bs.append(b)
+                except Exception:
+                    pass
+            bs.sort(key=lambda b: (b.y(), b.x()))
+            for b in bs:
+                try:
+                    kp = key_of(b)
+                    if kp not in seen_ptrs:
+                        seen_ptrs.add(kp)
+                        ordered.append((b, cname))
+                except Exception:
+                    continue
+
+        for cw in containers:
+            # 跳过底部展开/收起导航容器（里面只有 QToolButton 箭头，findChildren 过滤后本来就是空）
+            add_from_container(cw)
+        # 兜底：若个别工具按钮不在分组 layout 容器里（极端布局模式），补在末尾不丢失任何工具
+        for b in (troot.findChildren(QAbstractButton) or []):
+            try:
+                if b.metaObject().className() == "KoToolBoxButton":
+                    kp = key_of(b)
+                    if kp not in seen_ptrs:
+                        seen_ptrs.add(kp)
+                        ordered.append((b, ""))
+            except Exception:
+                continue
+        return ordered
+
+    def _toolbox_select(self, tid):
+        tid = str(tid or "")
+        for b, _g in self._toolbox_ordered_buttons():
+            try:
+                if str(b.objectName()) == tid:
+                    b.click()
+                    self._tk_cache = None
+                    return True
+            except Exception:
+                continue
+        act = Krita.instance().action(tid)
+        if act is not None:
+            try:
+                act.trigger()
+                self._tk_cache = None
+                return True
+            except Exception:
+                pass
+        return False
+
+    def _topt_find_option_root(self):
+        from PyQt5.QtWidgets import QScrollArea
+        target = None
+        try:
+            dockers = Krita.instance().dockers() or []
+        except Exception:
+            dockers = []
+        for d in dockers:
+            try:
+                nm = str(d.objectName() or "")
+            except Exception:
+                continue
+            if nm == "sharedtooldocker":
+                target = d
+                break
+        if target is None:
+            for d in dockers:
+                try:
+                    nm = (str(d.objectName() or "") + " " + str(d.windowTitle() or "")).lower()
+                except Exception:
+                    continue
+                if "tooldocker" in nm or "tool options" in nm or "工具选项" in nm:
+                    target = d
+                    break
+        if target is None:
+            return None
+        sroot = target.widget()
+        if sroot is None:
+            return None
+        inner = sroot.widget() if isinstance(sroot, QScrollArea) else sroot
+        return inner or sroot
+
+    @staticmethod
+    def _topt_btn_short(tip, text):
+        if text:
+            return text
+        t = _topt_clean_text(tip, True)
+        short_map = {
+            "像素选区": "像素选区",
+            "矢量选区": "矢量选区",
+            "对活动图层进行采样并进行填充": "当前图层",
+            "对所有图层的合并结果进行采样并进行填充": "所有图层",
+            "对带有指定颜色标签的图层进行采样并进行填充": "标签图层",
+            "带有指定颜色标签的图层": "标签图层",
+            "自定义边界颜色": "自定义色",
+            "填充与您点击位置颜色相似的所有区域": "相似区域",
+            "最深/最不透明颜色作为填充边界": "最深边界",
+            "拖动开始处的相似色 (适用于填充线稿)": "起点相似色",
+            "拖动开始处的相似色": "起点相似色",
+            "任意颜色": "任意色",
+            "翻转对象 (水平)": "水平翻转",
+            "翻转对象 (垂直)": "垂直翻转",
+            "旋转所选对象 (逆时针 90 度)": "逆时针90°",
+            "旋转所选对象 (顺时针 90 度)": "顺时针90°",
+            "逆时针 90 度": "逆时针90°",
+            "顺时针 90 度": "顺时针90°",
+            "围绕参照点变形 (Alt)": "参照点",
+            "围绕参照点变形": "参照点",
+            "操控变形 - 网格": "网格",
+            "操控变形 - 外框": "外框",
+            "曲线网格变形": "曲线网格",
+        }
+        for k, v in short_map.items():
+            if t == k or t.startswith(k + " "):
+                return v
+        if "：" in t:
+            head = t.split("：", 1)[0].strip()
+            if 2 <= len(head) <= 8:
+                t = head
+        if "（" in t or "(" in t:
+            import re as _re
+            base = _re.split(r"[（(]", t, 1)[0].strip()
+            if len(base) >= 2:
+                t = base
+        return t[:10]
+
+    def _topt_swatch_hex(self, w):
+        """读色块按钮真实绘制色（用 QImage + w.render 强制同步绘制，避免后台窗口 grab 透明）。"""
+        try:
+            from PyQt5.QtGui import QImage, QPainter, QColor
+            ww, hh = max(4, int(w.width())), max(4, int(w.height()))
+            img = QImage(ww, hh, QImage.Format_ARGB32)
+            img.fill(QColor(31, 34, 37, 255))
+            pt = QPainter(img)
+            try:
+                w.render(pt)
+            finally:
+                pt.end()
+            x0, x1 = max(1, int(ww * 0.22)), max(x0 + 1, min(ww - 1, int(ww * 0.78)))
+            y0, y1 = max(1, int(hh * 0.22)), max(y0 + 1, min(hh - 1, int(hh * 0.78)))
+            cnt = {}
+            for yy in range(y0, y1):
+                for xx in range(x0, x1):
+                    col = img.pixelColor(xx, yy)
+                    # 排除背景底色
+                    if col.red() == 31 and col.green() == 34 and col.blue() == 37:
+                        continue
+                    nm = col.name()
+                    cnt[nm] = cnt.get(nm, 0) + 1
+            if cnt:
+                best = sorted(cnt.items(), key=lambda kv: -kv[1])
+                if best[0][1] >= 4:
+                    return best[0][0]
+        except Exception:
+            pass
+        return None
+
+    def _topt_menu_data(self, m, depth=0):
+        out = []
+        try:
+            acts = m.actions() or []
+        except Exception:
+            return out
+        for idx, a in enumerate(acts[:40]):
+            try:
+                if a.isSeparator():
+                    out.append({"sep": True, "idx": idx})
+                    continue
+                t = _topt_clean_text(a.text())
+                sub = None
+                if a.menu() is not None and depth < 2:
+                    sub = self._topt_menu_data(a.menu(), depth + 1)
+                out.append({
+                    "text": t or ("菜单项 %d" % (idx + 1)),
+                    "sep": False, "idx": idx,
+                    "en": bool(a.isEnabled()),
+                    "checked": bool(a.isChecked()) if a.isCheckable() else None,
+                    "sub": sub if sub else None,
+                })
+            except Exception:
+                continue
+        return out
+
+    def _toolkit_state(self):
+        """当前工具箱 + 工具选项快照（仅可见控件，按屏幕真实视觉顺序聚合为行/段）。"""
+        self._topt_init_state()
+        now = time.monotonic()
+        if self._tk_cache is not None and (now - self._tk_cache_at) < 0.16:
+            return self._tk_cache
+
+        import weakref
+        from PyQt5.QtCore import QPoint, Qt
+        from PyQt5.QtGui import QIcon, QColor
+        from PyQt5.QtWidgets import (
+            QWidget, QAbstractButton, QLabel, QLineEdit, QSpinBox, QDoubleSpinBox,
+            QComboBox, QSlider, QCheckBox, QRadioButton, QGroupBox, QTabWidget,
+            QTabBar, QFrame, QAbstractItemView, QStackedWidget,
+        )
+
+        def safe(fn, default=None):
+            try:
+                return fn()
+            except Exception:
+                return default
+
+        try:
+            import sip as _sip
+            ptr_of = _sip.unwrapinstance
+        except Exception:
+            ptr_of = id
+
+        wmap = {}
+        self._tk_wmap = wmap
+
+        def uid_of(w):
+            uid = "w" + str(int(ptr_of(w)))
+            wmap[uid] = weakref.ref(w)
+            return uid
+
+        # 1) 工具箱工具列表（原生顺序与分组）
+        tools = []
+        active_id = ""
+        active_label = ""
+        ordered_btns = self._toolbox_ordered_buttons()
+        prev_group = None
+        raw_group_seen = []
+        for b, cname in ordered_btns:
+            try:
+                tid = str(b.objectName() or "")
+                tip = _topt_clean_text(b.toolTip())
+                label = TOOLBOX_SHORT_NAMES.get(tid) or (tip.split("：", 1)[0] if tip else tid)
+                if cname in TOOLBOX_GROUP_NAMES:
+                    gname = TOOLBOX_GROUP_NAMES[cname]
+                elif cname and "/" in cname:
+                    tail = cname.split("/")[-1]
+                    gname = "其他工具"
+                    for k, v in (("Shape", "形状工具"), ("Transform", "变形工具"), ("Fill", "填充工具"),
+                                 ("View", "视图工具"), ("Select", "选择工具")):
+                        if k.lower() in tail.lower():
+                            gname = v
+                            break
+                elif cname == "main" or not cname:
+                    gname = prev_group if cname == "" and prev_group else "基础工具"
+                else:
+                    gname = prev_group or "基础工具"
+                if gname == "基础工具" and prev_group is not None and cname not in ("main",) and "/" in (cname or ""):
+                    gname = prev_group
+                sep = (prev_group is not None and gname != prev_group)
+                prev_group = gname
+                checked = bool(safe(lambda b=b: b.isChecked(), False))
+                if checked and not active_id:
+                    active_id = tid
+                    active_label = tip or label
+                tools.append({
+                    "id": tid, "label": label, "full": label, "tip": tip or label,
+                    "group": gname, "sep": sep,
+                    "icon": "tool:" + tid,
+                    "iconOk": bool(safe(lambda b=b: b.icon() is not None and not b.icon().isNull(), False)),
+                    "checked": checked, "en": bool(safe(lambda b=b: b.isEnabledTo(b.parentWidget()), True)),
+                })
+            except Exception:
+                continue
+
+        inner = self._topt_find_option_root()
+        options = []
+        if inner is not None:
+            allw = safe(lambda: inner.findChildren(QWidget), []) or []
+            try:
+                groups_map = {}
+                for c in allw:
+                    pw = safe(lambda c=c: c.parentWidget())
+                    pk = ("p", int(ptr_of(pw))) if pw is not None else None
+                    groups_map.setdefault(pk, []).append(c)
+                lookup = lambda w: groups_map.get(("p", int(ptr_of(w))), [])
+            except Exception:
+                lookup = lambda w: [c for c in allw if safe(lambda c=c: c.parentWidget() == w, False)]
+
+            # 标签颜色按钮序号计数（同一次快照内按顺序给兜底色板色）
+            label_color_idx = [0]
+
+            def is_vis(w):
+                return safe(lambda w=w: bool(w.isVisibleTo(inner) and not w.isHidden()), False)
+
+            def eff_en(w):
+                return safe(lambda w=w: bool(w.isEnabledTo(inner)), True)
+
+            try:
+                _ig = inner.mapToGlobal(QPoint(0, 0))
+                _igx, _igy = _ig.x(), _ig.y()
+            except Exception:
+                _igx, _igy = 0, 0
+
+            def geo_of(w):
+                def _calc(w=w):
+                    gp = w.mapToGlobal(QPoint(0, 0))
+                    return [gp.x() - _igx, gp.y() - _igy, w.width(), w.height()]
+                return safe(_calc, [0, 0, 0, 0])
+
+            def flat_walk(w, depth, out):
+                if depth > 16 or not is_vis(w):
+                    return
+                g = geo_of(w)
+                if g[2] <= 0 or g[3] <= 0:
+                    return
+                cls = safe(lambda w=w: w.metaObject().className(), "")
+                en = eff_en(w)
+                tip = _topt_clean_text(safe(lambda w=w: w.toolTip() or "", ""))
+                uid = uid_of(w)
+
+                if isinstance(w, QStackedWidget):
+                    cur_w = safe(lambda w=w: w.currentWidget())
+                    if cur_w is not None:
+                        flat_walk(cur_w, depth + 1, out)
+                    return
+
+                # QTabWidget（含 DefaultToolTabbedWidget）：输出分页条 + 展开非 QTabBar 子节点（隐藏页会被 is_vis 过滤）
+                if isinstance(w, QTabWidget):
+                    cur = safe(lambda w=w: w.currentIndex(), 0) or 0
+                    cnt = safe(lambda w=w: w.count(), 0) or 0
+                    tabs = []
+                    for i in range(min(cnt, 30)):
+                        tt = _topt_clean_text(safe(lambda i=i: w.tabText(i), ""))
+                        ttip = _topt_clean_text(safe(lambda i=i: w.tabToolTip(i), ""))
+                        ticon = bool(safe(lambda i=i: not w.tabIcon(i).isNull(), False))
+                        if not tt:
+                            # 按分页类名/标题兜底中文名（如交互选择工具的 填充/描边/几何）
+                            pw = safe(lambda i=i: w.widget(i))
+                            pcl = safe(lambda pw=pw: (str(pw.metaObject().className()) + " " + str(pw.objectName())).lower(), "") if pw is not None else ""
+                            if "fill" in pcl:
+                                tt = "填充"
+                            elif "stroke" in pcl:
+                                tt = "描边"
+                            elif "geom" in pcl:
+                                tt = "几何"
+                            else:
+                                tt = ttip or ("页 %d" % (i + 1))
+                        tabs.append({"text": tt, "tip": ttip or tt,
+                                     "iconKey": ("tab:" + uid + ":" + str(i)) if ticon else None})
+                    out.append({"role": "tabs", "uid": uid, "cur": cur, "items": tabs, "en": en, "geo": g, "tip": tip})
+                    # 展开非 QTabBar 的直接子控件（分页容器、额外标题 QLabel 等）
+                    chs = sorted([c for c in lookup(w) if not isinstance(c, QTabBar)],
+                                 key=lambda c: (safe(lambda c=c: c.y(), 0), safe(lambda c=c: c.x(), 0)))
+                    for ch in chs:
+                        flat_walk(ch, depth + 1, out)
+                    return
+
+                # 单独 QTabBar（不属于 QTabWidget 的）
+                if isinstance(w, QTabBar):
+                    cur = safe(lambda w=w: w.currentIndex(), 0) or 0
+                    cnt = safe(lambda w=w: w.count(), 0) or 0
+                    tabs = []
+                    for i in range(min(cnt, 30)):
+                        tt = _topt_clean_text(safe(lambda i=i: w.tabText(i), "")) or _topt_clean_text(safe(lambda i=i: w.tabToolTip(i), "")) or ("页 %d" % (i + 1))
+                        ticon = bool(safe(lambda i=i: not w.tabIcon(i).isNull(), False))
+                        tabs.append({"text": tt, "tip": tt, "iconKey": ("tab:" + uid + ":" + str(i)) if ticon else None})
+                    out.append({"role": "tabs", "uid": uid, "cur": cur, "items": tabs, "en": en, "geo": g, "tip": tip})
+                    return
+
+                if isinstance(w, QGroupBox):
+                    title = _topt_clean_text(safe(lambda w=w: w.title(), ""))
+                    checkable = safe(lambda w=w: w.isCheckable(), False)
+                    if checkable:
+                        out.append({
+                            "role": "check", "isGroup": True, "uid": uid,
+                            "text": title or tip or "分组", "checked": bool(w.isChecked()),
+                            "radio": False, "en": en, "geo": g, "tip": tip or title,
+                        })
+                    elif title:
+                        out.append({"role": "breakheader", "text": title, "geo": [g[0], g[1], g[2], 22], "en": en})
+                    chs = sorted(lookup(w), key=lambda c: (safe(lambda c=c: c.y(), 0), safe(lambda c=c: c.x(), 0)))
+                    for ch in chs:
+                        flat_walk(ch, depth + 1, out)
+                    return
+
+                if isinstance(w, QLabel):
+                    t = _topt_clean_text(safe(lambda w=w: w.text(), ""))
+                    if t:
+                        buddy = safe(lambda w=w: w.buddy())
+                        out.append({
+                            "role": "label", "uid": uid, "text": t,
+                            "bold": bool(safe(lambda w=w: w.font().bold(), False)),
+                            "buddyUid": ("w" + str(int(ptr_of(buddy)))) if buddy is not None else None,
+                            "geo": g, "en": en,
+                        })
+                    else:
+                        pm = safe(lambda w=w: w.pixmap())
+                        if pm is not None and not pm.isNull():
+                            out.append({"role": "labelicon", "iconKey": "lblpm:" + uid, "geo": g, "en": en})
+                    return
+
+                if isinstance(w, QComboBox):
+                    cnt = safe(lambda w=w: w.count(), 0) or 0
+                    cap = min(cnt, 800)
+                    items = [_topt_clean_text(safe(lambda i=i: w.itemText(i), "")) for i in range(cap)]
+                    from PyQt5.QtWidgets import QFontComboBox
+                    out.append({"role": "combo", "uid": uid, "fontCombo": isinstance(w, QFontComboBox), "cur": safe(lambda w=w: w.currentIndex(), 0) or 0,
+                                "curText": str(safe(lambda w=w: w.currentText(), "") or ""),
+                                "items": items, "en": en, "geo": g, "tip": tip})
+                    return
+
+                if isinstance(w, (QCheckBox, QRadioButton)):
+                    out.append({"role": "check", "uid": uid, "text": _topt_clean_text(safe(lambda w=w: w.text(), "")),
+                                "checked": bool(safe(lambda w=w: w.isChecked(), False)),
+                                "radio": isinstance(w, QRadioButton), "en": en, "geo": g, "tip": tip})
+                    return
+
+                if isinstance(w, (QSpinBox, QDoubleSpinBox)):
+                    dec = int(safe(lambda w=w: w.decimals(), 0) or 0) if isinstance(w, QDoubleSpinBox) else 0
+                    step = float(safe(lambda w=w: w.singleStep(), 1) or 0)
+                    if step <= 0:
+                        step = (10.0 ** (-dec)) if dec > 0 else 1.0
+                    out.append({
+                        "role": "spin", "uid": uid, "value": float(safe(lambda w=w: w.value(), 0) or 0),
+                        "min": float(safe(lambda w=w: w.minimum(), 0) or 0),
+                        "max": float(safe(lambda w=w: w.maximum(), 100) or 0),
+                        "step": step, "dec": dec,
+                        "pre": _topt_clean_text(safe(lambda w=w: w.prefix() or "", ""), True),
+                        "suf": str(safe(lambda w=w: w.suffix() or "", "") or ""),
+                        "special": str(safe(lambda w=w: w.specialValueText() or "", "") or ""),
+                        "en": en, "geo": g, "tip": tip,
+                    })
+                    return
+
+                if isinstance(w, QSlider):
+                    out.append({"role": "slider", "uid": uid, "value": float(safe(lambda w=w: w.value(), 0) or 0),
+                                "min": float(safe(lambda w=w: w.minimum(), 0) or 0),
+                                "max": float(safe(lambda w=w: w.maximum(), 100) or 0),
+                                "step": max(1.0, float(safe(lambda w=w: w.singleStep(), 1) or 1)), "dec": 0,
+                                "suf": "", "en": en, "geo": g, "tip": tip})
+                    return
+
+                if isinstance(w, QLineEdit):
+                    if safe(lambda w=w: str(w.objectName()), "") == "qt_spinbox_lineedit":
+                        return
+                    out.append({"role": "text", "uid": uid, "value": str(safe(lambda w=w: w.text(), "") or ""),
+                                "ro": bool(safe(lambda w=w: w.isReadOnly(), False)), "en": en, "geo": g, "tip": tip})
+                    return
+
+                # 特殊角度绘图圆盘：数值由旁边的 KisAngleSelectorSpinBox 表达，圆盘本身不单独占行
+                if cls in ("KisAngleGauge",):
+                    return
+
+                # 颜色按钮（KisColorButton=KoColor，KColorButton=QColor）
+                if cls in ("KisColorButton", "KColorButton", "KoColorButton"):
+                    hex_c = None
+                    direct = False
+                    try:
+                        v = w.property("color")
+                        if v is not None and hasattr(v, "name"):
+                            hex_c = str(v.name())
+                            direct = True
+                    except Exception:
+                        hex_c = None
+                    if hex_c is None:
+                        hex_c = self._topt_swatch_hex(w) or "#808080"
+                    out.append({"role": "color", "uid": uid, "label": tip, "color": hex_c,
+                                "direct": direct, "en": en, "geo": g, "tip": tip})
+                    return
+
+                if isinstance(w, QAbstractButton):
+                    obj_name = str(safe(lambda w=w: w.objectName() or "", "") or "")
+                    pw0 = safe(lambda w=w: w.parentWidget())
+                    pw0_cls = safe(lambda pw0=pw0: pw0.metaObject().className() if pw0 is not None else "", "")
+                    if isinstance(pw0, (QSpinBox, QDoubleSpinBox)) or pw0_cls in ("KisSliderSpinBox", "KisDoubleSliderSpinBox"):
+                        return
+                    if pw0_cls == "KisAngleSelector" and not obj_name and not tip and not _topt_clean_text(safe(lambda w=w: w.text(), "")) and g[2] > 40:
+                        return
+                    da = safe(lambda w=w: w.defaultAction())
+                    da_text = _topt_clean_text(safe(lambda da=da: da.text(), "")) if da is not None else ""
+                    text = _topt_clean_text(safe(lambda w=w: w.text(), "")) or da_text
+                    tip_all = tip or (_topt_clean_text(safe(lambda da=da: da.toolTip(), "")) if da is not None else "")
+                    has_icon = bool(safe(lambda w=w: w.icon() is not None and not w.icon().isNull(), False)) or (
+                        bool(safe(lambda da=da: da.icon() is not None and not da.icon().isNull(), False)) if da is not None else False)
+                    m = safe(lambda w=w: w.menu())
+                    menu_data = self._topt_menu_data(m) if m is not None else None
+                    swatch = None
+                    if cls == "KisColorLabelButton":
+                        swatch = self._topt_swatch_hex(w)
+                        idxc = label_color_idx[0]
+                        fb_c = self._tk_label_colors[idxc] if 0 <= idxc < len(self._tk_label_colors) else "#888888"
+                        if not swatch or swatch in ("#000000", "#161616", "#2a2a2a", "#2d2d2d"):
+                            swatch = fb_c
+                        label_color_idx[0] += 1
+                    label_short = self._topt_btn_short(tip_all, text)
+                    if cls == "KoAspectButton" and not label_short:
+                        label_short = "比例锁定"
+                    pw_cls = safe(lambda w=w: w.parentWidget().metaObject().className() if w.parentWidget() else "", "")
+                    if not label_short and obj_name:
+                        obj_names_map = {
+                            "topLeftButton": "左上", "middleTopButton": "上", "topRightButton": "右上",
+                            "middleLeftButton": "左", "centerButton": "居中", "middleRightButton": "右",
+                            "bottomLeftButton": "左下", "middleBottomButton": "下", "bottomRightButton": "右下",
+                            "aspectButton": "比例锁定", "widthButton": "宽", "heightButton": "高",
+                            "ratioButton": "比例", "keepRatioButton": "比例锁定", "lockButton": "锁定",
+                            "lockWidthButton": "锁宽", "lockHeightButton": "锁高", "lockRatioButton": "比例锁定",
+                        }
+                        label_short = obj_names_map.get(obj_name, "")
+                    if not label_short and cls == "QPushButton" and not obj_name and has_icon and not text:
+                        label_short = "线型"
+                    if "AnchorSelection" in pw_cls or "AnchorSelection" in pw0_cls:
+                        label_short = ""
+                    if not label_short and not obj_name and not text:
+                        anc_cls = pw_cls
+                        anc_w = pw0
+                        for _up in range(4):
+                            if anc_w is None:
+                                break
+                            anc_cls = safe(lambda anc_w=anc_w: anc_w.metaObject().className(), "")
+                            if "AngleSelector" in anc_cls:
+                                label_short = "重置"
+                                break
+                            anc_w = safe(lambda anc_w=anc_w: anc_w.parentWidget())
+                    anc_flag = ("anchor" in (pw0_cls or "").lower()) or ("anchor" in (pw_cls or "").lower())
+                    if not anc_flag and (obj_name in ("topLeftButton", "middleTopButton", "topRightButton", "middleLeftButton", "centerButton", "middleRightButton", "bottomLeftButton", "middleBottomButton", "bottomRightButton") or tip.startswith("围绕参照点")):
+                        anc_flag = True
+                    if not anc_flag:
+                        _aw = pw0
+                        for _up in range(5):
+                            if _aw is None:
+                                break
+                            _acls = safe(lambda _aw=_aw: _aw.metaObject().className(), "") or ""
+                            if "anchor" in _acls.lower():
+                                anc_flag = True
+                                break
+                            _aw = safe(lambda _aw=_aw: _aw.parentWidget())
+                    out.append({
+                        "role": "btn", "uid": uid, "cls": cls, "obj": obj_name, "parentCls": pw0_cls, "anchor": anc_flag,
+                        "text": text, "label": label_short, "tip": tip_all or text or label_short,
+                        "icon": has_icon, "iconKey": ("btn:" + uid) if has_icon else None,
+                        "swatch": swatch,
+                        "checkable": bool(safe(lambda w=w: w.isCheckable(), False)),
+                        "checked": bool(safe(lambda w=w: w.isChecked(), False)),
+                        "exclusive": bool(safe(lambda w=w: w.autoExclusive() or (w.group() is not None and w.group().exclusive()), False)),
+                        "menu": menu_data if menu_data else None,
+                        "en": en, "geo": g,
+                    })
+                    # QPushButton 内部偶尔有文字子 QLabel？按钮文字已由 w.text() 表达，不再重复展开子标签
+                    return
+
+                if isinstance(w, QAbstractItemView):
+                    mdl = safe(lambda w=w: w.model())
+                    if mdl is not None and en:
+                        rc = min(int(safe(lambda mdl=mdl: mdl.rowCount(), 0) or 0), 16)
+                        cc = min(int(safe(lambda mdl=mdl: mdl.columnCount(), 0) or 0), 12)
+                        if 0 < rc * cc <= 96:
+                            cells = []
+                            for r in range(rc):
+                                for c in range(cc):
+                                    hx = None
+                                    try:
+                                        idx = mdl.index(r, c)
+                                        bg = mdl.data(idx, Qt.BackgroundRole)
+                                        if bg is not None and hasattr(bg, "color"):
+                                            hx = bg.color().name()
+                                        elif bg is not None and hasattr(bg, "name"):
+                                            hx = bg.name()
+                                        if hx is None:
+                                            dec = mdl.data(idx, Qt.DecorationRole)
+                                            if dec is not None and hasattr(dec, "name"):
+                                                hx = dec.name()
+                                    except Exception:
+                                        hx = None
+                                    cells.append(hx or "#666666")
+                            sel = []
+                            sm = safe(lambda w=w: w.selectionModel())
+                            if sm is not None:
+                                for ix in (safe(lambda sm=sm: sm.selectedIndexes(), []) or [])[:30]:
+                                    try:
+                                        sel.append([ix.row(), ix.column()])
+                                    except Exception:
+                                        pass
+                            out.append({"role": "grid", "uid": uid, "rows": rc, "cols": cc,
+                                        "cells": cells, "sel": sel, "en": en, "geo": g, "tip": tip})
+                            return
+
+                if isinstance(w, QFrame):
+                    # 纯分隔线不占行（分组标题与卡片间距已表达层次）；内部有子控件则继续展开
+                    chs = sorted(lookup(w), key=lambda c: (safe(lambda c=c: c.y(), 0), safe(lambda c=c: c.x(), 0)))
+                    for ch in chs:
+                        flat_walk(ch, depth + 1, out)
+                    return
+
+                # 其余布局/工具专属包装容器（WdgGeometryOptions、KisAngleSelector 等）：透明展开子控件
+                chs = sorted(lookup(w), key=lambda c: (safe(lambda c=c: c.y(), 0), safe(lambda c=c: c.x(), 0)))
+                for ch in chs:
+                    flat_walk(ch, depth + 1, out)
+
+            flat_walk(inner, 0, flat := [])
+            # 视觉行聚类（两趟中心点法）：同排文字基线/控件中心点接近才归一行，
+            # 不会被跨行高的图标按钮纵向「桥接」进同一带。
+            items_all_flat = [it for it in flat if it["role"] not in ("breakheader", "tabs", "grid")]
+            radio_items = [it for it in items_all_flat if it["role"] == "check" and it.get("radio")]
+            items_only = [it for it in items_all_flat if not (it["role"] == "check" and it.get("radio"))]
+            items_only.sort(key=lambda it: (it["geo"][1] + it["geo"][3] / 2.0, it["geo"][0]))
+
+            # 把同 x 附近纵向排布的单选按钮合成一组（手机端渲染成一排胶囊选择器）
+            radio_groups = []
+            for rit in sorted(radio_items, key=lambda it: (it["geo"][0], it["geo"][1])):
+                placed = False
+                for rg in radio_groups:
+                    gx = sum(x["geo"][0] for x in rg) / len(rg)
+                    max_y = max(x["geo"][1] for x in rg)
+                    min_y = min(x["geo"][1] for x in rg)
+                    if abs(rit["geo"][0] - gx) <= 48 and (min_y - 42) <= rit["geo"][1] <= (max_y + 46):
+                        rg.append(rit)
+                        placed = True
+                        break
+                if not placed:
+                    radio_groups.append([rit])
+            raw_bands = []
+
+            for it in items_only:
+                g = it["geo"]
+                cy_it = g[1] + g[3] / 2.0
+                best_b = None
+                best_d = 1e9
+                for rb in raw_bands:
+                    # 与最近几个候选行比较（O(n) 但候选行有限）
+                    dy = abs(cy_it - rb["cy"])
+                    tol = max(7.0, min(10.5, min(max(1.0, g[3]), rb["ah"]) * 0.40))
+                    if dy <= tol and dy < best_d:
+                        best_d = dy
+                        best_b = rb
+                if best_b is not None:
+                    best_b["items"].append(it)
+                    best_b["cy"] = sum(x["geo"][1] + x["geo"][3] / 2.0 for x in best_b["items"]) / len(best_b["items"])
+                    best_b["ah"] = sum(x["geo"][3] for x in best_b["items"]) / len(best_b["items"])
+                else:
+                    raw_bands.append({"cy": cy_it, "ah": float(max(1, g[3])), "items": [it]})
+
+            # 孤立的小控件行（如夹在 X/Y 两行中间的锁比例按钮）并入最近的相邻带
+            merged_extra = []
+            kept_bands = []
+            for rb in raw_bands:
+                if len(rb["items"]) <= 2 and all(x["role"] in ("btn", "labelicon") for x in rb["items"]):
+                    # 先看附近 ±22px 有没有主行可以挂靠
+                    near = [nb for nb in raw_bands if nb is not rb and len(nb["items"]) >= 2 and abs(nb["cy"] - rb["cy"]) <= 24]
+                    if near:
+                        near.sort(key=lambda nb: abs(nb["cy"] - rb["cy"]))
+                        near[0]["items"].extend(rb["items"])
+                        continue
+                kept_bands.append(rb)
+            raw_bands = kept_bands
+            for rb in raw_bands:
+                rb["y0"] = min(x["geo"][1] for x in rb["items"])
+                rb["y1"] = max(x["geo"][1] + x["geo"][3] for x in rb["items"])
+            raw_bands.sort(key=lambda b: b["cy"])
+
+            # 合并分段边界（QGroupBox 标题、tabs、grid）并保持整体视觉顺序
+            all_bands = list(raw_bands)
+            # 合并相距很近的单选组（避免横向单选被拆成两组）
+            merged_rgs = []
+            for rg in sorted(radio_groups, key=lambda r: min(x["geo"][1] for x in r)):
+                rgx = min(x["geo"][0] for x in rg)
+                rgy = min(x["geo"][1] for x in rg)
+                hit = None
+                for mg in merged_rgs:
+                    mx0 = min(x["geo"][0] for x in mg)
+                    mx1 = max(x["geo"][0] + x["geo"][2] for x in mg)
+                    my0 = min(x["geo"][1] for x in mg)
+                    my1 = max(x["geo"][1] + x["geo"][3] for x in mg)
+                    if (my0 - 34) <= rgy <= (my1 + 34) and (rgx - mx1) <= 150:
+                        hit = mg
+                        break
+                if hit is not None:
+                    hit.extend(rg)
+                else:
+                    merged_rgs.append(list(rg))
+            for rg in merged_rgs:
+                same_line = (max(x["geo"][1] for x in rg) - min(x["geo"][1] for x in rg)) < 18
+                rg_sorted = sorted(rg, key=lambda x: (x["geo"][0] if same_line else x["geo"][1]))
+                y0g = min(x["geo"][1] for x in rg_sorted)
+                all_bands.append({"special": "radios", "rg": rg_sorted, "y0": y0g, "y1": y0g + 26,
+                                  "cy": y0g + 12, "items": rg_sorted})
+            for it in flat:
+                if it["role"] == "breakheader":
+                    all_bands.append({"special": "header", "text": it["text"], "y0": it["geo"][1],
+                                      "y1": it["geo"][1] + 22, "cy": it["geo"][1] + 11, "items": [it]})
+                elif it["role"] in ("tabs", "grid"):
+                    y_end = it["geo"][1] + (30 if it["role"] == "tabs" else max(20, it["geo"][3]))
+                    all_bands.append({"special": it["role"], "src": it, "y0": it["geo"][1],
+                                      "y1": y_end, "cy": it["geo"][1] + 14, "items": [it]})
+            all_bands.sort(key=lambda b: b["cy"])
+            bands = all_bands
+
+            def btn_item_payload(b):
+                return {
+                    "uid": b["uid"], "text": b.get("text") or "", "label": b.get("label") or "",
+                    "tip": b.get("tip") or "", "icon": bool(b.get("icon")),
+                    "iconKey": b.get("iconKey"), "checked": bool(b.get("checked")),
+                    "checkable": bool(b.get("checkable")), "exclusive": bool(b.get("exclusive")),
+                    "menu": b.get("menu"), "swatch": b.get("swatch"), "en": bool(b.get("en")),
+                    "cls": b.get("cls") or "",
+                }
+
+            # 变形/选区等 AnchorSelection 锚点按钮按原生 3×3 矩阵单独成组。
+            # 2026-12-24 真机 state.get 实测：选择形状工具的 9 个锚点按钮 tip 全为空串、
+            # obj 名不在旧名单里，只有 anchor=True、checkable=True、exclusive=True 恒成立；
+            # 且正中心按钮 icon=False。旧逻辑因此漏收 9 个按钮，把它们当普通按钮拆成 3 行各配一个复选框，
+            # 中间按钮又回退渲染成两行文字「参照点变形」把中间行撑歪。
+            anc_items = []
+            anc_y0 = None
+            _anc_names9 = ["左上", "上", "右上", "左", "居中", "右", "左下", "下", "右下"]
+            _anc9_tips = ("左上", "上", "右上", "左", "居中", "中心", "右", "左下", "下", "右下")
+            _anc9_objs = ("topLeftButton", "middleTopButton", "topRightButton", "middleLeftButton", "centerButton", "middleRightButton", "bottomLeftButton", "middleBottomButton", "bottomRightButton")
+            for _b in bands:
+                if _b.get("special"):
+                    continue
+                _keep = []
+                for _it in _b["items"]:
+                    _is_btn = _it.get("role") == "btn" and bool(_it.get("anchor"))
+                    _is9 = _is_btn and (
+                        _it.get("tip") in _anc9_tips
+                        or _it.get("obj") in _anc9_objs
+                        or (bool(_it.get("checkable")) and bool(_it.get("exclusive")))
+                    )
+                    if _is9:
+                        anc_items.append(_it)
+                        if anc_y0 is None or _it["geo"][1] < anc_y0:
+                            anc_y0 = _it["geo"][1]
+                    else:
+                        _keep.append(_it)
+                _b["items"] = _keep
+            anc_pay = []
+            if anc_items:
+                _by_y = sorted(anc_items, key=lambda x: (x["geo"][1], x["geo"][0]))
+                _rows9 = [_by_y[_r:_r + 3] for _r in range(0, len(_by_y), 3)]
+                _anc_sorted = []
+                for _rw in _rows9:
+                    _rw.sort(key=lambda x: x["geo"][0])
+                    _anc_sorted.extend(_rw)
+                for _idx, _ab in enumerate(_anc_sorted):
+                    _pay = btn_item_payload(_ab)
+                    _nm = _anc_names9[_idx] if _idx < len(_anc_names9) else "参考点"
+                    _pay["label"] = _nm
+                    _pay["text"] = ""
+                    _pay["tip"] = _nm + "参考点"
+                    _pay["ancPos"] = _idx
+                    anc_pay.append(_pay)
+                _ay = anc_y0 or 0
+                bands.append({"special": "anchorbox", "y0": _ay, "y1": _ay + 90, "cy": _ay - 0.5, "items": []})
+                bands.sort(key=lambda b: b["cy"])
+
+            out_rows = []
+            skip_next_label_uid = None
+            for bi in range(len(bands)):
+                b = bands[bi]
+                if skip_next_label_uid is not None:
+                    skip_next_label_uid = None
+                if b.get("special") == "anchorbox":
+                    out_rows.append({
+                        "type": "row", "id": "row-anchorbox-%d" % int(b["y0"]),
+                        "segs": [{"kind": "btns", "label": "", "iconOnly": True, "cols": 3, "anchorGrid": True, "exclusive": True, "items": anc_pay}],
+                    })
+                    continue
+                if b.get("special") == "header":
+                    out_rows.append({"type": "header", "text": b["text"].rstrip("：:"), "id": "h-%d-%s" % (int(b["y0"]), b["text"][:10])})
+                    continue
+                if b.get("special") == "tabs":
+                    src = b["src"]
+                    extra_lbl = ""
+                    # 检查紧随其后的 label 是否就位于标签栏同一水平线（y 在 tab 条底部以上）
+                    if bi + 1 < len(bands):
+                        nb = bands[bi + 1]
+                        if not nb.get("special") and nb["items"] and nb["items"][0]["role"] == "label" and len(nb["items"]) == 1:
+                            lit = nb["items"][0]
+                            if lit["geo"][1] <= b["y1"] and lit["geo"][1] >= b["y0"] - 4:
+                                extra_lbl = lit["text"]
+                                nb["consumed"] = True
+                    out_rows.append({"type": "tabs", "uid": src["uid"], "cur": src["cur"],
+                                     "items": src["items"], "en": src["en"], "label": extra_lbl, "tip": src["tip"]})
+                    continue
+                if b.get("special") == "radios":
+                    ritems = [{
+                        "uid": x["uid"], "label": (x.get("text") or x.get("tip") or "").rstrip("：:").strip(),
+                        "checked": bool(x.get("checked")), "en": bool(x["en"]), "tip": x.get("tip") or "",
+                    } for x in b["rg"]]
+                    out_rows.append(self._topt_pack_row([{"kind": "radios", "items": ritems}]))
+                    continue
+                if b.get("special") == "grid":
+                    src = b["src"]
+                    out_rows.append({"type": "grid", "uid": src["uid"], "rows": src["rows"], "cols": src["cols"],
+                                     "cells": src["cells"], "sel": src["sel"], "en": src["en"], "tip": src["tip"]})
+                    continue
+                if b.get("consumed"):
+                    continue
+                items = sorted(b["items"], key=lambda it: (it["geo"][0], it["geo"][1]))
+                labels_only = [x for x in items if x["role"] == "label"]
+                ctrl_present = any(x["role"] not in ("label", "labelicon") for x in items)
+                if not ctrl_present:
+                    texts = [x["text"] for x in labels_only if x.get("text")]
+                    if texts:
+                        joined = " ".join(texts)
+                        if out_rows and out_rows[-1].get("type") == "header" and all(re.match(r"^-?\d+(\.\d+)?$", t) for t in texts):
+                            out_rows[-1]["text"] = (out_rows[-1]["text"] + "：" + joined).replace("：：", "：")
+                        else:
+                            out_rows.append({"type": "header", "text": joined[:90].rstrip("：:"), "id": "h-%d-%s" % (int(b["y0"]), joined[:10])})
+                    continue
+
+                segs = []
+                pending_lbl = None
+                pending_icon = None
+
+                def take_lbl(default="", adjacent_x=None):
+                    nonlocal pending_lbl, pending_icon
+                    txt = default
+                    used = False
+                    if pending_lbl is not None:
+                        pr = pending_lbl["geo"][0] + pending_lbl["geo"][2]
+                        near = (adjacent_x is None) or (adjacent_x - pr <= 18 and adjacent_x >= pr - 20)
+                        if not default or near or pr <= (adjacent_x or pr) + 4:
+                            if not default:
+                                txt = pending_lbl["text"]
+                                used = True
+                            elif near:
+                                used = True
+                    txt = re.sub(r"\s*[（(][A-Za-z]{1,2}[）)]\s*$", "", str(txt or "").rstrip(" \t\r\n：:")).rstrip("：:").strip()
+                    lbl_ic = pending_icon
+                    pending_lbl = None
+                    pending_icon = None
+                    return txt, lbl_ic
+
+                i = 0
+                while i < len(items):
+                    it = items[i]
+                    role = it["role"]
+                    if role == "label":
+                        if re.match(r"^-?\d+(\.\d+)?$", it.get("text") or ""):
+                            segs.append({"kind": "note", "text": it["text"], "val": True})
+                            i += 1
+                            continue
+                        if pending_lbl is not None:
+                            segs.append({"kind": "note", "text": pending_lbl["text"]})
+                        pending_lbl = it
+                        i += 1
+                        continue
+                    if role == "labelicon":
+                        pending_icon = it["iconKey"]
+                        i += 1
+                        continue
+
+                    if role == "btn":
+                        run = []
+                        j = i
+                        while j < len(items) and items[j]["role"] == "btn":
+                            run.append(items[j])
+                            j += 1
+                        x0 = run[0]["geo"][0]
+                        lbl_txt, _ = take_lbl("", x0)
+                        payloads = [btn_item_payload(b) for b in run]
+                        if len(run) == 1 and run[0].get("text") and not run[0].get("icon") and not run[0].get("checkable"):
+                            # 单个大文字动作按钮（裁剪 / 应用 / 重置 / 编辑选中文字）
+                            segs.append({"kind": "action", "label": lbl_txt, "item": payloads[0]})
+                        else:
+                            seg = {"kind": "btns", "label": lbl_txt, "items": payloads}
+                            if len(run) > 1 and all(p.get("exclusive") for p in payloads):
+                                seg["exclusive"] = True
+                            if len(run) == 1:
+                                seg["single"] = True
+                            segs.append(seg)
+                        i = j
+                        continue
+
+                    if role == "tabs":
+                        # tabs 独占一行：先把前面的 segs 发出
+                        if segs:
+                            out_rows.append(self._topt_pack_row(segs))
+                            segs = []
+                        ltxt = pending_lbl["text"] if pending_lbl is not None else ""
+                        pending_lbl = None
+                        pending_icon = None
+                        out_rows.append({"type": "tabs", "uid": it["uid"], "cur": it["cur"],
+                                         "items": it["items"], "en": it["en"], "label": ltxt, "tip": it["tip"]})
+                        i += 1
+                        continue
+
+                    if role == "grid":
+                        if segs:
+                            out_rows.append(self._topt_pack_row(segs))
+                            segs = []
+                        out_rows.append({"type": "grid", "uid": it["uid"], "rows": it["rows"], "cols": it["cols"],
+                                         "cells": it["cells"], "sel": it["sel"], "en": it["en"], "tip": it["tip"]})
+                        i += 1
+                        continue
+
+                    x0 = it["geo"][0]
+                    if role in ("spin", "slider"):
+                        pre = it.get("pre") or ""
+                        suf = it.get("suf") or ""
+                        lbl_txt, lbl_ic = take_lbl(pre, x0)
+                        if not lbl_txt and ("˚" in suf or "°" in suf):
+                            lbl_txt = "角度"
+                        seg = {
+                            "kind": "slider", "uid": it["uid"], "label": lbl_txt,
+                            "labelIcon": lbl_ic, "value": it["value"], "min": it["min"], "max": it["max"],
+                            "step": it["step"], "dec": it["dec"], "suffix": suf,
+                            "special": it.get("special") or "", "en": bool(it["en"]), "tip": it["tip"],
+                        }
+                        if not lbl_txt and it["tip"] and len(it["tip"]) <= 20:
+                            clean_fb = re.sub(r"\s*\[.*?\]", "", it["tip"]).rstrip("：:").strip()
+                            if 1 <= len(clean_fb) <= 14:
+                                seg["label"] = clean_fb
+                        if not seg["label"]:
+                            for prev_sg in segs:
+                                if prev_sg.get("kind") == "slider" and prev_sg.get("label") == "X":
+                                    seg["label"] = "Y"
+                                    break
+                        segs.append(seg)
+                    elif role == "combo":
+                        lbl_txt, lbl_ic = take_lbl("", x0)
+                        if not lbl_txt and it.get("fontCombo"):
+                            lbl_txt = "字体"
+                        if not lbl_txt and it["tip"] and len(it["tip"]) <= 12 and " " not in it["tip"]:
+                            lbl_txt = it["tip"].rstrip("：:").strip()
+                        segs.append({
+                            "kind": "combo", "uid": it["uid"], "label": lbl_txt, "labelIcon": lbl_ic,
+                            "cur": it["cur"], "curText": it["curText"], "items": it["items"],
+                            "en": bool(it["en"]), "tip": it["tip"],
+                        })
+                    elif role == "check":
+                        txt = it.get("text") or ""
+                        if txt:
+                            # checkbox 自带文本时仅在紧邻左侧且无歧义时吞掉重复 label
+                            if pending_lbl is not None and not pending_lbl.get("isGroup"):
+                                pr = pending_lbl["geo"][0] + pending_lbl["geo"][2]
+                                if x0 - pr < 10 and pending_lbl["text"] != txt:
+                                    segs.append({"kind": "note", "text": pending_lbl["text"]})
+                            pending_lbl = None
+                            pending_icon = None
+                            lbl_txt = txt
+                        else:
+                            lbl_txt, _ = take_lbl("", x0)
+                        segs.append({
+                            "kind": "check", "uid": it["uid"], "label": lbl_txt or it["tip"] or "选项",
+                            "checked": bool(it["checked"]), "radio": bool(it.get("radio")),
+                            "isGroup": bool(it.get("isGroup")), "en": bool(it["en"]), "tip": it["tip"],
+                        })
+                    elif role == "text":
+                        lbl_txt, _ = take_lbl("", x0)
+                        segs.append({"kind": "text", "uid": it["uid"], "label": lbl_txt,
+                                     "value": it["value"], "ro": bool(it["ro"]),
+                                     "en": bool(it["en"]), "tip": it["tip"]})
+                    elif role == "color":
+                        c_lbl = it.get("label") or ""
+                        if pending_lbl is not None:
+                            c_lbl = pending_lbl["text"] or c_lbl
+                            pending_lbl = None
+                        pending_icon = None
+                        segs.append({"kind": "color", "uid": it["uid"], "label": c_lbl,
+                                     "color": it["color"], "direct": bool(it["direct"]),
+                                     "en": bool(it["en"]), "tip": it["tip"]})
+                    i += 1
+
+                # 行尾剩余标签（如紧跟在单位后的补充文字）：作为后缀说明附上
+                if pending_lbl is not None:
+                    segs.append({"kind": "note", "text": pending_lbl["text"]})
+                # 去掉按钮组后面紧跟的重复说明标签（如自由变形按钮组右侧的当前模式文本）
+                cleaned_segs = []
+                for si, sg in enumerate(segs):
+                    if sg.get("kind") == "note" and si > 0 and segs[si - 1].get("kind") == "btns":
+                        continue
+                    cleaned_segs.append(sg)
+                segs = cleaned_segs
+                if len(segs) >= 3:
+                    # 窄手机屏上 3 个异构控件挤一行必然点不准，拆成各自独立行
+                    for sg in segs:
+                        if sg.get("kind") == "note":
+                            continue
+                        out_rows.append(self._topt_pack_row([sg]))
+                elif segs:
+                    out_rows.append(self._topt_pack_row(segs))
+
+            options = out_rows
+
+        for _t in tools:
+            if _t.get("id") == active_id and _t.get("label"):
+                _sl = str(_t["label"])
+                active_label = _sl if _sl.endswith("工具") else (_sl + "工具")
+                break
+        snap = {
+            "activeTool": active_id,
+            "activeLabel": active_label or TOOLBOX_SHORT_NAMES.get(active_id, active_id),
+            "tools": tools,
+            "options": options,
+        }
+        self._tk_cache = snap
+        self._tk_cache_at = now
+        return snap
+
+    @staticmethod
+    def _topt_pack_row(segs):
+        for s in segs:
+            if isinstance(s.get("label"), str):
+                s["label"] = s["label"].rstrip("：:").strip()
+                if s.get("kind") == "slider" and s["label"] in ("x", "y"):
+                    s["label"] = s["label"].upper()
+        parts = []
+        for s in segs:
+            if s.get("uid"):
+                parts.append(s["uid"])
+            if s.get("kind") == "btns":
+                for it in (s.get("items") or []):
+                    if isinstance(it, dict) and it.get("uid"):
+                        parts.append(it["uid"])
+            if s.get("item") and s["item"].get("uid"):
+                parts.append(s["item"]["uid"])
+        # 结构签名 id：控件组成不变时复用 DOM，只改数值不闪屏
+        sig_parts = []
+        for s in segs:
+            k = s.get("kind")
+            if k == "btns":
+                sig_parts.append("btns:" + ",".join(it["uid"] for it in s["items"]) + ":" + str(bool(s.get("label"))))
+            elif k == "action":
+                sig_parts.append("act:" + s["item"]["uid"])
+            elif k == "radios":
+                # 旧代码落到 else 取 s.get("uid")，而 radios 段只有 items 没有 uid，导致所有单选行 id 全是同一个哈希
+                sig_parts.append("radios:" + ",".join(str(it.get("uid") or "") for it in (s.get("items") or [])))
+            elif k == "note":
+                sig_parts.append("note:" + str(s.get("text") or ""))
+            else:
+                sig_parts.append(str(k) + ":" + str(s.get("uid")))
+        sig = "|".join(sig_parts)
+        return {"type": "row", "id": "row-" + str(abs(hash(sig)) % (10 ** 10)), "segs": segs}
+
+    def _topt_cmd(self, action, value):
+        self._topt_init_state()
+        if action == "select":
+            tid = str((value or {}).get("id") if isinstance(value, dict) else value or "")
+            return self._toolbox_select(tid)
+        if action != "set" or not isinstance(value, dict):
+            return False
+
+        uid = str(value.get("uid") or "")
+        op = str(value.get("op") or "")
+        if not uid:
+            return False
+        ref = self._tk_wmap.get(uid)
+        w = ref() if ref is not None else None
+        if w is None:
+            return False
+
+        from PyQt5.QtGui import QColor
+        from PyQt5.QtWidgets import QDoubleSpinBox, QSpinBox, QRadioButton, QGroupBox, QTabWidget, QTabBar
+
+        def alive(obj):
+            try:
+                return obj is not None and bool(obj.metaObject() is not None)
+            except RuntimeError:
+                return False
+
+        if not alive(w):
+            return False
+
+        # 防跨工具误写：切走的工具选项控件在 Krita 里往往只是被隐藏缓存，C++ 对象并没销毁；
+        # 切工具瞬间迟到的节流包或旧页面残留控件若只查 alive(w)，会把参数写进别的隐藏工具。
+        try:
+            root_w = self._topt_find_option_root()
+            if root_w is None or bool(w.isHidden()):
+                return False
+            if w is not root_w and not bool(w.isVisibleTo(root_w)):
+                return False
+        except Exception:
+            return False
+
+        def _ok():
+            # 成功改值后统一清快照缓存，下次 snapshot 立刻重读真实控件状态
+            self._tk_cache = None
+            return True
+
+        # 内部禁止重入：所有写操作走原生控件 API，由 Qt 信号触发 Krita 原有逻辑
+        if op in ("num", "slider"):
+            try:
+                val = float(value.get("v"))
+            except (TypeError, ValueError):
+                return False
+            if not isinstance(w, (QSpinBox, QDoubleSpinBox)):
+                return False
+            if isinstance(w, QDoubleSpinBox):
+                dec = max(0, int(w.decimals()))
+                v = clamp(round(val, min(dec, 6)), w.minimum(), w.maximum())
+                w.setValue(float(v))
+            else:
+                v = int(round(clamp(val, w.minimum(), w.maximum())))
+                w.setValue(v)
+            return _ok()
+
+        if op in ("check", "group"):
+            want = bool(value.get("v"))
+            if isinstance(w, QGroupBox):
+                if bool(w.isChecked()) != want:
+                    w.setChecked(want)
+                return _ok()
+            is_radio = isinstance(w, QRadioButton) or bool(w.autoExclusive())
+            if is_radio:
+                if want and not w.isChecked():
+                    w.click()
+            else:
+                if bool(w.isChecked()) != want:
+                    w.click()
+            return _ok()
+
+        if op == "btn":
+            mpath = value.get("menuIdx")
+            if mpath is not None:
+                m = w.menu()
+                if m is None:
+                    return False
+                if not isinstance(mpath, list):
+                    mpath = [mpath]
+                act = None
+                cur_m = m
+                for k, idx in enumerate(mpath):
+                    try:
+                        acts = cur_m.actions()
+                        i = int(idx)
+                        if i < 0 or i >= len(acts):
+                            return False
+                        act = acts[i]
+                        if k < len(mpath) - 1:
+                            cur_m = act.menu()
+                            if cur_m is None:
+                                return False
+                    except Exception:
+                        return False
+                if act is not None and act.isEnabled():
+                    act.trigger()
+                    return _ok()
+                return False
+            if value.get("checked") is not None and w.isCheckable():
+                want = bool(value.get("checked"))
+                if bool(w.isChecked()) != want:
+                    w.click()
+            else:
+                w.click()
+            return _ok()
+
+        if op == "combo":
+            from PyQt5.QtWidgets import QComboBox
+            if not isinstance(w, QComboBox):
+                return False
+            if value.get("text") is not None and w.isEditable():
+                w.setEditText(str(value.get("text")))
+            else:
+                idx = int(value.get("idx", value.get("v", 0)))
+                if w.count() > 0:
+                    idx = max(0, min(w.count() - 1, idx))
+                    if w.currentIndex() != idx:
+                        w.setCurrentIndex(idx)
+            return _ok()
+
+        if op == "tabs":
+            idx = int(value.get("idx", value.get("v", 0)))
+            cnt = w.count()
+            if cnt > 0:
+                idx = max(0, min(cnt - 1, idx))
+                if w.currentIndex() != idx:
+                    w.setCurrentIndex(idx)
+                return _ok()
+            return False
+
+        if op == "text":
+            w.setText(str(value.get("v") or ""))
+            try:
+                w.editingFinished.emit()
+            except Exception:
+                pass
+            return _ok()
+
+        if op == "color":
+            hx = str(value.get("v") or "")
+            if not hx.startswith("#"):
+                hx = "#" + hx
+            qc = QColor(hx)
+            if not qc.isValid():
+                return False
+            ok = False
+            try:
+                ok = bool(w.setProperty("color", qc))
+            except Exception:
+                ok = False
+            if ok:
+                try:
+                    w.repaint()
+                except Exception:
+                    pass
+                return _ok()
+            return False
+
+        if op == "pickcolor":
+            # 触发原生颜色选择对话框（KisColorButton 的 KoColor 无法走 QVariant 转换时使用）
+            w.click()
+            return _ok()
+
+        if op == "grid":
+            mdl = w.model()
+            if mdl is None:
+                return False
+            from PyQt5.QtCore import QModelIndex
+            idx = mdl.index(int(value.get("r", 0)), int(value.get("c", 0)))
+            if idx.isValid():
+                w.setCurrentIndex(idx)
+                try:
+                    w.clicked.emit(idx)
+                except Exception:
+                    pass
+                return _ok()
+            return False
+
+        return False
+
+    def _toolkit_icons(self, names, out):
+        """ui.icons 特殊 token -> 原生 QIcon PNG（带内存缓存，不每轮序列化）。"""
+        from PyQt5.QtWidgets import QAbstractButton, QLabel, QTabWidget, QTabBar
+
+        self._topt_init_state()
+        cache = self._tk_png_cache
+        btn_by_id = None
+
+        def pm_url(pm):
+            return _pm_dataurl(pm)
+
+        def icon_url(ic, size, ckey):
+            if ic is None or ic.isNull():
+                return None
+            ck = ("i", ckey, size)
+            if ck in cache:
+                return cache[ck]
+            pm = ic.pixmap(size, size)
+            if pm is None or pm.isNull():
+                return None
+            url = pm_url(pm)
+            if len(cache) > 500:
+                cache.clear()
+            cache[ck] = url
+            return url
+
+        for name in names:
+            try:
+                if name.startswith("tool:"):
+                    tid = name[5:]
+                    if btn_by_id is None:
+                        btn_by_id = {}
+                        for b, _g in self._toolbox_ordered_buttons():
+                            try:
+                                btn_by_id[str(b.objectName())] = b
+                            except Exception:
+                                pass
+                    b = btn_by_id.get(tid)
+                    ic = b.icon() if b is not None else None
+                    if ic is None or ic.isNull():
+                        act = Krita.instance().action(tid)
+                        ic = act.icon() if act is not None else None
+                    ck = ("tool", tid, int(ic.cacheKey()) if ic is not None else 0)
+                    url = icon_url(ic, 48, ck)
+                    if url:
+                        out[name] = url
+                elif name.startswith("btn:"):
+                    uid = name[4:]
+                    ref = self._tk_wmap.get(uid)
+                    w = ref() if ref is not None else None
+                    if w is None:
+                        continue
+                    ic = w.icon()
+                    if ic is None or ic.isNull():
+                        da = w.defaultAction()
+                        ic = da.icon() if da is not None else None
+                    ck = ("btn", uid, int(ic.cacheKey()) if ic is not None else 0)
+                    url = icon_url(ic, 40, ck)
+                    if url:
+                        out[name] = url
+                elif name.startswith("tab:"):
+                    rest = name[4:]
+                    pos = rest.rfind(":")
+                    if pos < 0:
+                        continue
+                    uid, idxs = rest[:pos], rest[pos + 1:]
+                    ref = self._tk_wmap.get(uid)
+                    w = ref() if ref is not None else None
+                    if w is None or not (isinstance(w, (QTabWidget, QTabBar))):
+                        continue
+                    idx = int(idxs)
+                    ic = w.tabIcon(idx)
+                    ck = ("tab", uid, idx, int(ic.cacheKey()) if ic is not None else 0)
+                    url = icon_url(ic, 36, ck)
+                    if url:
+                        out[name] = url
+                elif name.startswith("lblpm:"):
+                    uid = name[6:]
+                    ref = self._tk_wmap.get(uid)
+                    w = ref() if ref is not None else None
+                    if w is None or not isinstance(w, QLabel):
+                        continue
+                    pm = w.pixmap()
+                    if pm is not None and not pm.isNull():
+                        ck = ("lblpm", uid, pm.width(), pm.height())
+                        if ck in cache:
+                            out[name] = cache[ck]
+                        else:
+                            url = _pm_dataurl(pm)
+                            cache[ck] = url
+                            out[name] = url
+            except Exception:
+                continue
 
     def _order_of(self):
         """当前树从上到下的序号，用来判断「谁在上」。"""
@@ -3735,6 +5823,12 @@ class KritaBackend(BaseBackend):
             out["addchild_err"] = "%s: %s" % (type(exc).__name__, exc)
         out["probe"] = getattr(self, "_probe", None)
         out["diag"] = getattr(self, "_diag", None)
+        try:
+            out["toolkit"] = self._toolkit_state()
+        except Exception as exc:  # noqa: BLE001
+            import traceback as _tb
+            out["toolkit_err"] = "%s: %s" % (type(exc).__name__, exc)
+            self._note_err("toolkit_state")
         return out
 
     def icons(self, names):
@@ -3745,7 +5839,23 @@ class KritaBackend(BaseBackend):
         out = {}
         if not isinstance(names, (list, tuple)):
             return out
-        for name in list(names)[:48]:
+        from PyQt5.QtWidgets import QAbstractButton, QWidget
+
+        special_names = []
+        normal_names = []
+        for n in list(names)[:80]:
+            sn = str(n)
+            if sn.startswith(("tool:", "btn:", "tab:", "lblpm:")):
+                special_names.append(sn)
+            else:
+                normal_names.append(sn)
+        if special_names:
+            try:
+                self._toolkit_icons(special_names, out)
+            except Exception as exc:  # noqa: BLE001
+                self._note_err("toolkit_icons:%s" % exc)
+
+        for name in normal_names[:48]:
             try:
                 ic = Krita.instance().icon(str(name))
                 if ic is None or ic.isNull():
