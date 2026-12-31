@@ -296,6 +296,13 @@ class Bridge:
         self._threads = []
         self._running = False
         self._last_layers_rev = None
+        # 抓手平移合帧累加器：把两次主线程抽干之间收到的全部 pan 位移合并成一次 canvas_pan，
+        # 避免 8ms QTimer 在一帧里连做几十次滚动条 setValue 把 QPaintEvent 一直往后压。
+        self._pan_lock = threading.Lock()
+        self._pan_dx = 0
+        self._pan_dy = 0
+        self._pan_sched = False
+        self._last_tk_obj = None
         self._ops = self._build_ops()
         # 布局落盘在 PC 上：手机换端口/IP、清缓存、换浏览器都不会把摆好的模块弄丢
         self._layout_path = self._pick_layout_path(backend)
@@ -524,6 +531,15 @@ class Bridge:
                 self._send_layers()
         payload = {"t": "state"}
         payload.update(snap)
+        # 周期广播里 toolkit 占体积大头：如果返回的还是同一份缓存对象（_tk_cache 没重建），
+        # 就不重复塞进广播，前端 state.toolkit 会保留上一份，配合前端签名短路零 DOM 开销。
+        # 单发新连接（conn 非 None）时必须带上，保证刚连上的面板立刻拿到完整工具箱。
+        tk_obj = snap.get("toolkit")
+        if conn is None and tk_obj is not None:
+            if tk_obj is self._last_tk_obj:
+                payload.pop("toolkit", None)
+            else:
+                self._last_tk_obj = tk_obj
         # 前端 js 的时间戳当版本号：手机装的是 WebView，切后台再回来不会重新
         # 拉文件，改完界面等于没生效。前端比对到数字变了就自己 reload 一次。
         try:
@@ -566,6 +582,17 @@ class Bridge:
         def layer_set(props_from):
             return lambda a: later(lambda: b.layer_set(a.get("id"), props_from(a)))
 
+        def brush_step(a):
+            # 兼容老前端发来的 pan.x / pan.y：并进同一个合帧累加器，按主线程拍子合并成一次滚动
+            k = a.get("k")
+            if k == "pan.x":
+                self._pan_later(a.get("d", 0), 0)
+                return
+            if k == "pan.y":
+                self._pan_later(0, a.get("d", 0))
+                return
+            later(lambda: b.brush_step(k, a.get("d", 0)))
+
         return {
             "state.get": lambda a: p.submit(b.snapshot, wait=True),
             "layers.get": lambda a: p.submit(b.layers, wait=True),
@@ -576,10 +603,10 @@ class Bridge:
             # 通用参数通道：旋钮/滑块绑什么，就走这里写什么
             "param.set": lambda a: later(lambda: b.param_set(a.get("id"), a.get("v"))),
             "params.get": lambda a: p.submit(b.params, wait=True),
-            "brush.step": lambda a: later(lambda: b.brush_step(a.get("k"), a.get("d", 0))),
+            "brush.step": brush_step,
             "color.set": color_set,
-            # 抓手：整块拖动 → 画布滚动条。高频、不等回值，走 later 只排 8ms 的队
-            "canvas.pan": lambda a: later(lambda: b.canvas_pan(a.get("dx"), a.get("dy"))),
+            # 抓手：整块拖动 → 画布滚动条。高频、不等回值；x/y 同帧合并，多次网络帧也按拍子合批
+            "canvas.pan": lambda a: self._pan_later(a.get("dx"), a.get("dy")),
             "canvas.paninfo": lambda a: p.submit(b._pan_info, wait=True),
             "layer.select": lambda a: later(lambda: b.layer_select(a.get("id"))),
             "layer.opacity": layer_set(lambda a: {"opacity": a.get("v")}),
@@ -605,6 +632,40 @@ class Bridge:
             "update.ignore": lambda a: self._update_ignore(a),
             "pal.get": lambda a: p.submit(lambda: b.palette_info(a.get("id")), wait=True, timeout=1.5),
         }
+
+    def _pan_later(self, dx, dy):
+        """把手势拖动里密集的 pan 位移按主线程拍子合批。
+
+        8ms QTimer 抽干队列的优先级高于 Qt 绘制事件（QPaintEvent）：如果每次网络抖动后
+        一个 tick 连做几十次 scrollbar.setValue，每次都会 post 一次画布 update，
+        主线程一直忙着消费定时器队列，画布要等到手指松开、队列清空才真正重绘。
+        这里把两次抽干之间收到的位移加在一起，一个拍子只执行一次 canvas_pan。
+        """
+        try:
+            dx = int(dx or 0)
+            dy = int(dy or 0)
+        except (TypeError, ValueError):
+            return
+        if not dx and not dy:
+            return
+        b = self.backend
+        with self._pan_lock:
+            self._pan_dx += dx
+            self._pan_dy += dy
+            if self._pan_sched:
+                return
+            self._pan_sched = True
+
+        def run():
+            with self._pan_lock:
+                sx, sy = self._pan_dx, self._pan_dy
+                self._pan_dx = 0
+                self._pan_dy = 0
+                self._pan_sched = False
+            if sx or sy:
+                b.canvas_pan(sx, sy)
+
+        self.pump.submit(run)
 
     def _wake_update(self):
         if self.update_enabled and self._running:

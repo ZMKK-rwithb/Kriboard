@@ -1542,7 +1542,7 @@
       vfb.addEventListener('click', function () { vi2.click(); });
       sec5.appendChild(vfb);
     }
-    sec5.appendChild(H('div', 'setempty', (avcVid > 0 ? '当前运行环境：APP beta3 · v' + avcVid : '当前运行环境：浏览器（没有 APP 外壳）') + '。'));
+    sec5.appendChild(H('div', 'setempty', (avcVid > 0 ? '当前运行环境：APP ' + appVerLabel() + ' · v' + avcVid : '当前运行环境：浏览器（没有 APP 外壳）') + '。'));
 
     sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。动态壁纸与「面板不透明度」一起用，屏幕上的静态亮块最少，最不容易烧屏。'));
     if (vidRec) {
@@ -1688,7 +1688,7 @@
     vrows.appendChild(verRow('插件', ctx.plugin || '—'));
     vrows.appendChild(verRow('构建', ($('ver') && $('ver').textContent) || '—'));
     var avc = appVerCode();
-    if (avc) vrows.appendChild(verRow('APP', 'beta3 · v' + avc));
+    if (avc) vrows.appendChild(verRow('APP', appVerLabel() + ' · v' + avc));
     secU.appendChild(vrows);
 
     if (!updInfo || updInfo.pending) {
@@ -3808,6 +3808,17 @@ function palettePanel(box, item, targetOpt, hooks) {
       }
     } catch (e) { /* 忽略 */ }
     return 0;
+  }
+
+  // APP 版本名：v73（0.1.1-fresh-1231）起外壳直接回真实 versionName；老外壳退回已知代号
+  function appVerLabel() {
+    try {
+      if (window.KBNative && typeof KBNative.appVersionName === 'function') {
+        var vn = String(KBNative.appVersionName() || '');
+        if (vn) return vn;
+      }
+    } catch (e) { /* 忽略 */ }
+    return appVerCode() === 72 ? '0.1.0-fresh' : 'beta3';
   }
 
   function fmtStamp(sec) {

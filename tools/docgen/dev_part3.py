@@ -346,6 +346,28 @@ else:
                     "平移调用的是 <code>sb.setValue(sb.value() - d)</code>——注意是<strong>减 d 不是加 d</strong>：因为 <code>dx/dy</code> 正数表示手指往右下推、画布内容跟着手指往右下走（视野往左上移），滚动条 value 自然要反向减。走 Qt 原生滚动条 <code>setValue</code> 路径，画面重绘干净平滑不撕裂。",
                 ])
                 + P("至于协议层为什么平移既能发 <code>canvas.pan</code>，也能借 <code>brush.step</code> 传 <code>k='pan.x'</code> / <code>'pan.y'</code>——还是因为老规矩：给 <code>server.py</code> 加新 op 键就得重启 Krita，而当时用户手里有没保存的画，借道已注册的步进通道改 <code>backends.py</code> 里的 <code>brush_step</code> 分流就能先跑起来验证（现在两个通道都已正式支持）。")
+                + CO("warn", "「抓手拖着不动、松手才跳一下」复盘与修复（开发构建 20261231-151 → 随 0.1.1-fresh-1231 构建 20261231-152 正式发布）",
+                     P("有用户反馈 0.1.0-fresh 抓手不像以前那样持续拖动、松手才反馈。排查确认：<strong>抓手前端 handModule 的发送逻辑与后端 canvas_pan 本身从来没被改成「松手才发」</strong>（跟 1219 逐字节一致），"
+                       "真正的元凶是<strong>主线程两头被新加的工具箱快照工作挤爆，导致 Qt 绘制事件被饿死</strong>：")
+                     + UL([
+                         "<strong>后端 Krita 主线程侧</strong>：0.1.0 给 <code>snapshot()</code>（每 1/12 秒被 <code>pump.submit(..., wait=True)</code> 拉到 GUI 线程执行）新增了 <code>_toolkit_state_safe()</code>——内部缓存 TTL 只有 0.16s，等于<strong>每秒 6 次</strong>在 Krita 主线程上 <code>findChildren(QWidget)</code> + 递归遍历上百个控件并逐个 <code>mapToGlobal</code> / <code>isVisibleTo</code>，哪怕用户面板上根本没放工具箱模块也照跑。"
+                         "与此同时，<code>__init__.py</code> 里 8ms 的 <code>QTimer</code> 抽干 <code>Pump</code> 队列（每拍最多连跑 256 个任务）<strong>在 Qt 里优先级高于 QPaintEvent</strong>；抓手持续滑动时每 8ms 来两条 <code>brush.step</code>（pan.x 与 pan.y 分开）→ 队列一直非空 → 滚动条 <code>setValue</code> 排进去的 <code>update()</code> 重绘事件一直被压缩推迟。手指一松开，move 洪水停了、队列排空，Qt 才立刻画出新视口——看上去就成了「松手才跳」。",
+                         "<strong>面板前端主线程侧</strong>：换用「开发者推荐-套件面板」预设后，布局里同时挂了 <code>toolkit</code> 和 <code>hand</code>。旧 <code>toolkit.js</code> 的 <code>update()</code> 每次收到 12Hz 的 <code>state</code> 推送<strong>不管快照有没有变都整跑一遍 <code>applySnapshot</code></strong>（全量 <code>reconcileRows</code> 建 schema 字符串 + 每一行所有控件的 <code>rec.paint()</code> + 读 <code>clientWidth</code> 再写内联样式 + <code>querySelectorAll('.tk-icbox')</code> 扫全树图标）——每秒 12 次 DOM/样式重算直接卡住同一主线程上的 <code>pointermove</code> 和 <code>setTimeout(fire, 8)</code>。",
+                         "<strong>修复（四管齐下）</strong>：① 前端 <code>handModule.fire()</code> 改为单帧发一条 <code>canvas.pan {dx, dy}</code>（该 op 自 1219 就在 <code>_ops</code> 里，<strong>热刷新即可生效、不用重启 Krita</strong>），不再拆两条 <code>brush.step</code>；"
+                         "② 前端 <code>toolkit.js</code> 给 <code>applySnapshot</code> 加 <code>JSON.stringify</code> 内容签名 <code>inst.lastSig</code> 短路（<code>pendingTool</code> 期间与 <code>rebuild</code> 强制不短路），快照没变时零 DOM 开销；"
+                         "③ 后端 <code>server.py</code> 新增 <code>Bridge._pan_later(dx, dy)</code> 合帧累加器：<code>canvas.pan</code> 与兼容的 <code>pan.x/pan.y</code> 全部先进累加器，<strong>两次主线程抽干之间收到的位移合并成一次 <code>b.canvas_pan(sx, sy)</code></strong>，且 <code>_push_state</code> 广播时若 <code>toolkit</code> 还是同一份缓存对象（<code>is</code> 判断，O(1)）就省略不推（单发新连接 <code>_push_state(conn)</code> 仍带全量）；"
+                         "④ 后端 <code>_toolkit_state()</code> 改为自适应 TTL：面板 2 秒内刚操作过工具箱（<code>_topt_cmd</code> 设 <code>_tk_hot_until</code>）用 <code>0.12s</code> 保证跟手，平时空闲用 <code>0.45s</code>，把 GUI 线程上的 Qt 控件树遍历从约 6 次/秒降到约 2 次/秒。<strong>附带收益（弱网抗抖）</strong>：<code>_pan_later</code> 在入口层按主线程拍子合批，Wi-Fi 抖动后一次性涌来的几十条 pan 消息会被合并成一拍里的一次 <code>canvas_pan</code>，不会瞬间打一串小跳变。",
+                       ])
+                     + P("验证：纯 Python 单测（Bridge 30 条 pan 合批为 1 次 <code>canvas_pan(50, 40)</code>、非 pan 的 <code>brush.step</code> 不受影响、广播去重与直连全量）全部通过；隔离 mock + 无头 Chrome CDP 9/9 通过——按住抓手拖动 640ms 期间在<strong>松手前</strong>发出 40 次 <code>canvas.pan</code>、0 次 <code>brush.step</code>，同时工具箱 DOM 变更记录为 <strong>0</strong>；内容真变化时正常产生 DOM 更新，同内容再喂 <code>takeRecords()</code> 为 0。"))
+                + CO("tip", "历史色彩去重与「重用置顶」（0.1.1-fresh-1231 新增修复）",
+                     P("有用户截图反馈：五合一右侧历史色带里同一个橘红色同时占了第 2、3、6 格，占位置还难看，要求「同一个颜色再次选中并使用后提到最上头、下面不再留记录」。"
+                       "原因在 Krita 原生 <code>KisColorHistory</code> 模型本身会在换色重画时把新用色插到第 0 格，但<strong>保留更靠下的旧重复项</strong>；而旧 <code>_hist_sync</code> 对原生列表是「顺序照抄」，于是重复色一路同步进 kritarc 和前端。")
+                     + UL([
+                         "<strong>纯函数合并去重 <code>_merge_hist(cur, old, limit=64)</code>（backends.py 顶部，模块级便于脱离 Krita 单测）</strong>：按顺序遍历 <code>cur</code>（原生列表，最新在前）再遍历 <code>old</code>（kritarc 旧存档），用 <code>_rgb_near(item, m)</code>（默认容差 2，兼容 8 位色彩空间来回换算差 1~2）判断是否已有近似色，<strong>只保留第一次出现的那一份</strong>，其余重复项直接丢弃。",
+                         "<strong>为什么「重用必然置顶」</strong>：Krita 的 <code>sigFGColorUsed</code> 只在「当前前景色自上次用过之后变过、且真画完一笔」时才触发并把颜色插进原生模型第 0 格——用户「再次选中之前那个颜色并画一笔」必然满足前景色改变，原生第 0 格就是这个色；经 <code>_merge_hist</code> 保留首次出现后它稳居第 0 格（右侧竖色带 <code>flex-direction: column</code> 的索引 0 即<strong>最上头第 1 格</strong>），下面所有旧重复项同时消失。而「光在色带上点一下不换别色直接画同色」时它本来就在第 0 格，依然满足置顶不重复。",
+                         "<strong>三个收口点统一去重，且保证落盘幂等</strong>：<code>_pal_hist_store</code>（kritarc 唯一写入口）内部调 <code>_merge_hist(lst, [])</code>；<code>_pal_hist</code> 从 kritarc 读出后也过一次去重；<code>_hist_sync</code> 先算 <code>merged = _merge_hist(cur, old)</code> 再与 <code>old</code> 比较，<code>merged != old</code> 才写 kritarc——因为 <code>old</code> 本身已去重，所以即使 <code>cur</code> 原生列表永远带重复，<code>merged</code> 也与 <code>old</code> 相等，<strong>首次清理后不再产生任何写盘，绝不会 12Hz 反复写 kritarc</strong>（单测连跑 10 次断言 writeSetting 零增量）。",
+                         "<strong>生效范围与不动的边界</strong>：前端 <code>state.pal.hist</code> 与只读接口 <code>pal.get('*hist')</code> 都统一从 <code>_pal_hist()</code> 取数，所以五合一右侧历史色带、色板模块的历史页自动共用去重后的列表。<strong>只清理 Kriboard 自己的历史记录（kritarc 内 JSON），不修改也不写 Krita 原生 KisColorHistory 控件/模型</strong>——用户电脑 Krita 自己的历史色排完全不受干扰。",
+                     ]))
             ),
         },
         {

@@ -29,7 +29,7 @@ except ImportError:  # 允许在 Krita 外被 import（开发/测试用）
     QIcon = None
     AVAILABLE = False
 
-PLUGIN_VERSION = "0.1.0-fresh"
+PLUGIN_VERSION = "0.1.1-fresh-1231"
 
 
 class KriboardExtension(Extension):

@@ -41,7 +41,8 @@
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v010fresh">0.1.0-fresh 鲜行版 · 最新正式版</a>
+    <a href="#v011fresh1231">0.1.1-fresh-1231 · 最新正式版</a>
+    <a href="#v010fresh">0.1.0-fresh 鲜行版 12-25</a>
     <a href="#v002enh1219">0.0.2-beta-enhance-1219 12-19</a>
     <a href="#v002enh">0.0.2-beta-enhance 12-18</a>
     <a href="#v002p1">0.0.2-beta 补丁 12-16</a>
@@ -52,9 +53,32 @@
   </aside>
 
   <div class="prose">
-    <h2 id="v010fresh">0.1.0-fresh（鲜行版 · 2026-12-25 · 最新正式版）</h2>
+    <h2 id="v011fresh1231">0.1.1-fresh-1231（2026-12-31 · 最新正式版 · 修复更新）</h2>
     <div class="logmeta">
-      <span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF">最新正式版 · 鲜行版</span>
+      <span class="vpill" style="border-color:rgba(95,211,141,.5);color:#8CE8B3">最新正式版 · 修复更新</span>
+      <span class="datepill">插件 0.1.1-fresh-1231 · 前端 20261231-152 · 安卓 0.1.1-fresh-1231 · v73 · 后端协议 0.4.2</span>
+    </div>
+    <p style="margin-top:14px">本版是 <code>0.1.0-fresh</code>（鲜行版）上的补丁更新，版本号定为 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>）：既保留 <code>-fresh-1231</code> 后缀与「修复更新」性质，又让小版本号进一位到 <code>0.1.1</code>，使正在运行 <code>0.1.0-fresh</code> 的用户电脑上旧版更新检查脚本也能正确判定为更新并弹出提醒卡（已用 v0.1.0-fresh tag 中的旧 <code>updatecheck.py</code> 实测 <code>is_newer</code> 为 True；此前忽略过 0.1.0-fresh 的用户也不会被屏蔽）。</p>
+    <div class="lg" style="border-left:3px solid #FFB84D;background:rgba(255,184,77,.06);margin:12px 0">
+      <p style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>新版安卓包 <code>kriboard-0.1.1-fresh-1231.apk</code>（versionCode 73，versionName <code>0.1.1-fresh-1231</code>）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。电脑装完 zip 后请<b>完全退出 Krita 再启动一次</b>，后端平移合帧、历史去重与版本比较改动才会在内存里生效。iPhone / iPad 与鸿蒙用户直接用浏览器连地址即可（<a href="ios.html">iOS 纯图教程</a> / <a href="harmony.html">鸿蒙纯图教程</a>）。</span></p>
+    </div>
+    <ul style="line-height:1.8">
+      <li><strong>抓手平移跟手与弱网合帧优化</strong>：前端 <code>handModule</code> 改为单帧发一条 <code>canvas.pan {dx, dy}</code>（不再拆成 <code>brush.step pan.x/pan.y</code> 两包）；工具箱前端 <code>applySnapshot</code> 增加快照内容签名短路，12Hz 心跳不变时零 DOM 改动；后端 <code>server.py</code> 新增 <code>Bridge._pan_later</code> 把同一拍收到的位移累加合并成一次 <code>canvas_pan</code>（<code>pan.x/pan.y</code> 兼容路径同样并入），同时 <code>_toolkit_state</code> 改自适应缓存 TTL（交互热期 0.12s、空闲 0.45s）、周期广播在缓存未变时省略 toolkit 负载。既能减轻 Krita GUI 线程负载让画布重绘不再被饿死，也能把弱网抖动后瞬间涌来的位移流合并平滑掉。</li>
+      <li><strong>历史色彩去重与重用置顶</strong>：修复五合一右侧历史色带（以及色板模块历史页）里同一个颜色重复占格的问题。新增模块级纯函数 <code>_merge_hist(cur, old, limit=64)</code>，用 <code>_rgb_near</code>（容差 2）合并近似重复项、只保留第一次出现。再次选中某个旧颜色并画一笔时原生历史把它放在最前，去重后它出现在色带第 1 格（最上头），下面旧记录自动消失；仅光点色块只换前景色、不动顺序。落盘统一走 <code>_pal_hist_store</code> 去重且 <code>_hist_sync</code> 先算去重结果再比较幂等，绝不反复写 kritarc；只清理 Kriboard 历史记录，不改 Krita 原生 <code>KisColorHistory</code> 控件。</li>
+      <li><strong>版本比较规则补齐</strong>：<code>updatecheck.version_key</code> 对非 beta/enhance 后缀末尾的 <code>-(\d+)$</code> 返回 <code>(core, 4, N)</code>，使本机新版本今后能继续识别 <code>0.1.1-fresh-1232</code> 之类日期后缀补丁；<code>0.1.1-fresh-1231</code> 的 <code>classify</code> 为 <code>fix</code>（修复更新），<code>apply_ignore</code> 按精确版本号比对忽略项。</li>
+      <li><strong>APP 版本名桥接</strong>：<code>MainActivity.java</code> 新增 <code>KBNative.appVersionName()</code>，前端新增 <code>appVerLabel()</code>，设置页「版本与更新」APP 行与壁纸页运行环境显示真实 <code>versionName</code>（<code>0.1.1-fresh-1231 · v73</code>）与 <code>versionCode</code>，不再硬编码 <code>beta3</code>。</li>
+    </ul>
+    <div class="btnrow" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+      <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/Kriboard-in-PC-0.1.1-fresh-1231.zip">下载插件 zip（373.8 KB）</a>
+      <a class="btn ghost" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk">下载安卓 APK（124.8 KB）</a>
+      <a class="btn ghost" href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.1.1-fresh-1231">GitHub Release 详情 →</a>
+      <a class="btn ghost" href="manual.html">用户手册</a>
+      <a class="btn ghost" href="developer.html">开发者文档</a>
+    </div>
+
+    <h2 id="v010fresh">0.1.0-fresh（鲜行版 · 2026-12-25）</h2>
+    <div class="logmeta">
+      <span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF">历史正式版 · 鲜行版</span>
       <span class="datepill">插件 0.1.0-fresh · 前端 20261225-150 · 安卓 0.1.0-fresh · v72 · 后端协议 0.4.2</span>
     </div>
     <p style="margin-top:14px">后缀 <code>-fresh</code> 的中文名定为<strong>「鲜行版」</strong>：五合一套件与工具箱+选项套件首次正式发布到 GitHub Releases。内置更新检查会把 0.1.0-fresh 识别为比旧版 1219 更新的版本并正常提醒（前端内嵌弹窗 <code>updatecheck.py</code> 版本比较键已实测验证）。</p>

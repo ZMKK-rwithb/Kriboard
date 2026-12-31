@@ -494,11 +494,12 @@
       if (!ix && !iy) return;
       accX -= ix; accY -= iy;          // 不足一像素的余量必须留着
       lastAt = Date.now();
-      // 走 brush.step 这条已有的增量通道：server.py 的 op 表不热重载，
-      // 新加一条 op 就得重启 Krita，画布上还有没保存的东西。
-      // 后端把它分流到画布滚动条，不碰笔刷。
-      if (ix) ctx.link.send('brush.step', { k: 'pan.x', d: ix });
-      if (iy) ctx.link.send('brush.step', { k: 'pan.y', d: iy });    }
+      // 走 canvas.pan 一条消息把 x/y 一起发（1219 起 server.py 就有这个 op），
+      // 后端直接调 canvas_pan(dx, dy)，比拆成 pan.x / pan.y 两条 brush.step
+      // 少一半网络帧和排队的 setValue，斜向推也不会先动 X 再动 Y。
+      // 旧后端同样支持 canvas.pan，前端热刷新后立即生效，不用重启 Krita。
+      ctx.link.send('canvas.pan', { dx: ix, dy: iy });
+    }
 
     var dragging = false, pid = null;
     var lastX = 0, lastY = 0, sumX = 0, sumY = 0;

@@ -112,6 +112,26 @@ def _rgb_near(a, b, tol=2):
         return False
 
 
+def _merge_hist(cur, old, limit=64):
+    """合并原生历史与 kritarc 历史（保持「最新用过的排最前」顺序）并去重。
+
+    同一个颜色再次被使用后，原生历史把它放在最前；若原列表/旧存档里还留着旧的重复色，
+    这里只保留第一次出现的那一份，后面的重复记录直接丢弃，不占格子也不重复显示。
+    """
+    merged = []
+    for src in (cur or [], old or []):
+        for c in src:
+            if len(merged) >= limit:
+                return merged
+            try:
+                item = [int(c[0]), int(c[1]), int(c[2])]
+            except (TypeError, ValueError, IndexError):
+                continue
+            if not any(_rgb_near(item, m) for m in merged):
+                merged.append(item)
+    return merged
+
+
 RANGES = {
     "size": [1, BRUSH_SIZE_MAX],
     "opacity": [0, 100],
@@ -2254,23 +2274,19 @@ class KritaBackend(BaseBackend):
         try:
             raw = Krita.instance().readSetting("kriboard", PAL_HIST_KEY, "[]") or "[]"
             arr = json.loads(raw) if isinstance(raw, str) else raw
-            for c in (arr or [])[:64]:
+            for c in (arr or []):
                 if isinstance(c, (list, tuple)) and len(c) >= 3:
                     out.append([int(c[0]), int(c[1]), int(c[2])])
         except Exception:  # noqa: BLE001
             out = []
+        out = _merge_hist(out, [])
         self._pal_hist_val = out
         self._pal_hist_at = now
         return list(out)
 
     def _pal_hist_store(self, lst):
-        """历史色彩唯一的落盘口：收口成 0~255 整数、上限 64、写 kritarc、刷缓存。"""
-        out = []
-        for c in (lst or [])[:64]:
-            try:
-                out.append([int(c[0]), int(c[1]), int(c[2])])
-            except (TypeError, ValueError, IndexError):
-                continue
+        """历史色彩唯一的落盘口：收口成 0~255 整数、去重保留最新、上限 64、写 kritarc、刷缓存。"""
+        out = _merge_hist(lst, [])
         try:
             Krita.instance().writeSetting("kriboard", PAL_HIST_KEY, json.dumps(out))
         except Exception:  # noqa: BLE001
@@ -2379,8 +2395,8 @@ class KritaBackend(BaseBackend):
     def _hist_sync(self):
         """把 Krita 原生历史色彩同步进 kriboard 的历史（每次 snapshot 调一次，在主线程跑）。
 
-        * 原生列表非空 → 历史 = 原生列表（顺序照抄）+ kritarc 里以前真用过、
-          这轮还没重新用到的旧颜色（跨会话保留）；
+        * 原生列表非空 → 历史 = 原生列表在前 + kritarc 里旧颜色在后合并，
+          按「近似的只留第一次（最新）出现」去重：同一颜色再用一次会置顶且不留旧记录；
         * 本会话里见过原生非空、现在却空了 → 用户在 Krita 点了「清空历史色彩」，这边跟着清；
         * 刚重启 Krita 原生本来就是空的 → 不动 kritarc，历史继续显示以前的记录。
         """
@@ -2402,11 +2418,7 @@ class KritaBackend(BaseBackend):
         if cur:
             self._hist_has_seen = True
             old = self._pal_hist()
-            merged = [list(c) for c in cur]
-            for c in old:
-                if not any(_rgb_near(c, n) for n in cur):
-                    merged.append([int(c[0]), int(c[1]), int(c[2])])
-            merged = merged[:64]
+            merged = _merge_hist(cur, old)
             if merged != old:
                 self._pal_hist_store(merged)
         elif self._hist_has_seen:
@@ -3616,6 +3628,7 @@ class KritaBackend(BaseBackend):
             self._tk_state_ready = True
             self._tk_cache = None
             self._tk_cache_at = 0.0
+            self._tk_hot_until = 0.0
             self._tk_wmap = {}
             self._tk_png_cache = {}
             self._tk_label_colors = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e91e63", "#95a5a6"]
@@ -3853,7 +3866,12 @@ class KritaBackend(BaseBackend):
         """当前工具箱 + 工具选项快照（仅可见控件，按屏幕真实视觉顺序聚合为行/段）。"""
         self._topt_init_state()
         now = time.monotonic()
-        if self._tk_cache is not None and (now - self._tk_cache_at) < 0.16:
+        # 自适应缓存 TTL：刚从面板点过工具/调过参数后的 2 秒内用 0.12s 快刷保证跟手；
+        # 平时空闲心跳放宽到 0.45s（约 2 次/秒），避免 12Hz 快照在 Krita 主线程上每秒
+        # 6 次遍历上百个 Qt 工具选项控件（mapToGlobal 还会触发 Qt 布局与重绘调度），
+        # 把抓手滚动条更新挤得只能在松手后才来得及画出来。
+        ttl = 0.12 if now < getattr(self, "_tk_hot_until", 0.0) else 0.45
+        if self._tk_cache is not None and (now - self._tk_cache_at) < ttl:
             return self._tk_cache
 
         import weakref
@@ -4692,6 +4710,8 @@ class KritaBackend(BaseBackend):
 
     def _topt_cmd(self, action, value):
         self._topt_init_state()
+        # 标记接下来 2 秒处于交互热期：工具箱快照走 0.12s 短缓存，调参数反馈更快
+        self._tk_hot_until = time.monotonic() + 2.0
         if action == "select":
             tid = str((value or {}).get("id") if isinstance(value, dict) else value or "")
             return self._toolbox_select(tid)

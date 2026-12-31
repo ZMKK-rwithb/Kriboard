@@ -72,7 +72,8 @@ def version_key(v):
     同一核心版本（0.0.2）下的先后：
         beta < 正式 < enhance < -数字（修复；带日期尾巴的 enhance 修复也排在这一档）
     例：0.0.2-beta < 0.0.2-beta2 < 0.0.2 < 0.0.2-1 < 0.0.2-beta-enhance-1219；
-        0.0.2-beta-enhance < 0.0.2-beta-enhance-1219。
+        0.0.2-beta-enhance < 0.0.2-beta-enhance-1219；
+        0.1.1-fresh < 0.1.1-fresh-1231 < 0.1.1-fresh-1232。
     """
     s = normalize(v).lower()
     m = re.match(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?(.*)$", s)
@@ -92,6 +93,10 @@ def version_key(v):
     if rest.startswith("beta"):
         tail = re.search(r"(\d+)$", rest)
         return (core, 0, int(tail.group(1)) if tail else 0)
+    # 带日期尾巴的后缀（如 0.1.1-fresh-1231）：排在不带日期尾巴的同后缀（0.1.1-fresh）之后
+    tail = re.search(r"-(\d+)$", rest)
+    if tail:
+        return (core, 4, int(tail.group(1)))
     return (core, 4, 0)
 
 

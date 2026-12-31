@@ -58,8 +58,8 @@ def build_developer_args():
     foot = (
         '<div class="foot-meta">'
         '<p><strong>Kriboard 开发者文档</strong> · 面向开发者与二次创作者 · 对应源码主线：线上正式插件 '
-        '<code>0.1.0-fresh</code>（鲜行版，2026-12-25 正式发布）· 当前线上前端构建 <code>20261225-150</code>。'
-        '0.1.0 随 0.1.0-fresh 鲜行版已发布到 GitHub Releases。</p>'
+        '<code>0.1.1-fresh-1231</code>（鲜行版 1231 修复更新，2026-12-31 正式发布）· 当前线上前端构建 <code>20261231-152</code>。'
+        '0.1.0 主线自 0.1.0-fresh（2026-12-25）起已发布，当前线上正式版已更新为 0.1.1-fresh-1231。</p>'
         '<p>开源许可：Unlicense（公共领域；Krita 宿主 API 边界见正文说明） · 仓库：'
         '<a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub - ZMKK-rwithb/Kriboard</a>'
         ' · 普通用户请看 <a href="manual.html">使用手册（用户版）</a></p>'

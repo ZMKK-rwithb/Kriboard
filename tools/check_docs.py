@@ -268,8 +268,8 @@ def group_facts(errors, texts):
         for kw in ["五合一", "工具箱", "长按 2 秒", "0.5 秒", "添加到主屏幕", "Unlicense"]:
             if kw not in manual:
                 errors.append("manual.html 缺少用户关键事实关键词：%s" % kw)
-        if "0.1.0-fresh" not in manual:
-            errors.append("manual.html 缺少 0.1.0-fresh 鲜行版正式版标识")
+        if "0.1.1-fresh-1231" not in manual:
+            errors.append("manual.html 缺少 0.1.1-fresh-1231 正式版标识")
         if "尚未发布到 GitHub Releases" in manual:
             errors.append("manual.html 仍含过时的 0.1.0「尚未发布到 GitHub Releases」旧说明")
         for anchor in ("u-ios", "u-harmony", "u-mod-five", "u-mod-toolkit"):
@@ -327,18 +327,20 @@ def group_site_special(errors, texts):
         for h in ('href="manual.html"', 'href="developer.html"'):
             if h not in idx:
                 errors.append("index.html 缺少链接 %s" % h)
-        for ver_need in ("v0.1.0-fresh", "Kriboard-in-PC-0.1.0-fresh.zip", "kriboard-0.1.0-fresh.apk"):
+        for ver_need in ("v0.1.1-fresh-1231", "Kriboard-in-PC-0.1.1-fresh-1231.zip", "kriboard-0.1.1-fresh-1231.apk"):
             if ver_need not in idx:
                 errors.append("index.html 缺少当前正式版下载标识：" + ver_need)
         if "Kriboard-in-PC-0.0.2-beta-enhance-1219.zip" in idx:
             errors.append("index.html 下载按钮仍指向旧版 1219 zip")
+        if "releases/download/v0.1.0-fresh/" in idx:
+            errors.append("index.html 存在仍指向 0.1.0-fresh 旧下载地址的链接")
         for bad in ("10 种模块", "10 种 ", "十个模块逐个", "10 module"):
             if bad in idx:
                 errors.append("index.html 仍含过时模块数宣传语：%r（当前主线为 12 种模块）" % bad)
 
     chg = texts.get("docs/changelog.html")
     if chg is not None:
-        for kw in ("0.0.2-beta-enhance-1219", "0.1.0-fresh", "最新正式版"):
+        for kw in ("0.0.2-beta-enhance-1219", "0.1.1-fresh-1231", "最新正式版"):
             if kw not in chg:
                 errors.append("changelog.html 缺少版本标识：%s" % kw)
         if "尚未发布到 GitHub Releases" in chg:

@@ -402,13 +402,22 @@ public class MainActivity extends Activity {
                 });
             }
 
-            // 设置页显示 APP 版本用（versionName 固定 beta3，versionCode 每版递增）
+            // 设置页显示 APP 版本用：versionCode 每版递增，versionName 直接回真实版本字符串
             @android.webkit.JavascriptInterface
             public int appVersionCode() {
                 try {
                     return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
                 } catch (Exception e) {
                     return 0;
+                }
+            }
+
+            @android.webkit.JavascriptInterface
+            public String appVersionName() {
+                try {
+                    return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                } catch (Exception e) {
+                    return "";
                 }
             }
         }, "KBNative");

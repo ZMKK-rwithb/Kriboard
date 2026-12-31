@@ -50,7 +50,7 @@ def build_manual_args():
 
     foot = (
         '<div class="foot-meta">'
-        '<p><strong>Kriboard 使用手册</strong> · 面向普通用户与画画人 · 对应插件线上正式版 0.1.0-fresh（鲜行版，2026-12-25 发布，前端构建 20261225-150）。</p>'
+        '<p><strong>Kriboard 使用手册</strong> · 面向普通用户与画画人 · 对应插件线上正式版 0.1.1-fresh-1231（鲜行版 1231 修复版，2026-12-31 发布，前端构建 20261231-152）。</p>'
         '<p>开源许可：Unlicense（公共领域） · 发现问题或想提建议：<a href="https://github.com/ZMKK-rwithb/Kriboard/issues" target="_blank" rel="noopener">GitHub Issues</a></p>'
         '</div>'
     )

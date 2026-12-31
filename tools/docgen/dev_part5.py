@@ -194,7 +194,7 @@ function softCurve(x) {
                 "title": "纯 WebView 薄壳：为什么不打包前端 assets、KBNative 桥与屏幕常亮",
                 "kw": ["WebView", "LOAD_NO_CACHE", "FLAG_KEEP_SCREEN_ON", "SharedPreferences", "KBNative", "assets"],
                 "body": (
-                    P("如果你解压现在的正式版 APK（<code>kriboard-0.1.0-fresh.apk</code>）看里面的 <code>assets/</code> 目录——<strong>它是空的</strong>，里面没有一行 HTML、JS 或 CSS。这不是打包漏了，而是刻意这么设计的。")
+                    P("如果你解压现在的正式版 APK（<code>kriboard-0.1.1-fresh-1231.apk</code>）看里面的 <code>assets/</code> 目录——<strong>它是空的</strong>，里面没有一行 HTML、JS 或 CSS。这不是打包漏了，而是刻意这么设计的。")
                     + CO("why", "为什么 APK 里坚持一个前端文件都不打包？",
                          P("如果把 HTML/JS 打进 APK 的 <code>assets/</code> 里，那用户每次我们改一个模块颜色、加一个五合一按钮，都<strong>必须重新下载安装一次 APK</strong>。"
                            "而现在前端全部由电脑上的 Krita 插件 HTTP 服务实时发出来：WebView 加载的是电脑 IP 上的 <code>http://192.168.x.x:8765/</code> 页面。"
@@ -295,7 +295,7 @@ function softCurve(x) {
                     ])
                     + CO("warn", "输出文件名差异 & .gitignore：别拿错包、别丢签名一致性",
                          UL([
-                             "脚本固定输出的文件叫 <code>android/kriboard.apk</code>；而发布到 GitHub Releases 和官网下载按钮引用的正式附件名是 <strong><code>kriboard-0.1.0-fresh.apk</code></strong>——发 Release 时要把 <code>kriboard.apk</code> <strong>复制并改名成 <code>kriboard-0.1.0-fresh.apk</code></strong> 再上传（APP 内更新提醒和官网下载链接认的是这个文件名）。",
+                             "脚本固定输出的文件叫 <code>android/kriboard.apk</code>；而发布到 GitHub Releases 和官网下载按钮引用的正式附件名是 <strong><code>kriboard-0.1.1-fresh-1231.apk</code></strong>——发 Release 时要把 <code>kriboard.apk</code> <strong>复制并改名成 <code>kriboard-0.1.1-fresh-1231.apk</code></strong> 再上传（APP 内更新提醒和官网下载链接认的是这个文件名）。",
                              "<code>.gitignore</code> 忽略了 <code>android/*.apk</code>，仓库 <code>android/</code> 目录下可能堆着以前测试留下的好几个历史 APK——在文件夹里手动翻包时看清文件大小、修改时间和 <code>versionCode</code>，别顺手拿了上周的测试包发出去。",
                              "<strong>覆盖安装与签名一致</strong>：安卓只允许「相同签名证书」的 APK 覆盖安装。换电脑或删了 <code>keystore/kriboard.jks</code> 重建后签名变了，老用户直接覆盖安装会报「签名冲突」装不上，必须先卸载旧 APK 再装新的（卸载前提醒用户导出或记住自定义配置）。发版时要保持 keystore 一致。",
                          ]))
@@ -404,7 +404,7 @@ def make_plugin_zip(src_pkg_dir, desktop_file, out_zip):
                     + P("外壳源码注释里写着一段血泪背景：以前平板或主屏幕书签把旧面板页面死死缓存住——<strong>「改了七八版界面上一点变化都没有」</strong>，用户明明升级了插件，手机打开还是三个月前的界面，作者背了好多锅。")
                     + P("现在三道防线一起上，把浏览器/WebView 缓存旧 HTML 和旧 JS 的路彻底堵死：")
                     + OL([
-                        "<strong>外壳 <code>var VER</code> + 毫秒随机串拼 iframe URL</strong>：<code>web/index.html:33</code> 定义 <code>var VER = '20261225-150';</code>，外壳加载 iframe 的代码（第 133 行）写的是："
+                        "<strong>外壳 <code>var VER</code> + 毫秒随机串拼 iframe URL</strong>：<code>web/index.html:33</code> 定义 <code>var VER = '20261231-152';</code>（线上 0.1.1-fresh-1231 正式包内即 <code>20261231-152</code>），外壳加载 iframe 的代码（第 133 行）写的是："
                         "<code>frame.src = 'app.html?v=' + VER + '&amp;r=' + Date.now();</code>。<code>?v=</code> 版本号负责版本变更标识，<code>&amp;r=时间戳</code> 每次打开外壳都换一个<strong>全新的毫秒随机查询串</strong>——对浏览器来说每次打开都是一个从未见过的 URL，想拿本地旧缓存都匹配不上。",
                         "<strong><code>app.html</code> 内 15 处资源 <code>?v=</code> 同步构建号</strong>：外壳把 <code>app.html</code> 拉成最新的还不够，如果 <code>app.html</code> 里引用的 <code>toolkit.js</code> 还是旧 <code>?v=旧号</code>，JS 文件照样吃缓存！"
                         "所以每次构建升号都把 <code>app.html</code> 里 1 个 CSS <code>?v=</code>、1 个 <code>&lt;span id=\"ver\"&gt;</code> 显示文本、13 个 JS <code>?v=</code> 全部同步成同一个构建号（例如全局精确替换旧构建号 → <code>20261224-147</code>（先断言 <code>app.html</code> 15 处、<code>index.html</code> 1 处））。",
@@ -471,7 +471,7 @@ function activeRot() {
                         ["<code>#dot</code>", "连接状态圆点", "颜色随连接状态变化：已连接 / 重连中 / 未连接"],
                         ["<code>#connTxt</code>", "状态文字", "断线自动重连时显示「<strong>重连中</strong>」；多次重连失败仍连不上显示「<strong>未连接</strong>」"],
                         ["<code>#rtt</code>", "往返延迟毫秒数（如 <code>18 ms</code>）", "收 <code>ping/pong</code> 心跳计算的链路 RTT 显示在这里（<code>link.on('rtt', ...)</code> 更新文本）"],
-                        ["<code>#ver</code>", "构建号胶囊（11px 粗体小字，显示如 <code>20261225-150</code>）", "显示当前前端构建号——用户报 bug 截图里看一眼这串数字就知道他跑的是哪一版前端"],
+                        ["<code>#ver</code>", "构建号胶囊（11px 粗体小字，显示如 <code>20261231-152</code>）", "显示当前前端构建号——用户报 bug 截图里看一眼这串数字就知道他跑的是哪一版前端"],
                         ["<code>#btnReset</code>", "「重置」按钮（类 <code>.only-edit</code>）", "<strong>只在编辑态显示</strong>：靠 CSS 配合 <code>body.editing</code> 控制显隐，非编辑态隐藏防止手滑一点把摆好的布局重置了。点击走恢复标准布局确认流程"],
                         ["<code>#btnFull</code>", "全屏按钮（四角箭头 SVG）", "安卓、鸿蒙、桌面浏览器直接调全屏 API 切换；<strong>iOS 上点击弹出「请用 Safari 分享 → 添加到主屏幕」指引</strong>（<code>KB.fs</code> 封装全屏状态与操作）"],
                         ["<code>#btnSet</code>", "设置按钮（⚙ 齿轮图标）", "打开设置页（14 个分区那一大页，<code>renderSettings</code> 渲染）"],
@@ -534,7 +534,7 @@ function activeRot() {
                          "「断开连接」按钮：点击先弹 <code>askConfirm</code>，确认后分两条路：<br>① 存在 <code>window.KBNative.openSetup</code>（跑在 APK 壳里）→ 调 <code>KBNative.openSetup()</code> 切回 Java 原生三按钮连接页（蓝牙连接 / 有线连接 / 无线地址），换电脑或换连接方式；<br>② 纯网页浏览器（无 KBNative）→ 执行 <code>location.reload()</code> 重新加载当前 URL 重连当前 IP:端口（纯网页没有原生连接页可回，想换 IP 要在浏览器地址栏改地址或换书签）<br>下方 <code>setmeta</code> 行直接读顶栏 <code>#rtt</code> 文本显示当前网络延迟",
                          "弹确认原文：「断开后回到连接页，可以换 Wi-Fi、USB 或蓝牙。」确认按钮文字「断开」；断开只是离开当前地址回连接页，<strong>电脑上的 Krita 完全不受影响</strong>"],
                         ["<strong>第 13 区 · 版本与更新</strong>",
-                         "① 三行版本信息（<code>verRow</code> 渲染）：<code>插件</code> = <code>ctx.plugin</code>（welcome 推来的 <code>PLUGIN_VERSION</code>）；<code>构建</code> = 顶栏 <code>#ver</code> 文本（当前 <code>20261225-150</code>）；<code>APP</code> = 仅当 <code>appVerCode()</code> 非空（在 APK 里）显示 <code>'beta3 · v' + code</code>（如 <code>beta3 · v71</code>）；<br>② 更新状态四态机（下方列 CODE/列表详述）；③ 更新卡含性质标签（<code>常规更新</code> 蓝 / <code>修复更新</code> 绿 / <code>增强版</code> 金）",
+                         "① 三行版本信息（<code>verRow</code> 渲染）：<code>插件</code> = <code>ctx.plugin</code>（welcome 推来的 <code>PLUGIN_VERSION</code>）；<code>构建</code> = 顶栏 <code>#ver</code> 文本（当前 <code>20261231-152</code>）；<code>APP</code> = 仅当 <code>appVerCode()</code> 非空（在 APK 里）显示 <code>appVerLabel() + ' · v' + code</code>（v73 起 <code>KBNative.appVersionName()</code> 回真实 versionName，如 <code>0.1.1-fresh-1231 · v73</code>；旧壳无此桥方法时 v72 回退显示 <code>0.1.0-fresh</code>、其余回退 <code>beta3</code>）；<br>② 更新状态四态机（下方列 CODE/列表详述）；③ 更新卡含性质标签（<code>常规更新</code> 蓝 / <code>修复更新</code> 绿 / <code>增强版</code> 金）",
                          "手动「检查更新」按钮发 WS <code>{op:'update.check'}</code> 唤醒后端立刻查。有新版且未被忽略时，版本卡下方两列按钮：<strong>「查看更新提醒」</strong>（<code>showUpd(true)</code> 手动打开提醒卡）与<strong>「忽略本次更新」/「取消忽略」</strong>（调 <code>setUpdIgnored</code>）。更新卡 <code>#upd</code> 底部新增 <code>#updIgnore</code> 按钮（<code>app.html</code> 里 <code>.upd-ignore-btn</code>，与 <code>#updOk</code> 并排）。官网网址另在设置最底部第 14 区提供"],
                         ["<strong>第 14 区 · 官网</strong>",
                          "显示官网完整网址 <code>https://zmkk-rwithb.github.io/Kriboard/</code>（<code>.siteurlbox / .siteurltxt</code>，<code>user-select:all</code>），下面两列按钮「复制网址」（<code>copyText()</code>）与「打开官网 ↗」（<code>&lt;a target='_blank' rel='noopener'&gt;</code>）",
@@ -726,22 +726,22 @@ await launch(1440, 900, pageUrl('manual.html'));""")
             {
                 "id": "d-maint-versions",
                 "title": "版本号精确位置、构建号升号方法与 0.1.0 已发布现状",
-                "kw": ["PLUGIN_VERSION", "20261224-145", "20261219-134", "versionCode", "beta3", "kriboard-0.1.0-fresh.apk", "0.1.0 已发布"],
+                "kw": ["PLUGIN_VERSION", "20261224-145", "20261219-134", "versionCode", "beta3", "kriboard-0.1.1-fresh-1231.apk", "0.1.0 已发布"],
                 "body": (
                     P("项目里「版本」其实分三层，用户问「你这是什么版本」时可能指其中任何一个，所以设置页「版本与更新」特意把三行分开显示（插件 / 构建 / APP）。发版或大改本地构建时，下面这几处必须对齐：")
                     + T(["版本层", "精确文件与位置", "当前值（区分线上与本地）与用途"], [
-                        ["Python 插件版本号", "<code>krita/kriboard/__init__.py</code> 第 32 行附近：<code>PLUGIN_VERSION = \"...\"</code>", "<strong>当前为 <code>\"0.0.2-beta-enhance-1219\"</code></strong>（线上正式版 2026-12-19 发布，<code>server.py</code> 导入它做更新比较基准）。决定：① 面板「插件」版本与更新提醒比较；② 插件 zip 文件名 <code>Kriboard-in-PC-&lt;version&gt;.zip</code>；③ <code>welcome</code> 帧的 <code>plugin</code> 字段"],
-                        ["前端构建号（本地开发线）", "① <code>krita/kriboard/web/app.html</code> 共 <strong>15 处</strong>：1 个 CSS <code>&lt;link href=\"css/app.css?v=...\"&gt;</code> + <code>&lt;span id=\"ver\"&gt;</code> 文本 + 13 个 <code>&lt;script src=\"js/...?v=...\"&gt;</code>；<br>② <code>krita/kriboard/web/index.html</code> 第 33 行附近：<code>var VER = '...';</code>", "线上已发布构建是 <code>20261219-134</code>；本地 #78 滑动修复后是 <code>20261223-144</code>；<strong>当前本地最新构建是 <code>20261225-150</code></strong>（含五合一独立色带色板、右下角缩放重写、套件面板预设、画面大小滑块、忽略本次更新与官网网址）。升号最稳的做法是用脚本把旧构建号字符串精确全局替换为新构建号（先断言旧串出现次数符合预期：app.html 15 次、index.html 1 次），一处不漏"],
-                        ["安卓 APK 原生版本", "<code>android/AndroidManifest.xml</code> 的 <code>android:versionCode</code> 与 <code>android:versionName</code>", "当前线上 APK 为 <code>versionCode=\"71\"</code>、<code>versionName=\"beta3\"</code>（面板显示 <code>beta3 · v71</code>，桥函数 <code>KBNative.appVersionCode()</code> 返回整数 71）"],
-                        ["APK 文件名（最容易拿错的点）", "打包脚本固定输出 vs Releases 正式附件名", "<code>android/build.sh</code> 固定输出 <code>android/kriboard.apk</code>；GitHub Releases 正式附件和官网下载按钮指向的是 <strong><code>kriboard-0.1.0-fresh.apk</code></strong>！打包后要复制改名为 <code>kriboard-0.1.0-fresh.apk</code> 再上传（同名替换 Release 资产时先 DELETE 旧 asset 再上传新文件，不能直接覆盖）"],
+                        ["Python 插件版本号", "<code>krita/kriboard/__init__.py</code> 第 32 行附近：<code>PLUGIN_VERSION = \"...\"</code>", "<strong>当前线上正式版为 <code>\"0.1.1-fresh-1231\"</code></strong>（2026-12-31 发布，<code>server.py</code> 导入它做更新比较基准）。决定：① 面板「插件」版本与更新提醒比较；② 插件 zip 文件名 <code>Kriboard-in-PC-&lt;version&gt;.zip</code>；③ <code>welcome</code> 帧的 <code>plugin</code> 字段"],
+                        ["前端构建号", "① <code>krita/kriboard/web/app.html</code> 共 <strong>15 处</strong>：1 个 CSS <code>&lt;link href=\"css/app.css?v=...\"&gt;</code> + <code>&lt;span id=\"ver\"&gt;</code> 文本 + 13 个 <code>&lt;script src=\"js/...?v=...\"&gt;</code>；<br>② <code>krita/kriboard/web/index.html</code> 第 33 行附近：<code>var VER = '...';</code>", "<strong>当前线上正式包与仓库构建号均为 <code>20261231-152</code></strong>（0.1.0-fresh 包内为 20261231-152）。升号最稳的做法是用脚本把旧构建号字符串精确全局替换为新构建号（先断言旧串出现次数符合预期：app.html 15 次、index.html 1 次），一处不漏"],
+                        ["安卓 APK 原生版本", "<code>android/AndroidManifest.xml</code> 的 <code>android:versionCode</code> 与 <code>android:versionName</code>", "当前线上 APK 为 <code>versionCode=\"73\"</code>、<code>versionName=\"0.1.1-fresh-1231\"</code>（面板显示 <code>0.1.1-fresh-1231 · v73</code>，桥函数 <code>KBNative.appVersionCode()</code> 返回 73，<code>KBNative.appVersionName()</code> 返回 versionName）"],
+                        ["APK 文件名（最容易拿错的点）", "打包脚本固定输出 vs Releases 正式附件名", "<code>android/build.sh</code> 固定输出 <code>android/kriboard.apk</code>；GitHub Releases 正式附件和官网下载按钮指向的是 <strong><code>kriboard-0.1.1-fresh-1231.apk</code></strong>！打包后要复制改名为 <code>kriboard-0.1.1-fresh-1231.apk</code> 再上传（同名替换 Release 资产时先 DELETE 旧 asset 再上传新文件，不能直接覆盖）"],
                     ])
-                    + CO("warn", "0.1.0 现在绝对不能写成「线上已发布正式版」——这是用户定下的硬约束",
-                         P("截至本文撰写与验收时，GitHub Releases 上最新的正式版仍然是 <strong><code>0.0.2-beta-enhance-1219</code>（2026-12-19）</strong>，配套 APK 是 <code>kriboard-0.1.0-fresh.apk</code>（versionCode 71）。"
-                           "五合一、工具箱套件、新版可视化编辑托盘、平头滑条、原生历史色对齐等 <strong>0.1.0 功能目前只存在于本地源码和开发机环境中，已发布到 GitHub Releases（0.1.0-fresh 鲜行版）</strong>。")
-                         + P("因此在所有文档里涉及 0.1.0 新功能时：① 用 <code>NEW()</code> 徽标并在首次/醒目处写清「0.1.0 新 / 已发布到 GitHub Releases（0.1.0-fresh 鲜行版），线上最新正式版为 0.0.2-beta-enhance-1219」；"
-                             "② 官网首页 <code>index.html</code> 的下载按钮继续指向 <strong>1219 正式版 zip 和 <code>kriboard-0.1.0-fresh.apk</code></strong>，不能偷偷改成指向本地或未来的 0.1.0 下载链接；"
-                             "③ 根目录 <code>CHANGELOG.md</code> <strong>保留 6 个已正式发布版本的记录原样不动</strong>（1219、12-18 enhance、12-16 beta 补丁、12-14 beta、12-05 beta2、12-03 beta1），不要把 0.1.0 伪造成已发布条目塞进去；"
-                             "0.1.0 的已发布更新清单放在官网页面 <code>docs/changelog.html</code> 顶部的醒目「已发布」提示卡里。在用户没有明确下令发布 0.1.0 之前，严禁执行 git commit、git push、打 tag、建 Release 或推 GitHub Pages。"))
+                    + CO("tip", "发布状态与版本比较纪律（当前正式版 0.1.1-fresh-1231）",
+                         P("线上 GitHub Releases 当前最新正式版为 <strong><code>0.1.1-fresh-1231</code></strong>（2026-12-31 发布，tag <code>v0.1.1-fresh-1231</code>，修复更新），电脑 zip 为 <code>Kriboard-in-PC-0.1.1-fresh-1231.zip</code>，安卓为 <code>kriboard-0.1.1-fresh-1231.apk</code>（versionCode 73）。前一正式版 <code>0.1.0-fresh</code>（2026-12-25）与更早的 <code>1219</code> 等历史记录全部保留在 <code>CHANGELOG.md</code> 和 <code>docs/changelog.html</code> 中，绝不删改历史。")
+                         + UL([
+                             "<strong>后缀数字版本的比较坑（0.1.1-fresh-1231 专门修过）</strong>：旧 <code>version_key</code> 遇到非 beta、非 enhance 的后缀（如 <code>fresh-1231</code>）会一律落到 <code>(core, 4, 0)</code>，导致 <code>0.1.0-fresh-1231</code> 与 <code>0.1.0-fresh</code> 键相同、<code>is_newer</code> 为 False；而且更新检查跑在<strong>用户电脑尚未升级的旧插件进程</strong>里，旧 <code>updatecheck.py</code> 同样只认 core 版本号变大（或纯 <code>-数字</code>）。所以本次补丁命名为 <strong><code>0.1.1-fresh-1231</code></strong>：既保留 <code>-fresh-1231</code> 后缀与「修复更新」（<code>classify</code> 见末尾 <code>-数字</code> 判 <code>fix</code>）语义，又让旧脚本算出的 <code>(0,1,1)</code> 核心版本严格大于 <code>(0,1,0)</code>——已用 <code>v0.1.0-fresh</code> tag 里的旧 <code>updatecheck.py</code> 实测 <code>is_newer</code> 返回 True。新 <code>updatecheck.py</code> 同时补了末尾 <code>-(\\d+)$</code> 识别为 <code>(core, 4, N)</code>，以后同核心继续发 <code>-1232</code> 也能正常递增比较。",
+                             "<strong>命名与资产规则</strong>：tag 带 <code>v</code> 前缀（如 <code>v0.1.1-fresh-1231</code>）；电脑附件名 <code>Kriboard-in-PC-&lt;version&gt;.zip</code>；安卓附件名 <code>kriboard-&lt;versionName&gt;.apk</code>；<code>versionCode</code> 每次发版严格 +1（本版 73），<code>versionName</code> 跟插件版本一致。替换 Release 同名资产必须先 DELETE 旧 asset 再 POST 上传新文件，上传后通过 GitHub 直连和 gh-proxy 加速链分别下载比对 <code>sha256</code>。",
+                             "<strong>发版授权纪律</strong>：只有在用户明确下令发布某个版本时才执行 git commit、git push、打 tag、建 Release、上线 Pages；平时所有改动只在本地进行和本地验收。",
+                         ]))
                 ),
             },
             {
@@ -779,10 +779,10 @@ await launch(1440, 900, pageUrl('manual.html'));""")
                         ["<code>backends.py</code>、<code>server.py</code> 等 Python 后端逻辑修改", "<strong>够，但要完全重启电脑 Krita</strong>", "Python 代码在电脑插件里跑，不重启 Krita 旧模块还驻留内存"],
                         ["新增/修改 Java 原生桥方法（<code>KBNative</code> 新方法）、改 <code>AndroidManifest.xml</code>（方向声明、权限、versionCode 升号）", "<strong>不够，必须升级 APK</strong>", "Java 代码和 Manifest 打包在手机 APK 里，改电脑 Python 一万次手机上也长不出新 Java 方法"],
                         ["文件选择桥（如 v71 的 <code>ACTION_OPEN_DOCUMENT</code> 视频选择）", "<strong>必须升到对应 versionCode 的 APK</strong>", "前端用 <code>appVersionCode()</code> 检查 <code>versionCode &gt;= 71</code>，旧 APK 只能弹提示引导升级 APK"],
-                        ["<code>MainActivity.java</code> 里的原生连接页提示文案（如菜单路径提示改「Kriboard 网页端地址」）", "<strong>必须重打并安装新 APK 才变</strong>", "文案硬编码在 Java 原生布局逻辑里——<strong>目前这条修改就是「Java 源码已改、尚未重打 APK」的状态</strong>，线上 APK 仍是旧提示"],
+                        ["<code>MainActivity.java</code> 里的原生连接页提示文案（如菜单路径提示改「Kriboard 网页端地址」）", "<strong>必须重打并安装新 APK 才变</strong>", "文案硬编码在 Java 原生布局逻辑里——已随 0.1.1-fresh-1231（v73）重新打包发布，新版 APK 已是新提示"],
                     ])
                     + P("另外维护旧经验卡片时留意时间差：<code>kriboard-release-communication</code> 卡片是 12-18 写的，里面举例写的 versionName 是 <code>beta2</code>、APK 名 <code>kriboard-beta2.apk</code>；"
-                        "那是当时的版本，<strong>现在线上正式版已经是 <code>beta3</code> / <code>versionCode 71</code> / <code>kriboard-0.1.0-fresh.apk</code></strong>。发新版时 versionCode 严格递增，versionName 与 APK 附件名按当前正式命名序列对齐，"
+                        "那是当时的版本，<strong>现在线上正式版已是 <code>0.1.1-fresh-1231</code> / <code>versionCode 73</code> / <code>kriboard-0.1.1-fresh-1231.apk</code>（更早依次用过 beta3/v71 与 0.1.0-fresh/v72）</strong>。发新版时 versionCode 严格递增，versionName 与 APK 附件名按当前正式命名序列对齐，"
                         "官网首页下载链接、更新弹窗链接同步检查；替换 GitHub Release 同名资产必须先 DELETE 旧 asset 再 POST 上传新文件（同名不能直接覆盖），上传后分别通过 gh-proxy 加速链接和 GitHub 直连下载回来比对 <code>sha256</code> 确认字节一致。")
                 ),
             },
@@ -848,7 +848,7 @@ python -X utf8 tools/check_docs.py""")
                         ["用户手册在线地址", "<code>https://zmkk-rwithb.github.io/Kriboard/manual.html</code>", "给用户看的默认说明文档；本地仓库文件 <code>docs/manual.html</code>"],
                         ["开发者文档在线地址", "<code>https://zmkk-rwithb.github.io/Kriboard/developer.html</code>", "给开发者/二次开发看的参考；本地仓库文件 <code>docs/developer.html</code>"],
                         ["GitHub 仓库主页", "<code>https://github.com/ZMKK-rwithb/Kriboard</code>", "仓库 owner 是 <code>ZMKK-rwithb</code>（大写 ZMKK），仓库名 <code>Kriboard</code>（大写 K，小写 riboard）——旧文档里出现过把仓库名拼错成 <code>rr...</code> 开头的错误链接，已列入 check_docs 全局禁词"],
-                        ["GitHub Releases 下载页", "<code>https://github.com/ZMKK-rwithb/Kriboard/releases</code>", "线上最新正式版仍是 <code>v0.0.2-beta-enhance-1219</code> 标签对应发布；电脑 zip 附件 <code>Kriboard-in-PC-0.0.2-beta-enhance-1219.zip</code>，安卓附件 <code>kriboard-0.1.0-fresh.apk</code>"],
+                        ["GitHub Releases 下载页", "<code>https://github.com/ZMKK-rwithb/Kriboard/releases</code>", "线上最新正式版为 <code>v0.1.1-fresh-1231</code> 标签对应发布；电脑 zip 附件 <code>Kriboard-in-PC-0.1.1-fresh-1231.zip</code>，安卓附件 <code>kriboard-0.1.1-fresh-1231.apk</code>"],
                         ["问题反馈 Issues", "<code>https://github.com/ZMKK-rwithb/Kriboard/issues</code>", "用户手册页脚和文档反馈链接指向这里"],
                     ])
                     + P("（下载加速链接里可能看到 <code>gh-proxy</code> 之类的第三方镜像前缀，那是加速代理不是项目仓库本身，文档里写正式仓库地址时只认上面这几个。）")

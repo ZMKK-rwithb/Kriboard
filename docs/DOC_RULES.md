@@ -101,11 +101,11 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 
 ---
 
-## 6. 未发布版本诚实标注与正式发布切换规则（当前正式版：0.1.0-fresh 鲜行版）
+## 6. 未发布版本诚实标注与正式发布切换规则（当前正式版：0.1.1-fresh-1231）
 
 线上正式版和本地开发版必须分清楚，绝不能把还没发布的代码写成「现在去 Releases 下载就能用到」，也不能在新版已经发布后还留着「未发布」旧话：
 
-- **当前线上正式版**：**`0.1.0-fresh`（鲜行版）**（2026-12-25 发布，tag `v0.1.0-fresh`，插件 zip `Kriboard-in-PC-0.1.0-fresh.zip`，前端构建 `20261225-150`；安卓 APK `kriboard-0.1.0-fresh.apk` versionCode 72 / versionName `0.1.0-fresh`）。
+- **当前线上正式版**：**`0.1.1-fresh-1231`**（2026-12-31 发布，tag `v0.1.1-fresh-1231`，插件 zip `Kriboard-in-PC-0.1.1-fresh-1231.zip`，前端构建 `20261231-152`；安卓 APK `kriboard-0.1.1-fresh-1231.apk` versionCode 73 / versionName `0.1.1-fresh-1231`）。前一正式版 `0.1.0-fresh`（2026-12-25 鲜行版首发）保留在历史记录中。
 - **开发期未发布**：未来新版本在正式 push 并发布 Release 之前，文档里一律标注「0.1.0 新」之类字样与「尚未发布到 GitHub Releases」，首页下载按钮继续指向当时已发布的线上正式版。
 - **发版切换纪律**：一旦用户明确下令发布新版本，必须把全站与手册里的「未发布」口径切换为已发布正式口径（`PLUGIN_VERSION`、APK `versionCode`/`versionName` 与文件名、前端构建号、`index.html` 下载链接与正式公告、`changelog.html`、`CHANGELOG.md`、`README.md`、`packaging/安装说明.txt`、docgen 与 `start_page.py`），同步更新 `tools/check_docs.py` 的版本断言，并在 `CHANGELOG.md` 与 `index.html` 保留历史正式版记录。
 - 官网首页的 `id="updates"` 锚点**绝不能删或改名**——APP 里的更新提醒卡「官网更新页」按钮依赖 `https://zmkk-rwithb.github.io/Kriboard/#updates` 跳转过来。
@@ -116,7 +116,7 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 
 文档维护同样受项目最高优先级硬约束（详见 `.trae/rules/project_rules.md`）：
 
-- 默认所有新改动**只在本地进行和本地验收**；只有在用户**明确下令发布某个版本**时才执行 git commit/push、打 tag、建 Release 或上线 Pages（`0.1.0-fresh` 已于 2026-12-25 经用户明确指令发布）。
+- 默认所有新改动**只在本地进行和本地验收**；只有在用户**明确下令发布某个版本**时才执行 git commit/push、打 tag、建 Release 或上线 Pages（`0.1.0-fresh` 于 2026-12-25、`0.1.1-fresh-1231` 于 2026-12-31 经用户明确指令发布）。
 - **未获用户当次明确发布指令时，严禁 `git commit`、`git push`、打 tag、建 GitHub Release、推 GitHub Pages**，也严禁用任何在线 HTML 发布工具或第三方托管服务上线网页。
 - 本地验收方式：直接双击打开 `docs/manual.html`、`docs/developer.html`、`docs/index.html` 等文件（`file://` 离线协议），或用无头浏览器（CDP）开独立临时配置目录做自动化点击和截图检查，**不要去连正在运行的 Krita 实例乱点画布或面板**。
 - 严禁杀掉或重启用户正在运行的 Krita 进程。

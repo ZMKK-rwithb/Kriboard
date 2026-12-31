@@ -2060,8 +2060,15 @@
       reconcileRows(snap.options, false);
     }
 
-    function applySnapshot(snap) {
+    function applySnapshot(snap, force) {
       if (!snap || !snap.tools || inst.destroyed) return;
+      // 12Hz 心跳会反复推同一份工具箱快照。若内容没变还照旧 reconcileRows + paint 所有行 +
+      // querySelectorAll 扫图标，光 DOM/样式重算就会把同页面板的抓手 pointermove / setTimeout 饿死，
+      // 手感变成「拖着不动、松手才跳」。先用内容签名短路，没变就完全不碰 DOM。
+      // 注意 pendingTool 期间不能短路，否则 900ms 切工具锁超时逻辑不会跑到。
+      var sig = '';
+      try { sig = JSON.stringify([snap.activeTool, snap.activeLabel, snap.tools, snap.options]); } catch (e) { sig = ''; }
+      if (!force && !inst.pendingTool && sig && sig === inst.lastSig) return;
       inst.lastSnap = snap;
       // 后端确认已切到目标工具、或 900ms 切工具锁超时后，才解除 pendingTool
       if (inst.pendingTool && (snap.activeTool === inst.pendingTool || Date.now() >= inst.toolLockUntil)) {
@@ -2092,6 +2099,7 @@
       }
       requestIcons(collectOptionIcons(snap.options || []), ctx.link);
       hydrateIconsIn(root);
+      inst.lastSig = sig;
     }
 
     /* ---------------- 挂载与回调 ---------------- */
@@ -2122,7 +2130,8 @@
         applyOptsClasses();
         inst.lastToolStruct = '';
         inst.lastStructSig = '';
-        if (inst.lastSnap) applySnapshot(inst.lastSnap);
+        inst.lastSig = '';
+        if (inst.lastSnap) applySnapshot(inst.lastSnap, true);
       },
       tap: function () { return false; },
       refreshOpts: function () { this.rebuild(); },

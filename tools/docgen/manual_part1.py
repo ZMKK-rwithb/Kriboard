@@ -48,17 +48,18 @@ def build():
                 },
                 {
                     "id": "u-about-version",
-                    "title": "版本说明：0.1.0-fresh 鲜行版（当前线上正式版）",
-                    "kw": ["0.1.0-fresh", "鲜行版", "v0.1.0-fresh", "kriboard-0.1.0-fresh.apk", "versionCode 72", "配套升级", "构建号"],
+                    "title": "版本说明：0.1.1-fresh-1231（当前线上正式版 · 修复更新）",
+                    "kw": ["0.1.1-fresh-1231", "1231", "鲜行版", "0.1.0-fresh", "v0.1.1-fresh-1231", "kriboard-0.1.1-fresh-1231.apk", "versionCode 73", "配套升级", "构建号"],
                     "body": (
-                        P("现在官网和 GitHub Releases 提供的正式版就是 <strong>0.1.0-fresh（鲜行版）</strong>（2026-12-25 发布）。版本号后缀 <code>-fresh</code> 的中文名定为「鲜行版」，意思是 0.1.0 的大套件先行新鲜落地，把五合一与工具箱两套新面板直接交到大家手里用。")
-                        + T(["项目", "历史旧版（1219）", "0.1.0-fresh 鲜行版（当前正式版）"], [
-                            ["插件版本号 / 构建", "<code>0.0.2-beta-enhance-1219</code> / 构建 <code>20261219-134</code>", "<strong><code>0.1.0-fresh</code></strong>（tag <code>v0.1.0-fresh</code>）/ 构建 <code>20261225-150</code>"],
-                            ["安卓安装包", "<code>kriboard-beta3.apk</code>（v71）", "<code>kriboard-0.1.0-fresh.apk</code>（versionCode 72，签名一致可覆盖安装）"],
-                            ["模块与套件", "10 个经典模块", "<strong>12 个模块</strong>：新增<strong>五合一套件</strong>与<strong>工具箱+工具选项套件</strong>"],
-                            ["内置预设", "开发者推荐", "保留旧开发者推荐，新增<strong>「开发者推荐-套件面板」</strong>（支持四态全设）"],
-                            ["画布缩放与更新提醒", "滑块不可调画布大小，有新版每次重开都弹", "滑块可绑<strong>「画面大小」</strong>调画布缩放；支持<strong>「忽略本次更新」</strong>；设置里直达官网"],
-                            ["获取方式", "历史旧 Release", "官网首页或 GitHub Releases 下载 <code>Kriboard-in-PC-0.1.0-fresh.zip</code>"],
+                        P("现在官网和 GitHub Releases 提供的正式版就是 <strong>0.1.1-fresh-1231</strong>（2026-12-31 发布的<strong>修复更新</strong>，属于「鲜行版」系列的 12 月 31 日补丁包）。"
+                          "它是前一代 <code>0.1.0-fresh</code>（2026-12-25 首发，后缀 <code>-fresh</code> 中文名「鲜行版」）的直接后继，内置更新检查会向 0.1.0-fresh 用户正常推送这张更新提醒卡。")
+                        + T(["项目", "历史旧版（1219）", "0.1.1-fresh-1231（当前正式版）"], [
+                            ["插件版本号 / 构建", "<code>0.0.2-beta-enhance-1219</code> / 构建 <code>20261219-134</code>", "<strong><code>0.1.1-fresh-1231</code></strong>（tag <code>v0.1.1-fresh-1231</code>）/ 构建 <code>20261231-152</code>"],
+                            ["安卓安装包", "<code>kriboard-beta3.apk</code>（v71）", "<code>kriboard-0.1.1-fresh-1231.apk</code>（versionCode 73，签名一致可覆盖安装）"],
+                            ["模块与套件", "10 个经典模块", "<strong>12 个模块</strong>：含<strong>五合一套件</strong>与<strong>工具箱+工具选项套件</strong>（自 0.1.0-fresh 起正式提供）"],
+                            ["内置预设", "开发者推荐", "保留旧开发者推荐，另有<strong>「开发者推荐-套件面板」</strong>（支持四态全设）"],
+                            ["本补丁修了什么", "—", "<strong>① 抓手平移跟手与弱网合帧优化</strong>（不再拖不动松手才跳）；<strong>② 历史色彩去重</strong>（同一颜色重用画一笔提到最上头，下面不再留重复记录占格）；③ 补上 <code>-fresh-日期</code> 后缀的版本比较识别；④ APK 设置里显示真实版本名"],
+                            ["获取方式", "历史旧 Release", "官网首页或 GitHub Releases 下载 <code>Kriboard-in-PC-0.1.1-fresh-1231.zip</code>"],
                         ])
                         + CO("warn", "升级时插件与安卓 APK 请一起换",
                              P("安卓端的四态外壳、方向设置与原生菜单提示都在 APK 里：只换 zip 不换 APK，原生壳与新版面板提示和方向逻辑会对不齐。新版 APK 使用与旧版相同的签名证书，可直接覆盖安装、不用卸载旧版。装完 PC zip 后请在插件管理器确认勾选 Kriboard in PC，并完全退出 Krita 重新打开。iPhone / iPad 与鸿蒙用户不用装包，按官网两张独立图解教程用浏览器连电脑地址即可。"))

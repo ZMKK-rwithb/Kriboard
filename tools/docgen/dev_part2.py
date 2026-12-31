@@ -46,7 +46,7 @@ OP_CN = {
     "params.get": ("—", "同步获取参数元数据列表 <code>b.params()</code>（<code>[{id, label, min, max, scale, unit}]</code>）"),
     "brush.step": ("<code>k</code>, <code>d</code>（默认 0）", "步进调节 <code>b.brush_step(k, d)</code>；借道高频已注册 op，<code>k</code> 为 <code>pan.x</code>/<code>pan.y</code> 时平移画布滚动条（免加新 op 免重启）"),
     "color.set": ("<code>model</code>+<code>vals</code> 或 <code>rgb</code>", "<strong>双通道</strong>：<code>model ∈ HSV/HSL/HSI/HSY</code> 且 <code>vals</code> 为 list → 同步 <code>b.color_set_hsx</code> 并回读真实色；否则异步 <code>later</code> 调 <code>b.color_set(rgb)</code>"),
-    "canvas.pan": ("<code>dx</code>, <code>dy</code>", "抓手平移画布 <code>b.canvas_pan(dx, dy)</code>（操作当前 MDI 子窗口的两条滚动条）"),
+    "canvas.pan": ("<code>dx</code>, <code>dy</code>", "抓手平移画布：Bridge 先经 <code>_pan_later</code> 把同一拍内的多条 dx/dy 累加合批，再统一调一次 <code>b.canvas_pan(sx, sy)</code>（操作当前 MDI 子窗口的两条滚动条）"),
     "canvas.paninfo": ("—", "同步获取画布滚动条诊断信息 <code>b._pan_info</code>（调试平移用）"),
     "layer.select": ("<code>id</code>", "选中图层 <code>b.layer_select(id)</code>（id 推荐 UUID，兼容 path）"),
     "layer.opacity": ("<code>id</code>, <code>v</code>", "设置图层不透明度（内部走 <code>layer_set</code> 写 <code>opacity</code>）"),
@@ -172,8 +172,9 @@ def build():
                         "<code>b.color_set_hsx(model, vals)</code> 并回读精确结果（异常不静默吞，直接回 <code>ack ok:false</code> 带 <code>err</code>）；不满足就走 <code>later(lambda: b.color_set(a.get('rgb')))</code> 异步写 RGB。",
                         "<strong><code>action.trigger</code> 撤销别乱造 op</strong>：协议里没有单独的 <code>edit.undo</code> op，撤销就是发 <code>action.trigger</code> 传 "
                         "<code>{id: 'edit_undo'}</code>，底层走 Krita 的 <code>edit_undo</code> QAction，跟用户在键盘按 Ctrl+Z 同一条路（这对合并图层「一次 Ctrl+Z 回位」很关键，见 <a href=\"#d-be-merge-undo\">撤销补刀机制</a>）。",
-                        "<strong><code>brush.step</code> 除了调笔刷参数还能平移画布</strong>：因为给 <code>_build_ops</code> 加新 key 就必须改 <code>server.py</code> 并完全重启 Krita，"
-                        "当年做抓手平移时不想让用户为加一个 op 重启丢掉未保存的画，就借用了这个已注册的步进通道：<code>k</code> 传 <code>'pan.x'</code> 或 <code>'pan.y'</code> 时后端分流去操作滚动条（<code>backends.py</code> 的 <code>brush_step</code> 里有明确注释）。",
+                        "<strong><code>brush.step</code> 除了调笔刷参数还能平移画布（兼容保留）</strong>：因为给 <code>_build_ops</code> 加新 key 就必须改 <code>server.py</code> 并完全重启 Krita，"
+                        "当年做抓手平移时不想让用户为加一个 op 重启丢掉未保存的画，就借用了这个已注册的步进通道：<code>k</code> 传 <code>'pan.x'</code> 或 <code>'pan.y'</code> 时后端分流去操作滚动条。"
+                        "当前仓库本地源码（20261231-151）里前端 <code>handModule</code> 已改走单条 <code>canvas.pan {dx, dy}</code>（1219 起就有该 op），后端把 <code>brush.step</code> 的 <code>pan.x/pan.y</code> 与 <code>canvas.pan</code> 统一送进 <code>Bridge._pan_later</code> 合帧累加器（非 pan 的 <code>brush.step</code> 照旧走 <code>b.brush_step</code>），避免两次 8ms 抽干之间堆进几十次 scrollbar.setValue 把画布 QPaintEvent 挤到松手后才画。",
                     ])
                 ),
             },
