@@ -109,6 +109,7 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 - **开发期未发布**：未来新版本在正式 push 并发布 Release 之前，文档里一律标注「0.1.0 新」之类字样与「尚未发布到 GitHub Releases」，首页下载按钮继续指向当时已发布的线上正式版。
 - **发版切换纪律**：一旦用户明确下令发布新版本，必须把全站与手册里的「未发布」口径切换为已发布正式口径（`PLUGIN_VERSION`、APK `versionCode`/`versionName` 与文件名、前端构建号、`index.html` 下载链接与正式公告、`changelog.html`、`CHANGELOG.md`、`README.md`、`packaging/安装说明.txt`、docgen 与 `start_page.py`），同步更新 `tools/check_docs.py` 的版本断言，并在 `CHANGELOG.md` 与 `index.html` 保留历史正式版记录。
 - 官网首页的 `id="updates"` 锚点**绝不能删或改名**——APP 里的更新提醒卡「官网更新页」按钮依赖 `https://zmkk-rwithb.github.io/Kriboard/#updates` 跳转过来。
+- **官网首页 `#updates` 只保留指定的精简卡片（当前为两张：`0.1.1-fresh-1231` 修复卡 + `0.1.0-fresh` 鲜行版首发卡）**：这两张卡下面不再堆任何其它历史版本卡片或旧功能宫格（`.loggrid` 等），底部只留一条跳 `changelog.html` 的「查看完整历史更新记录 →」链接；更早版本完整历史统一维护在 `docs/changelog.html`。以后发新版时如需换卡，保持首页卡片精简（最多这两张一类的主线卡），历史条目写进 `docs/changelog.html`。
 
 ---
 

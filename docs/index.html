@@ -131,7 +131,6 @@
         <li><span class="zh"><b>APP 版本显示更准</b>：安卓外壳升到 <code>versionCode 73</code>，新增版本名桥接口，设置页「版本与更新」和壁纸运行环境显示真实版本名（<code>0.1.1-fresh-1231 · v73</code>），不再统一硬编码成 <code>beta3</code>。</span><span class="en">Accurate app version label: APK is now versionCode 73 and reports its real versionName to settings (0.1.1-fresh-1231 · v73) instead of a hardcoded beta3.</span></li>
       </ul>
       <p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk" style="color:#8CC5FF">kriboard-0.1.1-fresh-1231.apk</a>，v73）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。装完插件后请完全退出并重启一次 Krita 让后端改动生效；iOS 与鸿蒙纯浏览器免安装。</span><span class="en"><b>Upgrade plugin and Android APK together.</b> The v73 APK (kriboard-0.1.1-fresh-1231.apk) uses the identical signing certificate and installs directly over older versions. Fully restart Krita once after installing the plugin so backend changes load.</span></p>
-      <p style="margin:10px 0 0;font-size:13px;color:var(--muted)"><span class="zh">以下为历史版本更新记录（含 0.1.0-fresh 鲜行版与 0.0.2-beta-enhance-1219）：</span><span class="en">Historical release notes below (including 0.1.0-fresh and 0.0.2-beta-enhance-1219):</span></p>
     </div>
 
     <div class="lg rise" style="border-left:3px solid #4A9EFF;margin:18px 0 6px;background:rgba(74,158,255,.05);border-radius:10px;padding:16px">
@@ -144,152 +143,14 @@
         <li><span class="zh"><b>画布、色彩与设置 UI</b>：滑块可绑定「画面大小」调画布缩放（5%–3200%）；历史色彩接 Krita 原生历史、色彩模型换算修正；设置弹层改分段控件与左标签右控件行并修复四种主题选中态不明显。</span><span class="en">Canvas zoom slider binding, native Krita color history, redesigned settings UI with clear selected states.</span></li>
         <li><span class="zh"><b>忽略更新与官网入口</b>：新增「忽略本次更新」（忽略后重开不再弹该版本，直到更新版本发布，可取消忽略）；设置底部新增官网网址卡片；官网新增 <a href="ios.html" style="color:#8CC5FF">iOS</a> 与 <a href="harmony.html" style="color:#8CC5FF">鸿蒙</a> 两张独立纯图教程页。</span><span class="en">Ignore-this-update reminders, official site card in settings, separate iOS &amp; HarmonyOS guides.</span></li>
       </ul>
-      <p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>四态外壳、方向设置与原生菜单提示在 APK 内，只换插件不换 APK 会导致原生壳不同步。新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk" style="color:#8CC5FF">kriboard-0.1.0-fresh.apk</a>）签名与旧版完全一致，<b>可直接覆盖安装</b>；iOS 与鸿蒙纯浏览器免安装。1219 及更早用户会在面板自动收到鲜行版更新提醒。</span><span class="en"><b>Upgrade plugin and Android APK together</b> (identical signing certificate — installs over the old APK). iOS and HarmonyOS need only a browser.</span></p>
-    </div>
-
-    <div class="lg rise" style="border-left:3px solid var(--accent);margin:18px 0 6px">
-      <h4>2026-12-19 · 前端 20261219-134 · 修复更新</h4>
-      <p style="margin:0 0 8px"><span class="zh">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置：新增三套<b>动态壁纸</b>（极光、余烬、潮汐）与<b>本地视频壁纸</b>；设置页新增「<b>面板不透明度</b>」与独立的「<b>颜色模块色彩不透明度</b>」两条滑条，颜色本体的取色精度与整体透明度互不干扰。同时修正安卓端视频壁纸选不到视频的问题，并放大了设置页大标题字号。</span><span class="en">A fix release that adds anti burn-in options: three built-in live wallpapers and local video wallpapers, a global panel-opacity slider, and a separate colour-opacity slider for the colour modules so picked colours stay accurate. It also fixes video selection for video wallpapers on Android and enlarges the Settings heading.</span></p>
-      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">改动跨插件与安卓两端，<b>APK 需同时重装</b>（kriboard-beta3.apk，versionName beta3，versionCode 71）。视频壁纸依赖 v71 的视频选择逻辑：视频格改走系统文档 / 文件管理界面，绕开 ColorOS 等系统把请求转交相册图片选择器的行为；旧 APK（v70 及以下）点视频格会被拦住并提示安装 v71。</span><span class="en">The change spans the plugin and the Android shell — <b>reinstall the APK as well</b> (kriboard-beta3.apk, beta3, versionCode 71). Video wallpapers rely on the v71 picker path; older shells (v70 and below) are blocked with a prompt to install v71.</span></p>
-    </div>
-    <div class="lg" style="margin:12px 0 6px">
-      <h4>2026-12-18 · 前端 20261218-126 · 增强版</h4>
-      <p style="margin:0 0 8px"><span class="zh">本版集中处理手机端与编辑态的可用性：四套布局各自保存，手机横屏把状态栏与顶部按钮收进左侧竖轨、编辑态工具托盘移到右侧，编辑态改尺寸合为一个手柄、可向任意方向拖动，并在拖动过程中按落定规格重新排版。同时内置<b>新版本提醒</b>：插件版本落后于最新 Release 时，移动端面板弹出提醒卡，写明更新性质与精简公告；设置页新增「版本与更新」。</span><span class="en">This release focuses on phone ergonomics and layout editing: four independent layouts, a left-side rail in phone landscape, a two-column tray on the right, and single-handle resizing that re-lays out the module live while dragging. It also adds an in-app update notice: the panel shows a reminder card with the release kind and a short changelog whenever a newer Release is published, and Settings gains a Version &amp; Updates section.</span></p>
-      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">改动跨插件与安卓两端，<b>APK 需同时重装</b>（kriboard-beta2.apk，versionCode 69）。旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也无法在「版本与更新」里显示 APP 版本，只升级插件会出现方向与可操作区域不一致。</span><span class="en">The change spans the plugin and the Android shell — <b>reinstall the APK as well</b> (kriboard-beta2.apk, versionCode 69). Older shells lack this release's orientation handling and the version bridge.</span></p>
-    </div>
-    <div class="lg" style="margin:12px 0 6px">
-      <h4>2026-12-16 补丁 · 前端 20261216-124</h4>
-      <p style="margin:0 0 8px"><span class="zh">修正<b>历史色彩的入账时机</b>：以前选个颜色就记进历史，哪怕根本没画。现在和 Krita 多功能拾色器旁边那排<b>原生「历史色彩」</b>同源——选色只改前景色、不算数，<b>真画下一笔</b>之后才进历史，新的排最前；旧版攒下的历史会自动清一次。</span><span class="en">Patch 2026-12-16 — history colors now record only colors you actually paint with: the list mirrors Krita's own native color history next to the Advanced Color Selector. Picking a color no longer adds it; it joins the history after a real stroke.</span></p>
-      <p style="margin:0;color:var(--muted);font-size:13px"><span class="zh">只改了插件后端：覆盖安装插件、刷新手机页面即可，APK 不用重装。压缩包同日重打——根目录直接是 kriboard.desktop 和 kriboard/，可以用「从文件导入 Python 插件…」直接导入。</span><span class="en">Backend-only fix: reinstall the plugin and refresh the phone page; no APK reinstall needed. The zip was repacked the same day so Tools → Scripts → Import Python plugin from file… works directly.</span></p>
-    </div>
-    <p class="sub rise">
-      <span class="zh">以下汇总 0.0.2-beta-enhance 系列新增与修正；更早的卡片是 0.0.2-beta 首发时的功能，仍然有效。</span>
-      <span class="en">New and fixed across the 0.0.2-beta-enhance series. The cards further down cover features introduced with 0.0.2-beta and still current.</span>
-    </p>
-
-    <div class="loggrid">
-      <div class="lg rise">
-        <h4>动态壁纸与视频壁纸</h4>
-        <ul>
-          <li>设置 → 壁纸新增第二排<b>「动态壁纸 · 防烧屏」</b>：极光、余烬、潮汐三套，两团柔光在暗底上慢速漂移，减少固定高亮区域</li>
-          <li><b>视频壁纸</b>：选一段本地视频静音循环播放，上限 80 MB，保存在浏览器 IndexedDB，重开页面自动恢复</li>
-          <li>视频格下方另有「改用文件选择器选视频」兜底入口，选不到视频时可直接走系统文件管理</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>面板与颜色不透明度</h4>
-        <ul>
-          <li><b>面板不透明度</b>：20%–100%，步进 5%，只作用于顶栏、模块与编辑托盘，设置页、抽屉与弹层保持不透明</li>
-          <li>取色器、量化拾色器、色板的颜色本体默认保持 <b>100% 实色</b>，不随面板不透明度变淡；卡片底、描边、读数仍跟随</li>
-          <li>另设独立的<b>「颜色模块色彩不透明度」</b>滑条，只管三块颜色本体；滑条下方附黄色提示说明调低会让壁纸底色透进颜色、取色偏色，仅在大块颜色静止烧屏顾虑时下调</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>安卓 beta3 · v71 与界面</h4>
-        <ul>
-          <li>视频壁纸改走系统文档 / 文件管理界面（<code>ACTION_OPEN_DOCUMENT</code>，按 <code>video/*</code> 过滤），绕开 ColorOS 等把请求转交相册图片选择器的行为</li>
-          <li>设置页顶部「设置」大标题字号增大（手机 16 → 20px，大屏 18 → 22px）</li>
-          <li>更新提醒卡的「发布页」改为<b>「官网更新页」</b>，指向官网更新公告（国内可直接打开），不再指向 GitHub Release 页</li>
-          <li>更新性质判定：版本号末尾带 <code>-数字</code> 的统一判为修复更新（含日期后缀）</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>四套独立布局</h4>
-        <ul>
-          <li>手机竖屏 <b>4×8</b>、手机横屏 <b>8×4</b>、平板横屏 <b>12×7</b>、平板竖屏 <b>7×12</b>，各存一套、互不覆盖</li>
-          <li>启动页依次确认设备与方向，两项未选全不能进入；设置页同样禁用关闭并给出提示</li>
-          <li>安卓端按所选方向自动转屏；系统限制时设置页可手动旋转</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>手机横屏：空间还给面板</h4>
-        <ul>
-          <li>状态栏与顶部按钮改为左侧 44px 竖轨、文字竖排，不再横贯顶部</li>
-          <li>编辑态工具托盘由底部单行改为右侧两列竖排，不压面板高度</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>编辑态改尺寸</h4>
-        <ul>
-          <li>每个模块只留右下角<b>一个手柄</b>，可向任意方向拖；横向由右边缘跟手，纵向按首次拖动方向锁定伸缩边，左上角为锚点</li>
-          <li>拖动中按目标规格<b>重新挂载内容</b>：网格、横竖滑条、按钮排列即时重排，不是拉伸旧内容</li>
-          <li>只落在合法规格内；某方向无更大规格时取最接近的合法档（2×1 横滑条下拖变为 1×2 竖滑条）</li>
-          <li>放不下时外框与尺寸牌转警示色，松手回滚并保留原排版</li>
-          <li>取色器补充 3×4、2×4、2×3 竖版规格，共 9 种</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>观感与手感</h4>
-        <ul>
-          <li>拾色器、量化拾色器移除整块闪光特效</li>
-          <li>滑条与列表去掉松手惯性：拖动跟手，抬手即停</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>新版本提醒</h4>
-        <ul>
-          <li>插件检查 GitHub Release，有更新时移动端面板弹出<b>提醒卡</b>：更新性质、版本号、精简公告与两份包，并提示插件与安卓 APP 要一起升级</li>
-          <li>性质按版本号判断：<code>enhance</code> 后缀为增强版，<code>0.0.2-1</code> 这类数字后缀为修复更新，其余为常规更新；Release 正文可写「更新性质」「精简公告」覆盖</li>
-          <li>抓取走国内可达的加速节点，并保留直连与 Atom 两条退路；失败不影响使用</li>
-          <li>设置页新增<b>「版本与更新」</b>：插件 / 构建 / APP 三行版本，可手动检查更新</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>平板布局</h4>
-        <ul>
-          <li>新增 <b>12×7 横屏布局</b>，与手机 4×8 各存一套，首次打开问一次用哪种设备</li>
-          <li>可<b>强制横屏 / 翻转方向</b>，忽略系统竖屏锁</li>
-          <li>「开发者推荐」预设换成 13 模块铺满 84 格：左半是手，右半整条 4×7 是图层板</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>图层面板</h4>
-        <ul>
-          <li>新增 <b>layerpanel 模块</b>，和抽屉是同一个控件，常驻不收起，规格 3×5 ~ 4×7</li>
-          <li>多选后可<b>编组 / 合并 / 批量删除</b>，长按拖动排序、拖进组、双指捏合合并</li>
-          <li>与 Krita 同一份数据：混合模式、不透明度、可见性、锁、α、继承透明度</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>网页端（免安装）</h4>
-        <ul>
-          <li>浏览器打开 <code>192.168.x.x:8765</code> 即可，<b>地址固定，刷新即最新</b></li>
-          <li>Krita 菜单新增<b>「工具 → 脚本 → Kriboard 网页端地址」</b>：可开关窗口、大字地址、一键复制、四步说明</li>
-          <li>顶栏新增<b>全屏按钮</b>，iOS 指路「添加到主屏幕」</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>拖放重写</h4>
-        <ul>
-          <li>放置引擎改成单一入口，预览与落地同一个函数</li>
-          <li><b>落点被占就红框拒绝</b>，不再把模块挪到别处；全 84 格扫描 0 重叠、0 越界</li>
-          <li>修掉<b>拾色器不管拖到哪都掉到面板下方</b>（主题样式把它踢出了绝对定位）</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>外观 / 音效</h4>
-        <ul>
-          <li>液态玻璃重做，删「铝」档，现在四档：拟物 / 简洁 / 磨砂 / 液态</li>
-          <li>连续拖动改成<b>连续音</b>，音频缓冲改低延迟，混响减弱</li>
-          <li>新增<b>省电外观</b>：持续掉帧自动关掉模糊与折射，帧率回来再切回</li>
-        </ul>
-      </div>
-      <div class="lg rise">
-        <h4>颜色 / 交互</h4>
-        <ul>
-          <li>新增 <b>native_color.py</b>：HSV / HSL / HSI / HSY 走 Krita 原生换算，读数与 Krita 一致</li>
-          <li>平板设置页可纵向滚动；顶栏常显版本号胶囊</li>
-          <li>诊断浮层默认关闭并移除入口（控制台 <code>KB.diag = true</code> 仍可开）</li>
-        </ul>
-      </div>
+      <p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>四态外壳、方向设置与原生菜单提示在 APK 内，只换插件不换 APK 会导致原生壳不同步。新版 APK（<code>kriboard-0.1.0-fresh.apk</code>）签名与旧版完全一致，<b>可直接覆盖安装</b>；iOS 与鸿蒙纯浏览器免安装。1219 及更早用户会在面板自动收到鲜行版更新提醒。</span><span class="en"><b>Upgrade plugin and Android APK together</b> (identical signing certificate — installs over the old APK). iOS and HarmonyOS need only a browser.</span></p>
     </div>
 
     <a class="morelink" href="changelog.html">
-      <span class="zh">查看完整更新记录（含 0.0.1 两个版本）→</span>
-      <span class="en">Full changelog, including both 0.0.1 builds →</span>
+      <span class="zh">查看完整历史更新记录（含更早的 1219 等版本）→</span>
+      <span class="en">Full release history (including 1219 and earlier) →</span>
     </a>
-  </div>
-</section>
+  </section>
 
 <section id="features">
   <div class="wrap">
