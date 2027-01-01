@@ -1,374 +1,355 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-lang="zh">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kriboard — 把手机变成 Krita 的遥控面板</title>
-<meta name="description" content="Kriboard 0.1.1-fresh-1231（鲜行版 1231 修复版）正式发布：Krita 手机平板遥控面板，抓手平移优化与历史色彩去重置顶，内置五合一、工具箱+选项套件与零基础图解教程。">
-<link rel="icon" href="assets/icon.jpg">
 
-<link rel="stylesheet" href="assets/site.css">
+<html data-lang="zh" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<title>Kriboard — 把手机变成 Krita 的遥控面板</title>
+<meta content="Kriboard 0.2.0-fresh（鲜行版阶段更新）已发布：Krita 手机平板遥控面板，新增简/繁/英三语、WebGL2 液态玻璃与四材质全完整效果、真实固定音效、抓手模拟空格鼠标与开源许可专页。" name="description"/>
+<link href="assets/icon.jpg" rel="icon"/>
+<link href="assets/site.css" rel="stylesheet"/>
 <style>.entries{grid-template-columns:repeat(4,1fr)}@media(max-width:1080px){.entries{grid-template-columns:repeat(2,1fr)}}@media(max-width:640px){.entries{grid-template-columns:1fr}}</style>
 </head>
 <body>
-
 <nav>
-  <div class="navin">
-    <img class="navlogo" src="assets/icon.jpg" alt="Kriboard">
-    <span class="navname">Kriboard</span>
-    <div class="navlinks">
-      <a href="#download"><span class="zh">下载</span><span class="en">Download</span></a>
-      <a href="#updates"><span class="zh">更新</span><span class="en">Updates</span></a>
-      <a href="#features"><span class="zh">特性</span><span class="en">Features</span></a>
-      <a href="manual.html"><span class="zh">手册</span><span class="en">Manual</span></a>
-      <a href="developer.html"><span class="zh">开发文档</span><span class="en">Dev Docs</span></a>
-      <a href="#faq"><span class="zh">问答</span><span class="en">FAQ</span></a>
-      <a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub ↗</a>
-    </div>
-    <button class="langbtn" id="langbtn" type="button">EN</button>
-  </div>
+<div class="navin">
+<img alt="Kriboard" class="navlogo" src="assets/icon.jpg"/>
+<span class="navname">Kriboard</span>
+<div class="navlinks">
+<a href="#download"><span class="zh">下载</span><span class="tw">下載</span><span class="en">Download</span></a>
+<a href="#updates"><span class="zh">更新</span><span class="tw">更新</span><span class="en">Updates</span></a>
+<a href="#features"><span class="zh">特性</span><span class="tw">特性</span><span class="en">Features</span></a>
+<a href="manual.html"><span class="zh">手册</span><span class="tw">手冊</span><span class="en">Manual</span></a>
+<a href="developer.html"><span class="zh">开发文档</span><span class="tw">開發文件</span><span class="en">Dev Docs</span></a>
+<a href="#faq"><span class="zh">问答</span><span class="tw">問答</span><span class="en">FAQ</span></a>
+<a class="keep" href="https://github.com/ZMKK-rwithb/Kriboard" rel="noopener" target="_blank">GitHub ↗</a>
+</div>
+<button class="langbtn" id="langbtn" type="button">EN</button>
+</div>
 </nav>
-
 <header class="hero" id="download">
-  <div class="glow"></div>
-  <div class="heroinner">
-    <img class="appicon" src="assets/icon.jpg" alt="Kriboard icon">
-    <div class="tag">v0.1.1-fresh-1231 · 鲜行版修复版 · 已发布</div>
-    <h1>Kriboard</h1>
-    <p class="lead">
-      <span class="zh">把手机 / 平板变成 Krita 的遥控面板。色轮、旋钮、图层、笔刷铺在可随手拖动的网格里；手机竖屏 4×8、手机横屏 8×4、平板横屏 12×7、平板竖屏 7×12 四套布局各自保存。</span>
-      <span class="en">Turn your phone or tablet into a Krita control panel. Color wheel, knobs, layers and brush board on a grid you can rearrange freely — and on tablets a full layer panel sits permanently on the right.</span>
-    </p>
+<div class="glow"></div>
+<div class="heroinner">
+<img alt="Kriboard icon" class="appicon" src="assets/icon.jpg"/>
+<div class="tag"><span class="zh">v0.2.0-fresh · 鲜行版阶段更新 · 已发布</span><span class="tw">v0.2.0-fresh · 鮮行版階段更新 · 已釋出</span><span class="en">v0.2.0-fresh · Fresh Stage Update · Released</span>
+<h1>Kriboard</h1>
+<p class="lead">
+<span class="zh">把手机 / 平板变成 Krita 的遥控面板。色轮、旋钮、图层、笔刷铺在可随手拖动的网格里；手机竖屏 4×8、手机横屏 8×4、平板横屏 12×7、平板竖屏 7×12 四套布局各自保存。</span><span class="tw">把手機 / 平板變成 Krita 的遙控面板。色輪、旋鈕、圖層、筆刷鋪在可隨手拖動的網格里；手機豎屏 4×8、手機橫屏 8×4、平板橫屏 12×7、平板豎屏 7×12 四套佈局各自儲存。</span>
+<span class="en">Turn your phone or tablet into a Krita control panel. Color wheel, knobs, layers and brush board on a grid you can rearrange freely — and on tablets a full layer panel sits permanently on the right.</span>
+</p>
+<div class="btnrow">
+<a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/Kriboard-in-PC-0.2.0-fresh.zip">
+<span class="zh">下载 Krita 插件 <span class="sm">676.0 KB · 国内加速</span></span><span class="tw">下載 Krita 外掛 <span class="sm">676.0 KB · 國內加速</span></span><span class="en">Get Krita plugin <span class="sm">676.0 KB · CN mirror</span></span>
+</a>
+<a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/kriboard-0.2.0-fresh.apk">
+<span class="zh">下载安卓 APK <span class="sm">124.8 KB · v74 · 国内加速</span></span><span class="tw">下載安卓 APK <span class="sm">124.8 KB · v74 · 國內加速</span></span><span class="en">Download Android APK <span class="sm">124.8 KB · v74 · CN mirror</span></span>
+</a>
+<a class="btn ghost" href="ios.html">
+<span class="zh">iOS / 鸿蒙免安装 →</span><span class="tw">iOS / 鴻蒙免安裝 →</span><span class="en">iOS / HarmonyOS, no install →</span>
+</a>
+</div>
+<p class="mirrorline">
+<span class="zh">按钮走国内加速节点，几十秒就能下完；镜像失效时用 <a href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.2.0-fresh" rel="noopener" target="_blank">GitHub 原链</a>。</span><span class="tw">按鈕走國內加速節點，幾十秒就能下完；映象失效時用 <a href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.2.0-fresh" rel="noopener" target="_blank">GitHub 原鏈</a>。</span><span class="en">Buttons go through a China-friendly mirror. If it fails, use the <a href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.2.0-fresh" rel="noopener" target="_blank">original GitHub link</a>.</span>
 
-    <div class="btnrow">
-      <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/Kriboard-in-PC-0.1.1-fresh-1231.zip">
-        <span class="zh">下载 Krita 插件 <span class="sm">258 KB · 国内加速</span></span>
-        <span class="en">Get Krita plugin <span class="sm">258 KB · CN mirror</span></span>
-      </a>
-      <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk">
-        <span class="zh">下载安卓 APK <span class="sm">125 KB · beta3 · v71 · 国内加速</span></span>
-        <span class="en">Download Android APK <span class="sm">125 KB · beta3 · v71 · CN mirror</span></span>
-      </a>
-      <a class="btn ghost" href="ios.html">
-        <span class="zh">iOS / 鸿蒙免安装 →</span><span class="en">iOS / HarmonyOS, no install →</span>
-      </a>
-    </div>
-    <p class="mirrorline">
-      <span class="zh">按钮走国内加速节点，几十秒就能下完；镜像失效时用 <a href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.1.1-fresh-1231" target="_blank" rel="noopener">GitHub 原链</a>。</span>
-      <span class="en">Buttons go through a China-friendly mirror. If it fails, use the <a href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.1.1-fresh-1231" target="_blank" rel="noopener">original GitHub link</a>.</span>
-    </p>
-
-    <p class="meta">
-      <span class="zh">iPhone / iPad / 鸿蒙：不装 App，浏览器打开 <code>192.168.x.x:8765</code> 就能用</span>
-      <span class="en">iPhone / iPad / HarmonyOS: no app — just open <code>192.168.x.x:8765</code> in a browser</span>
-    </p>
-    <a class="ghlink" href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">
-      <span class="zh">想看源码、提交 issue → 前往 GitHub</span>
-      <span class="en">Source, issues, releases → go to GitHub</span>
-    </a>
-  </div>
+<p class="meta">
+<span class="zh">iPhone / iPad / 鸿蒙：不装 App，浏览器打开 <code>192.168.x.x:8765</code> 就能用</span><span class="tw">iPhone / iPad / 鴻蒙：不裝 App，瀏覽器開啟 <code>192.168.x.x:8765</code> 就能用</span>
+<span class="en">iPhone / iPad / HarmonyOS: no app — just open <code>192.168.x.x:8765</code> in a browser</span>
+</p>
+<a class="ghlink" href="https://github.com/ZMKK-rwithb/Kriboard" rel="noopener" target="_blank">
+<span class="zh">想看源码、提交 issue → 前往 GitHub</span><span class="tw">想看原始碼、提交 issue → 前往 GitHub</span>
+<span class="en">Source, issues, releases → go to GitHub</span>
+</a>
+</div>
 </header>
-
 <section class="tight" id="guides">
-  <div class="wrap">
+<div class="wrap">
 <section id="guides">
-  <div class="wrap">
-    <div class="rise" style="margin:0 0 22px;padding:22px 24px;border-radius:16px;background:linear-gradient(120deg,rgba(62,137,255,.18),rgba(76,217,138,.08));border:1px solid rgba(98,169,255,.38);display:flex;flex-wrap:wrap;align-items:center;gap:18px;justify-content:space-between">
-      <div style="flex:1 1 340px">
-        <div style="font-size:12px;color:#8CC5FF;font-weight:700;letter-spacing:.5px;margin-bottom:6px"><span class="zh">纯图快上手 · iOS 与鸿蒙各是独立一页</span><span class="en">Separate illustrated guides for iOS and HarmonyOS</span></div>
-        <h3 style="margin:0 0 6px;font-size:20px;line-height:1.35"><span class="zh">完全不懂电脑？跟着图点几步就会用</span><span class="en">New to computers? Follow the pictures</span></h3>
-        <p style="margin:0;font-size:14px;color:#C2D2EA;line-height:1.65"><span class="zh">不讲术语、不用装 App：12 张红圈标注操作图，讲清电脑上怎么勾插件、地址从哪抄、苹果怎么放桌面全屏、鸿蒙怎么用自带浏览器全屏。</span><span class="en">Plain-language illustrated guide with 12 annotated diagrams: plugin setup, address lookup, iOS Home Screen fullscreen and Huawei browser fullscreen.</span></p>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn primary" href="ios.html" style="text-decoration:none"><span class="zh">iPhone / iPad 看图上手 →</span><span class="en">iPhone / iPad guide →</span></a>
-        <a class="btn ghost" href="harmony.html" style="text-decoration:none"><span class="zh">鸿蒙看图上手 →</span><span class="en">HarmonyOS guide →</span></a>
-      </div>
-    </div>
-    <div class="entries">
-      <a class="entry rise" href="ios.html">
-        <div class="fk">iPhone · iPad</div>
-        <h3><span class="zh">iOS 使用教程</span><span class="en">iOS Guide</span></h3>
-        <p><span class="zh">输一次地址、加到主屏幕、拿到全屏；连不上时的排查顺序。</span><span class="en">Type the address once, add to Home Screen for fullscreen, and how to troubleshoot.</span></p>
-        <div class="go"><span class="zh">看教程 →</span><span class="en">Read guide →</span></div>
-      </a>
-      <a class="entry rise" href="harmony.html">
-        <div class="fk">HarmonyOS · 纯图快上手</div>
-        <h3><span class="zh">鸿蒙使用教程</span><span class="en">HarmonyOS Guide</span></h3>
-        <p><span class="zh">用自带华为浏览器输地址，点一下全屏；零基础跟着 9 张红圈图点就行。</span><span class="en">Open in Huawei browser, tap once for fullscreen — 9 illustrated steps.</span></p>
-        <div class="go"><span class="zh">看教程 →</span><span class="en">Read guide →</span></div>
-      </a>
-      <a class="entry rise" href="manual.html">
-        <div class="fk">User Manual</div>
-        <h3><span class="zh">使用手册（用户版）</span><span class="en">User Manual</span></h3>
-        <p><span class="zh">12 个模块逐个讲（含 0.1.0 新套件说明）、四种状态网格怎么摆、44 个常见问题怎么修。</span><span class="en">12 module types explained (including 0.1.0 suites), four-state grids and 44 FAQs.</span></p>
-        <div class="go"><span class="zh">翻手册 →</span><span class="en">Open manual →</span></div>
-      </a>
-      <a class="entry rise" href="developer.html">
-        <div class="fk">Developer Docs</div>
-        <h3><span class="zh">开发者文档</span><span class="en">Developer Docs</span></h3>
-        <p><span class="zh">协议全表、后端踩坑、前端状态机与几何公式、打包与维护手册（面向二次开发）。</span><span class="en">Full protocol tables, backend pitfalls, front-end state machines and packaging.</span></p>
-        <div class="go"><span class="zh">看开发文档 →</span><span class="en">Open dev docs →</span></div>
-      </a>
-    </div>
-  </div>
+<div class="wrap">
+<div class="rise" style="margin:0 0 22px;padding:22px 24px;border-radius:16px;background:linear-gradient(120deg,rgba(62,137,255,.18),rgba(76,217,138,.08));border:1px solid rgba(98,169,255,.38);display:flex;flex-wrap:wrap;align-items:center;gap:18px;justify-content:space-between">
+<div style="flex:1 1 340px">
+<div style="font-size:12px;color:#8CC5FF;font-weight:700;letter-spacing:.5px;margin-bottom:6px"><span class="zh">纯图快上手 · iOS 与鸿蒙各是独立一页</span><span class="tw">純圖快上手 · iOS 與鴻蒙各是獨立一頁</span><span class="en">Separate illustrated guides for iOS and HarmonyOS</span></div>
+<h3 style="margin:0 0 6px;font-size:20px;line-height:1.35"><span class="zh">完全不懂电脑？跟着图点几步就会用</span><span class="tw">完全不懂電腦？跟著圖點幾步就會用</span><span class="en">New to computers? Follow the pictures</span></h3>
+<p style="margin:0;font-size:14px;color:#C2D2EA;line-height:1.65"><span class="zh">不讲术语、不用装 App：12 张红圈标注操作图，讲清电脑上怎么勾插件、地址从哪抄、苹果怎么放桌面全屏、鸿蒙怎么用自带浏览器全屏。</span><span class="tw">不講術語、不用裝 App：12 張紅圈標註操作圖，講清電腦上怎麼勾外掛、地址從哪抄、蘋果怎麼放桌面全屏、鴻蒙怎麼用自帶瀏覽器全屏。</span><span class="en">Plain-language illustrated guide with 12 annotated diagrams: plugin setup, address lookup, iOS Home Screen fullscreen and Huawei browser fullscreen.</span></p>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<a class="btn primary" href="ios.html" style="text-decoration:none"><span class="zh">iPhone / iPad 看图上手 →</span><span class="tw">iPhone / iPad 看圖上手 →</span><span class="en">iPhone / iPad guide →</span></a>
+<a class="btn ghost" href="harmony.html" style="text-decoration:none"><span class="zh">鸿蒙看图上手 →</span><span class="tw">鴻蒙看圖上手 →</span><span class="en">HarmonyOS guide →</span></a>
+</div>
+</div>
+<div class="entries">
+<a class="entry rise" href="ios.html">
+<div class="fk">iPhone · iPad</div>
+<h3><span class="zh">iOS 使用教程</span><span class="tw">iOS 使用教程</span><span class="en">iOS Guide</span></h3>
+<p><span class="zh">输一次地址、加到主屏幕、拿到全屏；连不上时的排查顺序。</span><span class="tw">輸一次地址、加到主螢幕、拿到全屏；連不上時的排查順序。</span><span class="en">Type the address once, add to Home Screen for fullscreen, and how to troubleshoot.</span></p>
+<div class="go"><span class="zh">看教程 →</span><span class="tw">看教程 →</span><span class="en">Read guide →</span></div>
+</a>
+<a class="entry rise" href="harmony.html">
+<div class="fk"><span class="zh">HarmonyOS · 纯图快上手</span><span class="tw">HarmonyOS · 純圖快上手</span><span class="en">HarmonyOS · Illustrated Quick Start</span></div>
+<h3><span class="zh">鸿蒙使用教程</span><span class="tw">鴻蒙使用教程</span><span class="en">HarmonyOS Guide</span></h3>
+<p><span class="zh">用自带华为浏览器输地址，点一下全屏；零基础跟着 9 张红圈图点就行。</span><span class="tw">用自帶華為瀏覽器輸地址，點一下全屏；零基礎跟著 9 張紅圈圖點就行。</span><span class="en">Open in Huawei browser, tap once for fullscreen — 9 illustrated steps.</span></p>
+<div class="go"><span class="zh">看教程 →</span><span class="tw">看教程 →</span><span class="en">Read guide →</span></div>
+</a>
+<a class="entry rise" href="manual.html">
+<div class="fk">User Manual</div>
+<h3><span class="zh">使用手册（用户版）</span><span class="tw">使用手冊（使用者版）</span><span class="en">User Manual</span></h3>
+<p><span class="zh">12 个模块逐个讲（含 0.1.0 新套件说明）、四种状态网格怎么摆、44 个常见问题怎么修。</span><span class="tw">12 個模組逐個講（含 0.1.0 新套件說明）、四種狀態網格怎麼擺、44 個常見問題怎麼修。</span><span class="en">12 module types explained (including 0.1.0 suites), four-state grids and 44 FAQs.</span></p>
+<div class="go"><span class="zh">翻手册 →</span><span class="tw">翻手冊 →</span><span class="en">Open manual →</span></div>
+</a>
+<a class="entry rise" href="developer.html">
+<div class="fk">Developer Docs</div>
+<h3><span class="zh">开发者文档</span><span class="tw">開發者文件</span><span class="en">Developer Docs</span></h3>
+<p><span class="zh">协议全表、后端踩坑、前端状态机与几何公式、打包与维护手册（面向二次开发）。</span><span class="tw">協議全表、後端踩坑、前端狀態機與幾何公式、打包與維護手冊（面向二次開發）。</span><span class="en">Full protocol tables, backend pitfalls, front-end state machines and packaging.</span></p>
+<div class="go"><span class="zh">看开发文档 →</span><span class="tw">看開發文件 →</span><span class="en">Open dev docs →</span></div>
+</a>
+</div>
+</div>
 </section>
-
 <section id="updates" style="background:var(--bg2)">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">更新公告</span><span class="en">Release notes</span></div>
-    <h2 class="rise"><span class="zh">0.1.1-fresh-1231（鲜行版 1231 修复版）改了什么</span><span class="en">What changed in 0.1.1-fresh-1231</span></h2>
-    <div class="logmeta rise">
-      <span class="vpill">v0.1.1-fresh-1231 · 最新正式版</span>
-      <span class="datepill">插件 0.1.1-fresh-1231 · 前端 20261231-152 · 安卓 0.1.1-fresh-1231 · v73 · 后端协议 0.4.2</span>
-    </div>
-    <div class="lg rise" style="border-left:3px solid #5FD38D;margin:18px 0 6px;background:rgba(95,211,141,.05);border-radius:10px;padding:16px">
-      <h4 style="font-size:16px">2026-12-31 · 0.1.1-fresh-1231（鲜行版 1231 补丁）· 修复更新</h4>
-      <p style="margin:0 0 8px"><span class="zh">在 0.1.0-fresh（鲜行版）基础上的修复更新：插件与安卓版本号 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>），前端构建 <code>20261231-152</code>。线上 0.1.0-fresh 用户会在面板自动收到「修复更新」提醒卡。</span><span class="en">Fix release on top of 0.1.0-fresh: plugin &amp; Android version 0.1.1-fresh-1231 (tag v0.1.1-fresh-1231), frontend build 20261231-152. Users on 0.1.0-fresh get an in-panel update reminder.</span></p>
-      <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.75">
-        <li><span class="zh"><b>抓手平移更稳更跟手</b>：前端改为单条 <code>canvas.pan</code> 实时发送（X/Y 合一包），工具箱数据没变时不再每秒刷 12 次 DOM 抢手势；后端按主线程拍子合并位移，Wi-Fi 抖动后涌来的一串移动会合成一次平滑滚动（后端合批与减负在重启 Krita 后生效）。</span><span class="en">Smoother hand pan: single canvas.pan per frame, no redundant toolkit DOM churn on 12Hz heartbeats, and per-tick backend delta coalescing that smooths out Wi-Fi jitter bursts (backend parts take effect after restarting Krita).</span></li>
-        <li><span class="zh"><b>历史色彩去重、重用置顶</b>：同一颜色（含色差 1~2 的近似色）在 Kriboard 历史列表里只占一格。光点色块只换前景色不动位置；<b>重新选中它并真画一笔后，会提到右侧色带最上面第 1 格，下面旧的重复记录自动去掉</b>。只整理 Kriboard 历史，不改 Krita 原生历史控件。</span><span class="en">Deduplicated color history with move-to-top on reuse: tapping a swatch only selects it; selecting it again and painting a real stroke moves it to the top slot and removes older duplicate entries. Krita's own native history widget is untouched.</span></li>
-        <li><span class="zh"><b>更新比较与后缀兼容修复</b>：补上 <code>-fresh-数字</code> 后缀的版本比较识别；本版命名 <code>0.1.1-fresh-1231</code> 保证 0.1.0-fresh 旧更新脚本能正确判为更新（判为「修复更新」）。之前点过「忽略 0.1.0-fresh」也不会挡住本版提醒。</span><span class="en">Fixed version comparison for -fresh-date suffixes; named 0.1.1-fresh-1231 so 0.1.0-fresh's legacy updater correctly treats it as a fix update.</span></li>
-        <li><span class="zh"><b>APP 版本显示更准</b>：安卓外壳升到 <code>versionCode 73</code>，新增版本名桥接口，设置页「版本与更新」和壁纸运行环境显示真实版本名（<code>0.1.1-fresh-1231 · v73</code>），不再统一硬编码成 <code>beta3</code>。</span><span class="en">Accurate app version label: APK is now versionCode 73 and reports its real versionName to settings (0.1.1-fresh-1231 · v73) instead of a hardcoded beta3.</span></li>
-      </ul>
-      <p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk" style="color:#8CC5FF">kriboard-0.1.1-fresh-1231.apk</a>，v73）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。装完插件后请完全退出并重启一次 Krita 让后端改动生效；iOS 与鸿蒙纯浏览器免安装。</span><span class="en"><b>Upgrade plugin and Android APK together.</b> The v73 APK (kriboard-0.1.1-fresh-1231.apk) uses the identical signing certificate and installs directly over older versions. Fully restart Krita once after installing the plugin so backend changes load.</span></p>
-    </div>
-
-    <div class="lg rise" style="border-left:3px solid #4A9EFF;margin:18px 0 6px;background:rgba(74,158,255,.05);border-radius:10px;padding:16px">
-      <h4 style="font-size:16px">2026-12-25 · 0.1.0-fresh（鲜行版）· 正式发布</h4>
-      <p style="margin:0 0 8px"><span class="zh">后缀 <code>-fresh</code> 中文名「鲜行版」：五合一套件与工具箱+选项套件首次正式发布到 GitHub Releases（构建 <code>20261225-150</code>）。</span><span class="en">Suffix -fresh means the Fresh release: Five-in-One and Toolkit suites ship in build 20261225-150.</span></p>
-      <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.75">
-        <li><span class="zh"><b>五合一套件</b>：颜色球四种形状 × HSV/v-HSV/HSL/HSY' 四模型、顶部量化色条、平头 S/O 滑条、大小/不透明度预设（长按 2 秒保存）、8 快捷笔刷位；右侧快捷色带可独立换成其它色板、列表上下滑动且长按 0.5 秒看详情。</span><span class="en">Five-in-One suite: color wheel (4 shapes, 4 models), color bars, size/opacity presets, 8 brush slots and independent palette strip.</span></li>
-        <li><span class="zh"><b>工具箱 + 工具选项</b>：左栏原生工具网格、右栏当前工具选项；左栏范围支持多选分组筛选、多档规格；修复切工具选项串页；选项滑条平头化独立滑动；变形参考点改为规整 3×3 方阵。</span><span class="en">Toolkit + Options: native tool grid and native options, multi-select group filter, 3×3 anchor grid.</span></li>
-        <li><span class="zh"><b>套件预设与编辑态</b>：新增内置预设「开发者推荐-套件面板」（保留旧开发者推荐），支持「应用」与「四态全设」；托盘紧凑化与规格点选放置；右下角改尺寸重写为预览框 + 松手落最近尺寸。</span><span class="en">New suite preset, compact edit tray, rebuilt resize handle.</span></li>
-        <li><span class="zh"><b>画布、色彩与设置 UI</b>：滑块可绑定「画面大小」调画布缩放（5%–3200%）；历史色彩接 Krita 原生历史、色彩模型换算修正；设置弹层改分段控件与左标签右控件行并修复四种主题选中态不明显。</span><span class="en">Canvas zoom slider binding, native Krita color history, redesigned settings UI with clear selected states.</span></li>
-        <li><span class="zh"><b>忽略更新与官网入口</b>：新增「忽略本次更新」（忽略后重开不再弹该版本，直到更新版本发布，可取消忽略）；设置底部新增官网网址卡片；官网新增 <a href="ios.html" style="color:#8CC5FF">iOS</a> 与 <a href="harmony.html" style="color:#8CC5FF">鸿蒙</a> 两张独立纯图教程页。</span><span class="en">Ignore-this-update reminders, official site card in settings, separate iOS &amp; HarmonyOS guides.</span></li>
-      </ul>
-      <p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>四态外壳、方向设置与原生菜单提示在 APK 内，只换插件不换 APK 会导致原生壳不同步。新版 APK（<code>kriboard-0.1.0-fresh.apk</code>）签名与旧版完全一致，<b>可直接覆盖安装</b>；iOS 与鸿蒙纯浏览器免安装。1219 及更早用户会在面板自动收到鲜行版更新提醒。</span><span class="en"><b>Upgrade plugin and Android APK together</b> (identical signing certificate — installs over the old APK). iOS and HarmonyOS need only a browser.</span></p>
-    </div>
-
-    <a class="morelink" href="changelog.html">
-      <span class="zh">查看完整历史更新记录（含更早的 1219 等版本）→</span>
-      <span class="en">Full release history (including 1219 and earlier) →</span>
-    </a>
-  </section>
-
+<div class="wrap">
+<div class="kicker rise"><span class="zh">更新公告</span><span class="tw">更新公告</span><span class="en">Release notes</span></div>
+<h2 class="rise"><span class="zh">最新更新：0.2.0-fresh 改了什么</span><span class="tw">最新更新：0.2.0-fresh 改了什麼</span><span class="en">What changed in 0.2.0-fresh (latest)</span></h2>
+<div class="logmeta rise">
+<span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF"><span class="zh">v0.2.0-fresh · 最新版本 · 常规更新</span><span class="tw">v0.2.0-fresh · 最新版本 · 一般更新</span><span class="en">v0.2.0-fresh · Latest · Regular update</span></span>
+<span class="datepill"><span class="zh">插件 0.2.0-fresh · 前端 20270101-161 · 安卓 0.2.0-fresh · v74 · 后端协议 0.4.2</span><span class="tw">外掛 0.2.0-fresh · 前端 20270101-161 · 安卓 0.2.0-fresh · v74 · 後端協議 0.4.2</span><span class="en">Plugin 0.2.0-fresh · Frontend 20270101-161 · Android 0.2.0-fresh · v74 · Protocol 0.4.2</span></span>
+</div>
+<div class="lg rise" style="border-left:3px solid #4A9EFF;margin:18px 0 6px;background:rgba(74,158,255,.06);border-radius:10px;padding:16px">
+<h4 style="font-size:16px"><span class="zh">2027-01-01 · 0.2.0-fresh（鲜行版阶段更新）· 常规更新</span><span class="tw">2027-01-01 · 0.2.0-fresh（鮮行版階段更新）· 一般更新</span><span class="en">2027-01-01 · 0.2.0-fresh (Fresh stage update) · Regular update</span></h4>
+<p style="margin:0 0 8px"><span class="zh">本版是 <b>1.0.0 正式版之前的低调阶段更新</b>（常规更新蓝标），供已安装 <code>0.1.0-fresh</code> / <code>0.1.1-fresh-1231</code> 的用户通过软件内更新提醒或官网下载体验，不做社媒宣发。版本号 <code>0.2.0-fresh</code>（tag <code>v0.2.0-fresh</code>），前端构建 <code>20270101-161</code>，安卓 <code>versionCode 74</code>。</span><span class="tw">本版是 <b>1.0.0 正式版之前的低調階段更新</b>（一般更新藍標），供已安裝 <code>0.1.0-fresh</code> / <code>0.1.1-fresh-1231</code> 的使用者透過軟體內更新提醒或官網下載體驗，不做社媒宣發。版本號 <code>0.2.0-fresh</code>（tag <code>v0.2.0-fresh</code>），前端構建 <code>20270101-161</code>，安卓 <code>versionCode 74</code>。</span><span class="en">A quiet stage update ahead of the <b>1.0.0</b> release (regular-update blue badge), delivered to existing <code>0.1.0-fresh</code> / <code>0.1.1-fresh-1231</code> users via in-panel update reminders and website downloads. Version <code>0.2.0-fresh</code> (tag <code>v0.2.0-fresh</code>), frontend build <code>20270101-161</code>, Android <code>versionCode 74</code>.</span></p>
+<ul style="margin:6px 0 10px;padding-left:20px;line-height:1.75">
+<li><span class="zh"><b>简 / 繁 / 英三语与地区自动识别</b>：面板和官网全部支持简体中文、繁體中文（台湾惯用词 + Krita 官方繁体术语）、English；默认按浏览器语言与时区自动选语言。</span><span class="tw"><b>簡 / 繁 / 英三語與地區自動識別</b>：面板和官網全部支援簡體中文、繁體中文（臺灣慣用詞 + Krita 官方繁體術語）、English；預設按瀏覽器語言與時區自動選語言。</span><span class="en"><b>Trilingual UI with region auto-detection</b>: Simplified Chinese, Traditional Chinese (Taiwan terms and official Krita zh_TW strings) and English across the panel and website.</span></li>
+<li><span class="zh"><b>液态玻璃材质与四材质全完整</b>：新增 WebGL2 真折射液态玻璃（默认外观）；按用户要求彻底取消省电/自动降档，拟物、简洁、磨砂、液态四档始终跑满完整效果，「简洁」重做 Mochi 扁平原生风。</span><span class="tw"><b>液態玻璃材質與四材質全完整</b>：新增 WebGL2 真折射液態玻璃（預設外觀）；按使用者要求徹底取消省電/自動降檔，擬物、簡潔、磨砂、液態四檔始終跑滿完整效果，「簡潔」重做 Mochi 扁平原生風。</span><span class="en"><b>Liquid glass and full-fidelity materials</b>: new WebGL2 refractive liquid glass (default look); power-saving and auto-downgrades removed so all four materials always render in full.</span></li>
+<li><span class="zh"><b>真实录音固定音效</b>：换成 Freesound CC0 逐条核实许可证的真实机械开关与卡林巴录音，每个按钮固定唯一音色，不再随机换声。</span><span class="tw"><b>真實錄音固定音效</b>：換成 Freesound CC0 逐條核實許可證的真實機械開關與卡林巴錄音，每個按鈕固定唯一音色，不再隨機換聲。</span><span class="en"><b>Fixed real-recorded sound effects</b>: CC0 mechanical switch and kalimba samples; each button plays one fixed sound, never randomized.</span></li>
+<li><span class="zh"><b>Mochi 设置页与滑条防误触</b>：设置固定 Mochi 安卓风、拉开对比；上下滑设置页碰到滑条绝不改数值不跳落点，左右滑才从原值调；大小最多一位小数；混合模式弹层不再被图层面板挡住；长按预设白色进度条。</span><span class="tw"><b>Mochi 設定頁與滑條防誤觸</b>：設定固定 Mochi 安卓風、拉開對比；上下滑設定頁碰到滑條絕不改數值不跳落點，左右滑才從原值調；大小最多一位小數；混色模式彈層不再被圖層面板擋住；長按預設白色進度條。</span><span class="en"><b>Mochi settings and slider touch lock</b>: vertical scrolling never changes slider values or jumps to touch point; one-decimal size readout; blend-mode sheet now stacks above the layer drawer.</span></li>
+<li><span class="zh"><b>抓手更顺 + 新「模拟空格鼠标」方案</b>：发送泵跟电脑显示器帧率均匀发包，灵敏度线性准确；新增默认「模拟空格鼠标」（对焦画布 + 按住电脑空格 + 系统级鼠标移动，松手先松空格再还原光标，带 sid 防串台与 2.5 秒看门狗；重启 Krita 后生效，未重启前自动回退画布直滚，「平移方式」一行可手切）。颜色球改单圈干净黑边。</span><span class="tw"><b>抓手更順 + 新「模擬空格滑鼠」方案</b>：傳送泵跟電腦顯示器幀率均勻發包，靈敏度線性準確；新增預設「模擬空格滑鼠」（對焦畫布 + 按住電腦空格 + 系統級滑鼠移動，鬆手先松空格再還原游標，帶 sid 防串臺與 2.5 秒看門狗；重啟 Krita 後生效，未重啟前自動回退畫布直滾，「平移方式」一行可手切）。顏色球改單圈乾淨黑邊。</span><span class="en"><b>Smoother hand + new Space + mouse mode</b>: paced to the PC monitor refresh rate; default Space + mouse mode focuses the canvas and drives Krita's native hand tool, releasing Space and restoring the cursor on lift (takes effect after restarting Krita; automatic scrollbar fallback before that). Color ball now has a single black edge.</span></li>
+<li><span class="zh"><b>开源项目与许可专页</b>：设置「版本与更新」内新增独立专页，列出 UI 参考库许可证说明（GPL 只借思路不抄代码）与 Freesound CC0 音效作者署名及许可证全文。</span><span class="tw"><b>開源專案與許可專頁</b>：設定「版本與更新」內新增獨立專頁，列出 UI 參考庫許可證說明（GPL 只借思路不抄程式碼）與 Freesound CC0 音效作者署名及許可證全文。</span><span class="en"><b>Open-source credits page</b>: dedicated page listing UI reference licenses and Freesound CC0 attributions with full license texts.</span></li>
+</ul>
+<p style="margin:0 0 12px;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK（v74）需同时升级。</b>新版 APK 签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。装完 zip 后请<b>完全退出 Krita 再启动一次</b>让后端生效。</span><span class="tw"><b>外掛與安卓 APK（v74）需同時升級。</b>新版 APK 簽名與舊版完全一致，<b>可直接覆蓋安裝、不用解除安裝</b>。裝完 zip 後請<b>完全退出 Krita 再啟動一次</b>讓後端生效。</span><span class="en"><b>Upgrade the plugin and Android APK (v74) together.</b> Identical signing certificate — installs over the old version without uninstalling. Fully quit and restart Krita once after installing the zip.</span></p>
+<div class="btnrow" style="display:flex;flex-wrap:wrap;gap:10px;margin:0">
+<a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/Kriboard-in-PC-0.2.0-fresh.zip"><span class="zh">下载插件 zip（676.0 KB）</span><span class="tw">下載外掛 zip（676.0 KB）</span><span class="en">Download plugin zip (676.0 KB)</span></a>
+<a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/kriboard-0.2.0-fresh.apk"><span class="zh">下载安卓 APK（124.8 KB · v74）</span><span class="tw">下載安卓 APK（124.8 KB · v74）</span><span class="en">Download Android APK (124.8 KB · v74)</span></a>
+</div>
+</div>
+<div class="lg rise" style="border-left:3px solid #5FD38D;margin:18px 0 6px;background:rgba(95,211,141,.05);border-radius:10px;padding:16px">
+<h4 style="font-size:16px"><span class="zh">2026-12-31 · 0.1.1-fresh-1231（上一版 · 修复更新）</span><span class="tw">2026-12-31 · 0.1.1-fresh-1231（上一版 · 修復更新）</span><span class="en">2026-12-31 · 0.1.1-fresh-1231 (Previous release · Bug Fix)</span></h4>
+<p style="margin:0 0 8px"><span class="zh">在 0.1.0-fresh（鲜行版）基础上的修复更新：插件与安卓版本号 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>），前端构建 <code>20261231-152</code>。线上 0.1.0-fresh 用户会在面板自动收到「修复更新」提醒卡。</span><span class="tw">在 0.1.0-fresh（鮮行版）基礎上的修復更新：外掛與安卓版本號 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>），前端構建 <code>20261231-152</code>。線上 0.1.0-fresh 使用者會在面板自動收到「修復更新」提醒卡。</span><span class="en">Fix release on top of 0.1.0-fresh: plugin &amp; Android version 0.1.1-fresh-1231 (tag v0.1.1-fresh-1231), frontend build 20261231-152. Users on 0.1.0-fresh get an in-panel update reminder.</span></p>
+<ul style="margin:6px 0 10px;padding-left:20px;line-height:1.75">
+<li><span class="zh"><b>抓手平移更稳更跟手</b>：前端改为单条 <code>canvas.pan</code> 实时发送（X/Y 合一包），工具箱数据没变时不再每秒刷 12 次 DOM 抢手势；后端按主线程拍子合并位移，Wi-Fi 抖动后涌来的一串移动会合成一次平滑滚动（后端合批与减负在重启 Krita 后生效）。</span><span class="tw"><b>抓手平移更穩更跟手</b>：前端改為單條 <code>canvas.pan</code> 實時傳送（X/Y 合一包），工具箱資料沒變時不再每秒刷 12 次 DOM 搶手勢；後端按主執行緒拍子合併位移，Wi-Fi 抖動後湧來的一串移動會合成一次平滑捲動（後端合批與減負在重啟 Krita 後生效）。</span><span class="en">Smoother hand pan: single canvas.pan per frame, no redundant toolkit DOM churn on 12Hz heartbeats, and per-tick backend delta coalescing that smooths out Wi-Fi jitter bursts (backend parts take effect after restarting Krita).</span></li>
+<li><span class="zh"><b>历史色彩去重、重用置顶</b>：同一颜色（含色差 1~2 的近似色）在 Kriboard 历史列表里只占一格。光点色块只换前景色不动位置；<b>重新选中它并真画一笔后，会提到右侧色带最上面第 1 格，下面旧的重复记录自动去掉</b>。只整理 Kriboard 历史，不改 Krita 原生历史控件。</span><span class="tw"><b>歷史色彩去重、重用置頂</b>：同一顏色（含色差 1~2 的近似色）在 Kriboard 歷史列表裡只佔一格。光點色塊只換前景色不動位置；<b>重新選中它並真畫一筆後，會提到右側色帶最上面第 1 格，下面舊的重複記錄自動去掉</b>。只整理 Kriboard 歷史，不改 Krita 原生歷史控制元件。</span><span class="en">Deduplicated color history with move-to-top on reuse: tapping a swatch only selects it; selecting it again and painting a real stroke moves it to the top slot and removes older duplicate entries. Krita's own native history widget is untouched.</span></li>
+<li><span class="zh"><b>更新比较与后缀兼容修复</b>：补上 <code>-fresh-数字</code> 后缀的版本比较识别；本版命名 <code>0.1.1-fresh-1231</code> 保证 0.1.0-fresh 旧更新脚本能正确判为更新（判为「修复更新」）。之前点过「忽略 0.1.0-fresh」也不会挡住本版提醒。</span><span class="tw"><b>更新比較與字尾相容修復</b>：補上 <code>-fresh-数字</code> 字尾的版本比較識別；本版命名 <code>0.1.1-fresh-1231</code> 保證 0.1.0-fresh 舊更新指令稿能正確判為更新（判為「修復更新」）。之前點過「忽略 0.1.0-fresh」也不會擋住本版提醒。</span><span class="en">Fixed version comparison for -fresh-date suffixes; named 0.1.1-fresh-1231 so 0.1.0-fresh's legacy updater correctly treats it as a fix update.</span></li>
+<li><span class="zh"><b>APP 版本显示更准</b>：安卓外壳升到 <code>versionCode 73</code>，新增版本名桥接口，设置页「版本与更新」和壁纸运行环境显示真实版本名（<code>0.1.1-fresh-1231 · v73</code>），不再统一硬编码成 <code>beta3</code>。</span><span class="tw"><b>APP 版本顯示更準</b>：安卓外殼升到 <code>versionCode 73</code>，新增版本名橋介面，設定頁「版本與更新」和桌布執行環境顯示真實版本名（<code>0.1.1-fresh-1231 · v73</code>），不再統一硬編碼成 <code>beta3</code>。</span><span class="en">Accurate app version label: APK is now versionCode 73 and reports its real versionName to settings (0.1.1-fresh-1231 · v73) instead of a hardcoded beta3.</span></li>
+</ul>
+<p style="margin:0;color:#FFD166;font-size:13.5px;line-height:1.65"><span class="zh"><b>插件与安卓 APK 需同时升级。</b>新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk" style="color:#8CC5FF">kriboard-0.1.1-fresh-1231.apk</a>，v73）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。装完插件后请完全退出并重启一次 Krita 让后端改动生效；iOS 与鸿蒙纯浏览器免安装。</span><span class="tw"><b>外掛與安卓 APK 需同時升級。</b>新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk" style="color:#8CC5FF">kriboard-0.1.1-fresh-1231.apk</a>，v73）證書籤名與舊版完全一致，<b>可直接覆蓋安裝、不用解除安裝</b>。裝完外掛後請完全退出並重啟一次 Krita 讓後端改動生效；iOS 與鴻蒙純瀏覽器免安裝。</span><span class="en"><b>Upgrade plugin and Android APK together.</b> The v73 APK (kriboard-0.1.1-fresh-1231.apk) uses the identical signing certificate and installs directly over older versions. Fully restart Krita once after installing the plugin so backend changes load.</span></p>
+</div>
+<a class="morelink" href="changelog.html">
+<span class="zh">查看完整历史更新记录（含更早的 1219 等版本）→</span><span class="tw">檢視完整歷史更新記錄（含更早的 1219 等版本）→</span>
+<span class="en">Full release history (including 1219 and earlier) →</span>
+</a>
+</div></section>
 <section id="features">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">核心</span><span class="en">Core</span></div>
-    <h2 class="rise"><span class="zh">该有的都在手边</span><span class="en">Everything within thumb reach</span></h2>
-    <p class="sub rise">
-      <span class="zh">不替代键盘快捷键，替代的是你为了改一个数值，把右手从数位板挪到鼠标上的那一下。</span>
-      <span class="en">It doesn't replace your keyboard shortcuts. It replaces the moment you lift your pen hand off the tablet just to nudge a value.</span>
-    </p>
-
-    <div class="lg rise" style="margin-top:26px;border-left:3px solid var(--accent)">
-      <h4><span class="zh">0.1.0 新套件预告：五合一 &amp; 工具箱（本地开发中，尚未发布到 GitHub Releases）</span><span class="en">Coming in 0.1.0: Five-in-One &amp; Toolkit (in local development, not yet on GitHub Releases)</span></h4>
-      <p style="margin:0 0 8px"><span class="zh"><b>五合一（five）</b>：把色轮、量化色条、色板、快捷笔刷和原生历史色收进一块 4×4 大面板——长按颜色球 0.5 秒电脑吸色、长按 2 秒覆盖预设，顶部常驻量化拾色器。<b>工具箱 + 工具选项（toolkit）</b>：左边 Krita 原生图标工具网格、右边直接反射当前工具的参数面板（平头滑条、数字键盘精确输入），换笔刷、橡皮、渐变、填充、选区不用再回电脑屏幕找 Tool Options。</span><span class="en"><b>Five-in-One (five)</b> packs color picking, quantized bars, palette, quick brushes and native color history into one 4×4 module. <b>Toolkit + Tool Options (toolkit)</b> pairs Krita's native tool icons with a live view of the active tool's options, so switching brush, eraser, gradient or selection settings never requires reaching back to the PC monitor.</span></p>
-      <p style="margin:0;color:#7BE7B2;font-size:12.5px"><span class="zh">上方下载按钮对应的 <b>v0.1.1-fresh-1231（鲜行版 1231 修复版）</b>正式版已内置五合一与工具箱+选项两套新套件；详细用法见 <a href="manual.html" style="color:var(--accent2)">使用手册</a>，不想看长文字可看首页上方的零基础纯图图解页。</span><span class="en">The v0.1.0-fresh download includes Five-in-One and Toolkit suites out of the box. See the <a href="manual.html" style="color:var(--accent2)">manual</a> for details.</span></p>
-    </div>
-
-    <div class="grid">
-      <div class="feat rise">
-        <div class="fi">◧</div>
-        <h3><span class="zh">12 种模块，四种状态网格</span><span class="en">12 module types, four grid modes</span></h3>
-        <p><span class="zh">主线 12 种模块：动作条、抓手、旋钮、滑块、取色器、量化拾色器、图层条、图层面板、色板、笔刷板，以及 0.1.0 新增的五合一和工具箱+选项（尚未发布）。手机/平板 × 横/竖屏四种网格各自保存。</span><span class="en">12 types on the mainline: the classic 10 plus Five-in-One and Toolkit (0.1.0, unreleased). Four independent grids for phone/tablet × portrait/landscape.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">⇄</div>
-        <h3><span class="zh">双通道，有线 6ms</span><span class="en">Two transports, 6 ms wired</span></h3>
-        <p><span class="zh">Wi-Fi 走局域网 WebSocket；插上数据线走 adb reverse，实测延迟 6ms，比无线低一个数量级。</span><span class="en">Wi-Fi over LAN WebSocket, or USB via adb reverse — measured 6 ms, an order of magnitude below wireless.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">◐</div>
-        <h3><span class="zh">材质可以换</span><span class="en">Switchable materials</span></h3>
-        <p><span class="zh">拟物、简洁、磨砂玻璃、液态玻璃，四档随手切，布局和按钮位置不跟着动。</span><span class="en">Four material presets — instrument, flat, frosted, liquid glass — swap without moving a single control.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">◎</div>
-        <h3><span class="zh">量程听 Krita 的</span><span class="en">Range follows Krita</span></h3>
-        <p><span class="zh">笔刷上限直接读 Krita 的 maximumBrushSize。你在设置里改成多少，旋钮下一帧就跟到多少。</span><span class="en">The brush ceiling reads Krita's own maximumBrushSize. Change it in settings and the knob follows on the next frame.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">▤</div>
-        <h3><span class="zh">图层能多选能排序</span><span class="en">Multi-select and reorder</span></h3>
-        <p><span class="zh">长按进多选，拖动排序，批量开关可见性和锁定，不用一层一层点。</span><span class="en">Long-press to multi-select, drag to reorder, batch toggle visibility and locks.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">⛶</div>
-        <h3><span class="zh">专注模式</span><span class="en">Focus mode</span></h3>
-        <p><span class="zh">一键藏掉 Krita 所有面板、全屏、连 Windows 任务栏一起收起，退出时原样恢复。</span><span class="en">Hides every docker, goes fullscreen and tucks the Windows taskbar away — restores exactly what it found.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">▥</div>
-        <h3><span class="zh">平板右侧常驻图层板</span><span class="en">Always-on layer panel</span></h3>
-        <p><span class="zh">12×7 布局右侧整条 4×7 就是图层控件本体：混合模式、不透明度、图层树、七个操作口，不用再滑抽屉。</span><span class="en">In the 12×7 layout the right 4×7 strip <em>is</em> the layer panel — blending mode, opacity, tree and all seven actions, no drawer needed.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">☁</div>
-        <h3><span class="zh">不装 App 也能用</span><span class="en">No app required</span></h3>
-        <p><span class="zh">iOS、鸿蒙打开浏览器输一次 <code>192.168.x.x:8765</code> 就能用；地址固定，刷新即最新版。iOS 加到主屏幕后没有地址栏。</span><span class="en">On iOS and HarmonyOS just open <code>192.168.x.x:8765</code> in a browser. The address never changes — refresh to update. Add to Home Screen on iOS for a window without an address bar.</span></p>
-      </div>
-      <div class="feat rise">
-        <div class="fi">◍</div>
-        <h3><span class="zh">弱机自动降档</span><span class="en">Auto power-save</span></h3>
-        <p><span class="zh">手指按下时测帧，持续掉帧就自动关掉模糊和玻璃折射，帧率回来再恢复。麒麟 9020 级平板、兼容层里也拖得动。</span><span class="en">Samples frame pacing while you touch; drops blurs and glass refraction when frames sag, restores them when they recover.</span></p>
-      </div>
-    </div>
-  </div>
+<div class="wrap">
+<div class="kicker rise"><span class="zh">核心</span><span class="tw">核心</span><span class="en">Core</span></div>
+<h2 class="rise"><span class="zh">该有的都在手边</span><span class="tw">該有的都在手邊</span><span class="en">Everything within thumb reach</span></h2>
+<p class="sub rise">
+<span class="zh">不替代键盘快捷键，替代的是你为了改一个数值，把右手从数位板挪到鼠标上的那一下。</span><span class="tw">不替代鍵盤快捷鍵，替代的是你為了改一個數值，把右手從數位板挪到滑鼠上的那一下。</span>
+<span class="en">It doesn't replace your keyboard shortcuts. It replaces the moment you lift your pen hand off the tablet just to nudge a value.</span>
+</p>
+<div class="lg rise" style="margin-top:26px;border-left:3px solid var(--accent)">
+<h4><span class="zh">两大主力套件：五合一 &amp; 工具箱 + 选项（已内置）</span><span class="tw">兩大主力套件：五合一 &amp; 工具箱 + 選項（已內建）</span><span class="en">Two signature suites: Five-in-One &amp; Toolkit + Options (built in)</span>
+<p style="margin:0 0 8px"><span class="zh"><b>五合一（five）</b>：把色轮、量化色条、色板、快捷笔刷和原生历史色收进一块 4×4 大面板——长按颜色球 0.5 秒电脑吸色、长按 2 秒覆盖预设，顶部常驻量化拾色器。<b>工具箱 + 工具选项（toolkit）</b>：左边 Krita 原生图标工具网格、右边直接反射当前工具的参数面板（平头滑条、数字键盘精确输入），换笔刷、橡皮、渐变、填充、选区不用再回电脑屏幕找 Tool Options。</span><span class="tw"><b>五合一（five）</b>：把色輪、量化色條、色板、快捷筆刷和原生歷史色收進一塊 4×4 大面板——長按顏色球 0.5 秒電腦吸色、長按 2 秒覆蓋預設，頂部常駐量化拾色器。<b>工具箱 + 工具選項（toolkit）</b>：左邊 Krita 原生圖示工具網格、右邊直接反射當前工具的引數面板（平頭滑條、數字鍵盤精確輸入），換筆刷、橡皮、漸變、填充、選區不用再回電腦螢幕找 Tool Options。</span><span class="en"><b>Five-in-One (five)</b> packs color picking, quantized bars, palette, quick brushes and native color history into one 4×4 module. <b>Toolkit + Tool Options (toolkit)</b> pairs Krita's native tool icons with a live view of the active tool's options, so switching brush, eraser, gradient or selection settings never requires reaching back to the PC monitor.</span></p>
+<p style="margin:0;color:#7BE7B2;font-size:12.5px"><span class="zh">上方下载按钮对应的 <b>v0.2.0-fresh（鲜行版阶段更新）</b>已内置五合一与工具箱+选项两套套件；详细用法见 <a href="manual.html" style="color:var(--accent2)">使用手册</a>，不想看长文字可看首页上方的零基础纯图图解页。</span><span class="tw">上方下載按鈕對應的 <b>v0.2.0-fresh（鮮行版階段更新）</b>已內建五合一與工具箱+選項兩套套件；詳細用法見 <a href="manual.html" style="color:var(--accent2)">使用手冊</a>，不想看長文字可看首頁上方的零基礎純圖圖解頁。</span><span class="en">The v0.2.0-fresh download above includes Five-in-One and Toolkit suites out of the box. See the <a href="manual.html" style="color:var(--accent2)">manual</a> for details or the illustrated guides above.</span>
+</div>
+<div class="grid">
+<div class="feat rise">
+<div class="fi">◧</div>
+<h3><span class="zh">12 种模块，四种状态网格</span><span class="tw">12 種模組，四種狀態網格</span><span class="en">12 module types, four grid modes</span></h3>
+<p><span class="zh">主线 12 种模块：动作条、抓手、旋钮、滑块、取色器、量化拾色器、图层条、图层面板、色板、笔刷板，以及五合一和工具箱+选项（0.1.0 起内置）。手机/平板 × 横/竖屏四种网格各自保存。</span><span class="tw">主線 12 種模組：動作條、抓手、旋鈕、滑塊、取色器、量化拾色器、圖層條、圖層面板、色板、筆刷板，以及五合一和工具箱+選項（0.1.0 起內建）。手機/平板 × 橫/豎屏四種網格各自儲存。</span><span class="en">12 module types on the mainline: the classic ten plus Five-in-One and Toolkit + Options (built in since 0.1.0). Four independent grids for phone/tablet × portrait/landscape.</span>
+</div>
+<div class="feat rise">
+<div class="fi">⇄</div>
+<h3><span class="zh">双通道，有线 6ms</span><span class="tw">雙通道，有線 6ms</span><span class="en">Two transports, 6 ms wired</span></h3>
+<p><span class="zh">Wi-Fi 走局域网 WebSocket；插上数据线走 adb reverse，实测延迟 6ms，比无线低一个数量级。</span><span class="tw">Wi-Fi 走區域網 WebSocket；插上資料線走 adb reverse，實測延遲 6ms，比無線低一個數量級。</span><span class="en">Wi-Fi over LAN WebSocket, or USB via adb reverse — measured 6 ms, an order of magnitude below wireless.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">◐</div>
+<h3><span class="zh">材质可以换</span><span class="tw">材質可以換</span><span class="en">Switchable materials</span></h3>
+<p><span class="zh">拟物、简洁、磨砂玻璃、液态玻璃，四档随手切，布局和按钮位置不跟着动。</span><span class="tw">擬物、簡潔、磨砂玻璃、液態玻璃，四檔隨手切，佈局和按鈕位置不跟著動。</span><span class="en">Four material presets — instrument, flat, frosted, liquid glass — swap without moving a single control.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">◎</div>
+<h3><span class="zh">量程听 Krita 的</span><span class="tw">量程聽 Krita 的</span><span class="en">Range follows Krita</span></h3>
+<p><span class="zh">笔刷上限直接读 Krita 的 maximumBrushSize。你在设置里改成多少，旋钮下一帧就跟到多少。</span><span class="tw">筆刷上限直接讀 Krita 的 maximumBrushSize。你在設定裡改成多少，旋鈕下一幀就跟到多少。</span><span class="en">The brush ceiling reads Krita's own maximumBrushSize. Change it in settings and the knob follows on the next frame.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">▤</div>
+<h3><span class="zh">图层能多选能排序</span><span class="tw">圖層能多選能排序</span><span class="en">Multi-select and reorder</span></h3>
+<p><span class="zh">长按进多选，拖动排序，批量开关可见性和锁定，不用一层一层点。</span><span class="tw">長按進多選，拖動排序，批次開關可見性和鎖定，不用一層一層點。</span><span class="en">Long-press to multi-select, drag to reorder, batch toggle visibility and locks.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">⛶</div>
+<h3><span class="zh">专注模式</span><span class="tw">專注模式</span><span class="en">Focus mode</span></h3>
+<p><span class="zh">一键藏掉 Krita 所有面板、全屏、连 Windows 任务栏一起收起，退出时原样恢复。</span><span class="tw">一鍵藏掉 Krita 所有面板、全屏、連 Windows 工作列一起收起，退出時原樣恢復。</span><span class="en">Hides every docker, goes fullscreen and tucks the Windows taskbar away — restores exactly what it found.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">▥</div>
+<h3><span class="zh">平板右侧常驻图层板</span><span class="tw">平板右側常駐圖層板</span><span class="en">Always-on layer panel</span></h3>
+<p><span class="zh">12×7 布局右侧整条 4×7 就是图层控件本体：混合模式、不透明度、图层树、七个操作口，不用再滑抽屉。</span><span class="tw">12×7 佈局右側整條 4×7 就是圖層控制元件本體：混色模式、不透明度、圖層樹、七個操作口，不用再滑抽屜。</span><span class="en">In the 12×7 layout the right 4×7 strip <em>is</em> the layer panel — blending mode, opacity, tree and all seven actions, no drawer needed.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">☁</div>
+<h3><span class="zh">不装 App 也能用</span><span class="tw">不裝 App 也能用</span><span class="en">No app required</span></h3>
+<p><span class="zh">iOS、鸿蒙打开浏览器输一次 <code>192.168.x.x:8765</code> 就能用；地址固定，刷新即最新版。iOS 加到主屏幕后没有地址栏。</span><span class="tw">iOS、鴻蒙開啟瀏覽器輸一次 <code>192.168.x.x:8765</code> 就能用；地址固定，重新整理即最新版。iOS 加到主螢幕後沒有位址列。</span><span class="en">On iOS and HarmonyOS just open <code>192.168.x.x:8765</code> in a browser. The address never changes — refresh to update. Add to Home Screen on iOS for a window without an address bar.</span></p>
+</div>
+<div class="feat rise">
+<div class="fi">◍</div>
+<h3><span class="zh">弱机自动降档</span><span class="tw">弱機自動降檔</span><span class="en">Auto power-save</span></h3>
+<p><span class="zh">手指按下时测帧，持续掉帧就自动关掉模糊和玻璃折射，帧率回来再恢复。麒麟 9020 级平板、兼容层里也拖得动。</span><span class="tw">手指按下時測幀，持續掉幀就自動關掉模糊和玻璃折射，幀率回來再恢復。麒麟 9020 級平板、相容層裡也拖得動。</span><span class="en">Samples frame pacing while you touch; drops blurs and glass refraction when frames sag, restores them when they recover.</span></p>
+</div>
+</div>
+</div>
 </section>
-
 <section id="shots" style="background:var(--bg2)">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">界面</span><span class="en">Screens</span></div>
-    <h2 class="rise"><span class="zh">长这样</span><span class="en">This is what it looks like</span></h2>
-    <p class="sub rise"><span class="zh">连上之后的两种样子：平板 12×7 铺 13 个模块，右侧整条是常驻图层板；手机 4×8 竖握，拇指够得到每一个格子。</span><span class="en">Two shapes of the same panel: a 12×7 tablet grid with 13 modules and a permanent layer column, or a 4×8 phone grid that a thumb can reach.</span></p>
-    <div class="shots two">
-      <div class="rise">
-        <div class="shot"><img src="assets/panel-tablet.jpg" alt="Kriboard 12×7 平板面板" loading="lazy"></div>
-        <p class="cap"><span class="zh">平板 · 12×7 · 13 模块 · 右侧 4×7 常驻图层板 · 有线 6ms</span><span class="en">Tablet · 12×7 · 13 modules · permanent 4×7 layer panel · 6 ms wired</span></p>
-      </div>
-      <div class="rise">
-        <div class="shot phone"><img src="assets/panel-phone.jpg" alt="Kriboard 4×8 手机面板" loading="lazy"></div>
-        <p class="cap"><span class="zh">手机 · 4×8 · 竖握</span><span class="en">Phone · 4×8 · one-handed</span></p>
-      </div>
-    </div>
-  </div>
+<div class="wrap">
+<div class="kicker rise"><span class="zh">界面</span><span class="tw">介面</span><span class="en">Screens</span></div>
+<h2 class="rise"><span class="zh">长这样</span><span class="tw">長這樣</span><span class="en">This is what it looks like</span></h2>
+<p class="sub rise"><span class="zh">连上之后的两种样子：平板 12×7 铺 13 个模块，右侧整条是常驻图层板；手机 4×8 竖握，拇指够得到每一个格子。</span><span class="tw">連上之後的兩種樣子：平板 12×7 鋪 13 個模組，右側整條是常駐圖層板；手機 4×8 豎握，拇指夠得到每一個格子。</span><span class="en">Two shapes of the same panel: a 12×7 tablet grid with 13 modules and a permanent layer column, or a 4×8 phone grid that a thumb can reach.</span></p>
+<div class="shots two">
+<div class="rise">
+<div class="shot"><img alt="Kriboard 12×7 平板面板" loading="lazy" src="assets/panel-tablet.jpg"/></div>
+<p class="cap"><span class="zh">平板 · 12×7 · 13 模块 · 右侧 4×7 常驻图层板 · 有线 6ms</span><span class="tw">平板 · 12×7 · 13 模組 · 右側 4×7 常駐圖層板 · 有線 6ms</span><span class="en">Tablet · 12×7 · 13 modules · permanent 4×7 layer panel · 6 ms wired</span></p>
+</div>
+<div class="rise">
+<div class="shot phone"><img alt="Kriboard 4×8 手机面板" loading="lazy" src="assets/panel-phone.jpg"/></div>
+<p class="cap"><span class="zh">手机 · 4×8 · 竖握</span><span class="tw">手機 · 4×8 · 豎握</span><span class="en">Phone · 4×8 · one-handed</span></p>
+</div>
+</div>
+</div>
 </section>
-
 <section id="install">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">安装</span><span class="en">Install</span></div>
-    <h2 class="rise"><span class="zh">装一次，五分钟</span><span class="en">Install once, five minutes</span></h2>
-    <p class="sub rise"><span class="zh">插件必须装在电脑上；手机端可以装 APK，也可以直接用浏览器（iOS、鸿蒙免安装）。</span><span class="en">The plugin always goes on the PC. The phone side can be the APK — or just a browser (nothing to install on iOS or HarmonyOS).</span></p>
-
-    <div class="steps">
-      <div class="step rise">
-        <h3><span class="zh">① 电脑：Krita 插件</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
-        <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/Kriboard-in-PC-0.1.1-fresh-1231.zip"><span class="zh">Kriboard-in-PC-0.1.1-fresh-1231.zip · 373.8 KB · 点此直接下载</span><span class="en">Kriboard-in-PC-0.1.1-fresh-1231.zip · 373.8 KB · direct download</span></a>
-        </p>
-        <ol>
-          <li><span class="zh">点上面那行直接下载压缩包。<b>不用解压</b>：Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip 即可；也可以解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Download the zip above — no unzip needed: in Krita choose Tools → Scripts → Import Python plugin from file… and pick the zip. Or unzip and put both the <code>kriboard</code> folder and <code>kriboard.desktop</code> into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
-          <li><span class="zh">打开「设置 → 配置 Krita → Python 插件管理器」，勾选 <b>Kriboard in PC</b>，确定。只放文件不勾选不会加载。</span><span class="en">Open Settings → Configure Krita → Python Plugin Manager, tick <b>Kriboard in PC</b>, OK. It will not load unless ticked.</span></li>
-          <li><span class="zh"><b>完全退出 Krita 再启动</b>（关掉窗口不行，要退出进程）。</span><span class="en"><b>Quit Krita completely and start it again.</b></span></li>
-          <li><span class="zh">菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出可开关的地址窗口：大字地址、一键复制、四步说明。</span><span class="en">Tools → Scripts → Kriboard 网页端地址 opens a toggleable panel with the address in large type, one-click copy and four steps.</span></li>
-        </ol>
-        <p class="note"><span class="zh">Windows 第一次会弹防火墙，必须允许「专用网络」，否则手机永远连不上。</span><span class="en">Windows will ask about the firewall on first run. You must allow private networks, or the phone will never connect.</span></p>
-      </div>
-
-      <div class="step rise">
-        <h3><span class="zh">② 手机：APK</span><span class="en">2. Phone: the APK</span> <span class="pill">Android 5.0+</span></h3>
-        <p class="where">
-          <a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/kriboard-0.1.1-fresh-1231.apk"><span class="zh">kriboard-0.1.1-fresh-1231.apk · 124.8 KB · 0.1.1-fresh-1231 · v73 · 点此直接下载</span><span class="en">kriboard-0.1.1-fresh-1231.apk · 124.8 KB · 0.1.1-fresh-1231 · v73 · direct download</span></a>
-        </p>
-        <ol>
-          <li><span class="zh">点上面那行下载 APK，传到手机装好，遇到「未知来源」允许一次。</span><span class="en">Download the APK above, copy it over and install, allowing "unknown sources" once.</span></li>
-          <li><span class="zh">蓝牙（推荐，不用路由器）：先和电脑配对，手机开「蓝牙网络共享」，电脑加入这个网络——两边必须在同一个网络里，再点「蓝牙连接」自动扫。</span><span class="en">Bluetooth (recommended, no router): pair with the PC, turn on Bluetooth tethering on the phone, join that network on the PC — both must be on the same network — then tap "蓝牙连接" to scan.</span></li>
-          <li><span class="zh">无线：手机和电脑连同一个 Wi-Fi，填 <code>192.168.x.x:8765</code>，点「连接」。</span><span class="en">Wireless: same Wi-Fi as the PC, enter <code>192.168.x.x:8765</code>, tap Connect.</span></li>
-          <li><span class="zh">有线：数据线连电脑，手机开「USB 调试」，点「有线连接（USB）」即可。</span><span class="en">Wired: plug in USB, enable USB debugging, tap "有线连接（USB）" — done.</span></li>
-        </ol>
-        <p class="note"><span class="zh">有线模式需要电脑能执行 <code>adb</code>。插件检测到设备会自动建端口转发，不用你敲命令。</span><span class="en">Wired mode needs <code>adb</code> available on the PC. The plugin sets up port forwarding automatically — no commands to type.</span></p>
-      </div>
-
-      <div class="step rise">
-        <h3><span class="zh">③ 或者：不装 App</span><span class="en">3. Or: no app at all</span> <span class="pill">iOS / 鸿蒙</span></h3>
-        <p class="where"><span class="zh">浏览器打开 192.168.x.x:8765 · 免安装</span><span class="en">Open 192.168.x.x:8765 in a browser · nothing to install</span></p>
-        <ol>
-          <li><span class="zh">插件装好、重启 Krita，手机连同一个 Wi-Fi。</span><span class="en">Install the plugin, restart Krita, put the phone on the same Wi-Fi.</span></li>
-          <li><span class="zh">地址栏只敲 <code>192.168.x.x:8765</code>，<b>后面不要加文件名</b>。入口固定，以后刷新就是最新版，不用换地址。</span><span class="en">Type just <code>192.168.x.x:8765</code> — <b>no filename after it</b>. The entry is fixed; refreshing always loads the latest build.</span></li>
-          <li><span class="zh">全屏：安卓 / 鸿蒙 / 桌面浏览器点顶栏右上角的四角箭头；iOS 没有网页全屏接口，用 Safari「分享 → 添加到主屏幕」，从图标打开就是全屏无地址栏。</span><span class="en">Fullscreen: tap the corner-arrow button in the top bar on Android, HarmonyOS or desktop. iOS has no web-fullscreen API — use Share → Add to Home Screen and launch from the icon.</span></li>
-        </ol>
-        <p class="note"><span class="zh">分设备的详细步骤：<a href="ios.html">iOS 教程</a> · <a href="harmony.html">鸿蒙教程</a>。</span><span class="en">Per-device walkthroughs: <a href="ios.html">iOS</a> · <a href="harmony.html">HarmonyOS</a>.</span></p>
-      </div>
-    </div>
-  </div>
+<div class="wrap">
+<div class="kicker rise"><span class="zh">安装</span><span class="tw">安裝</span><span class="en">Install</span></div>
+<h2 class="rise"><span class="zh">装一次，五分钟</span><span class="tw">裝一次，五分鐘</span><span class="en">Install once, five minutes</span></h2>
+<p class="sub rise"><span class="zh">插件必须装在电脑上；手机端可以装 APK，也可以直接用浏览器（iOS、鸿蒙免安装）。</span><span class="tw">外掛必須裝在電腦上；手機端可以裝 APK，也可以直接用瀏覽器（iOS、鴻蒙免安裝）。</span><span class="en">The plugin always goes on the PC. The phone side can be the APK — or just a browser (nothing to install on iOS or HarmonyOS).</span></p>
+<div class="steps">
+<div class="step rise">
+<h3><span class="zh">① 电脑：Krita 插件</span><span class="tw">① 電腦：Krita 外掛</span><span class="en">1. PC: the Krita plugin</span> <span class="pill">Krita 5.x</span></h3>
+<p class="where">
+<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/Kriboard-in-PC-0.2.0-fresh.zip"><span class="zh">Kriboard-in-PC-0.2.0-fresh.zip · 676.0 KB · 点此直接下载</span><span class="tw">Kriboard-in-PC-0.2.0-fresh.zip · 676.0 KB · 點此直接下載</span><span class="en">Kriboard-in-PC-0.2.0-fresh.zip · 676.0 KB · direct download</span></a>
+</p>
+<ol>
+<li><span class="zh">点上面那行直接下载压缩包。<b>不用解压</b>：Krita 菜单「工具 → 脚本 → 从文件导入 Python 插件…」选这个 zip 即可；也可以解压后把 <code>kriboard</code> 文件夹和 <code>kriboard.desktop</code> 一起放进 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="tw">點上面那行直接下載壓縮包。<b>不用解壓</b>：Krita 選單「工具 → 指令稿 → 從檔案匯入 Python 外掛…」選這個 zip 即可；也可以解壓後把 <code>kriboard</code> 資料夾和 <code>kriboard.desktop</code> 一起放進 <code>%APPDATA%\krita\pykrita\</code>（Linux 是 <code>~/.local/share/krita/pykrita/</code>）。</span><span class="en">Download the zip above — no unzip needed: in Krita choose Tools → Scripts → Import Python plugin from file… and pick the zip. Or unzip and put both the <code>kriboard</code> folder and <code>kriboard.desktop</code> into <code>%APPDATA%\krita\pykrita\</code> (Linux: <code>~/.local/share/krita/pykrita/</code>).</span></li>
+<li><span class="zh">打开「设置 → 配置 Krita → Python 插件管理器」，勾选 <b>Kriboard in PC</b>，确定。只放文件不勾选不会加载。</span><span class="tw">開啟「設定 → 配置 Krita → Python 外掛管理器」，勾選 <b>Kriboard in PC</b>，確定。只放檔案不勾選不會載入。</span><span class="en">Open Settings → Configure Krita → Python Plugin Manager, tick <b>Kriboard in PC</b>, OK. It will not load unless ticked.</span></li>
+<li><span class="zh"><b>完全退出 Krita 再启动</b>（关掉窗口不行，要退出进程）。</span><span class="tw"><b>完全退出 Krita 再啟動</b>（關掉視窗不行，要退出程序）。</span><span class="en"><b>Quit Krita completely and start it again.</b></span></li>
+<li><span class="zh">菜单「工具 → 脚本 → Kriboard 网页端地址」，弹出可开关的地址窗口：大字地址、一键复制、四步说明。</span><span class="tw">選單「工具 → 指令稿 → Kriboard 網頁端地址」，彈出可開關的地址視窗：大字地址、一鍵複製、四步說明。</span><span class="en">Tools → Scripts → Kriboard 网页端地址 opens a toggleable panel with the address in large type, one-click copy and four steps.</span></li>
+</ol>
+<p class="note"><span class="zh">Windows 第一次会弹防火墙，必须允许「专用网络」，否则手机永远连不上。</span><span class="tw">Windows 第一次會彈防火牆，必須允許「專用網路」，否則手機永遠連不上。</span><span class="en">Windows will ask about the firewall on first run. You must allow private networks, or the phone will never connect.</span></p>
+</div>
+<div class="step rise">
+<h3><span class="zh">② 手机：APK</span><span class="tw">② 手機：APK</span><span class="en">2. Phone: the APK</span> <span class="pill">Android 5.0+</span></h3>
+<p class="where">
+<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/kriboard-0.2.0-fresh.apk"><span class="zh">kriboard-0.2.0-fresh.apk · 124.8 KB · 0.2.0-fresh · v74 · 点此直接下载</span><span class="tw">kriboard-0.2.0-fresh.apk · 124.8 KB · 0.2.0-fresh · v74 · 點此直接下載</span><span class="en">kriboard-0.2.0-fresh.apk · 124.8 KB · 0.2.0-fresh · v74 · direct download</span></a>
+</p>
+<ol>
+<li><span class="zh">点上面那行下载 APK，传到手机装好，遇到「未知来源」允许一次。</span><span class="tw">點上面那行下載 APK，傳到手機裝好，遇到「未知來源」允許一次。</span><span class="en">Download the APK above, copy it over and install, allowing "unknown sources" once.</span></li>
+<li><span class="zh">蓝牙（推荐，不用路由器）：先和电脑配对，手机开「蓝牙网络共享」，电脑加入这个网络——两边必须在同一个网络里，再点「蓝牙连接」自动扫。</span><span class="tw">藍芽（推薦，不用路由器）：先和電腦配對，手機開「藍芽網路共享」，電腦加入這個網路——兩邊必須在同一個網路裡，再點「藍芽連線」自動掃。</span><span class="en">Bluetooth (recommended, no router): pair with the PC, turn on Bluetooth tethering on the phone, join that network on the PC — both must be on the same network — then tap "蓝牙连接" to scan.</span></li>
+<li><span class="zh">无线：手机和电脑连同一个 Wi-Fi，填 <code>192.168.x.x:8765</code>，点「连接」。</span><span class="tw">無線：手機和電腦連同一個 Wi-Fi，填 <code>192.168.x.x:8765</code>，點「連線」。</span><span class="en">Wireless: same Wi-Fi as the PC, enter <code>192.168.x.x:8765</code>, tap Connect.</span></li>
+<li><span class="zh">有线：数据线连电脑，手机开「USB 调试」，点「有线连接（USB）」即可。</span><span class="tw">有線：資料線連電腦，手機開「USB 除錯」，點「有線連線（USB）」即可。</span><span class="en">Wired: plug in USB, enable USB debugging, tap "有线连接（USB）" — done.</span></li>
+</ol>
+<p class="note"><span class="zh">有线模式需要电脑能执行 <code>adb</code>。插件检测到设备会自动建端口转发，不用你敲命令。</span><span class="tw">有線模式需要電腦能執行 <code>adb</code>。外掛檢測到裝置會自動建埠轉發，不用你敲命令。</span><span class="en">Wired mode needs <code>adb</code> available on the PC. The plugin sets up port forwarding automatically — no commands to type.</span></p>
+</div>
+<div class="step rise">
+<h3><span class="zh">③ 或者：不装 App</span><span class="tw">③ 或者：不裝 App</span><span class="en">3. Or: no app at all</span> <span class="pill"><span class="zh">iOS / 鸿蒙</span><span class="tw">iOS / 鴻蒙</span><span class="en">iOS / HarmonyOS</span></span></h3>
+<p class="where"><span class="zh">浏览器打开 192.168.x.x:8765 · 免安装</span><span class="tw">瀏覽器開啟 192.168.x.x:8765 · 免安裝</span><span class="en">Open 192.168.x.x:8765 in a browser · nothing to install</span></p>
+<ol>
+<li><span class="zh">插件装好、重启 Krita，手机连同一个 Wi-Fi。</span><span class="tw">外掛裝好、重啟 Krita，手機連同一個 Wi-Fi。</span><span class="en">Install the plugin, restart Krita, put the phone on the same Wi-Fi.</span></li>
+<li><span class="zh">地址栏只敲 <code>192.168.x.x:8765</code>，<b>后面不要加文件名</b>。入口固定，以后刷新就是最新版，不用换地址。</span><span class="tw">位址列只敲 <code>192.168.x.x:8765</code>，<b>後面不要加檔名</b>。入口固定，以後重新整理就是最新版，不用換地址。</span><span class="en">Type just <code>192.168.x.x:8765</code> — <b>no filename after it</b>. The entry is fixed; refreshing always loads the latest build.</span></li>
+<li><span class="zh">全屏：安卓 / 鸿蒙 / 桌面浏览器点顶栏右上角的四角箭头；iOS 没有网页全屏接口，用 Safari「分享 → 添加到主屏幕」，从图标打开就是全屏无地址栏。</span><span class="tw">全屏：安卓 / 鴻蒙 / 桌面瀏覽器點頂欄右上角的四角箭頭；iOS 沒有網頁全屏介面，用 Safari「分享 → 新增到主螢幕」，從圖示開啟就是全屏無位址列。</span><span class="en">Fullscreen: tap the corner-arrow button in the top bar on Android, HarmonyOS or desktop. iOS has no web-fullscreen API — use Share → Add to Home Screen and launch from the icon.</span></li>
+</ol>
+<p class="note"><span class="zh">分设备的详细步骤：<a href="ios.html">iOS 教程</a> · <a href="harmony.html">鸿蒙教程</a>。</span><span class="tw">分裝置的詳細步驟：<a href="ios.html">iOS 教程</a> · <a href="harmony.html">鴻蒙教程</a>。</span><span class="en">Per-device walkthroughs: <a href="ios.html">iOS</a> · <a href="harmony.html">HarmonyOS</a>.</span></p>
+</div>
+</div>
+</div>
 </section>
-
 <section id="usage" style="background:var(--bg2)">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">上手</span><span class="en">Usage</span></div>
-    <h2 class="rise"><span class="zh">连上之后怎么用</span><span class="en">Once you're connected</span></h2>
-
-    <div class="uses">
-      <div class="use rise">
-        <h4><span class="zh">编辑布局</span><span class="en">Edit the layout</span></h4>
-        <p><span class="zh">点右上角「编辑」进编辑模式：拖模块换位置，从右下角手柄缩放，模块自己的菜单里能删除或复制。改完点「完成」自动存盘。</span><span class="en">Tap 编辑 top-right to enter edit mode: drag modules to move, resize from the bottom-right handle, delete or duplicate from each module's own menu. Tap 完成 to save.</span></p>
-      </div>
-      <div class="use rise">
-        <h4><span class="zh">换材质和配色</span><span class="en">Materials and accent</span></h4>
-        <p><span class="zh">齿轮进设置页：设备布局、四档材质、强调色、壁纸、音效、性能三档。选完立刻生效，不用重连。</span><span class="en">The gear opens settings: device layout, four materials, accent colour, wallpaper, sound and a three-step performance switch. All applied live, no reconnect.</span></p>
-      </div>
-      <div class="use rise">
-        <h4><span class="zh">旋钮转圈拧</span><span class="en">Turn the knob</span></h4>
-        <p><span class="zh">按住盘面绕圆心转，顺时针变大、逆时针变小，转满一圈走完整个量程。按在盘面任何位置都不会跳值，转到顶再往回拧也立刻响应。</span><span class="en">Press and circle around the knob's centre: clockwise increases, and one full turn covers the whole range. Touching anywhere never jumps the value, and turning back responds immediately at the limit.</span></p>
-      </div>
-      <div class="use rise">
-        <h4><span class="zh">旋钮的双击</span><span class="en">Double-tap a knob</span></h4>
-        <p><span class="zh">默认双击切橡皮擦预设，只换预设、不改笔刷本身，再双击切回来。这个行为可以在模块设置里改绑到任意 Krita 动作。</span><span class="en">Out of the box a double-tap toggles the eraser preset — it swaps the preset, not the brush. Double-tap again to switch back. Rebinding it to any Krita action is one setting away.</span></p>
-      </div>
-      <div class="use rise">
-        <h4><span class="zh">更多细节</span><span class="en">More detail</span></h4>
-        <p><span class="zh">每个模块、设置项、手势都写在<a href="manual.html" style="color:var(--accent2)">使用手册</a>里；查协议和源码实现看<a href="developer.html" style="color:var(--accent2)">开发者文档</a>。</span><span class="en">Every module, setting and gesture is in the <a href="manual.html" style="color:var(--accent2)">user manual</a>; protocol and internals live in the <a href="developer.html" style="color:var(--accent2)">developer docs</a>.</span></p>
-      </div>
-    </div>
-  </div>
+<div class="wrap">
+<div class="kicker rise"><span class="zh">上手</span><span class="tw">上手</span><span class="en">Usage</span></div>
+<h2 class="rise"><span class="zh">连上之后怎么用</span><span class="tw">連上之後怎麼用</span><span class="en">Once you're connected</span></h2>
+<div class="uses">
+<div class="use rise">
+<h4><span class="zh">编辑布局</span><span class="tw">編輯佈局</span><span class="en">Edit the layout</span></h4>
+<p><span class="zh">点右上角「编辑」进编辑模式：拖模块换位置，从右下角手柄缩放，模块自己的菜单里能删除或复制。改完点「完成」自动存盘。</span><span class="tw">點右上角「編輯」進編輯模式：拖模組換位置，從右下角手柄縮放，模組自己的選單裡能刪除或複製。改完點「完成」自動存檔。</span><span class="en">Tap 编辑 top-right to enter edit mode: drag modules to move, resize from the bottom-right handle, delete or duplicate from each module's own menu. Tap 完成 to save.</span></p>
+</div>
+<div class="use rise">
+<h4><span class="zh">换材质和配色</span><span class="tw">換材質和配色</span><span class="en">Materials and accent</span></h4>
+<p><span class="zh">齿轮进设置页：设备布局、四档材质、强调色、壁纸、音效、性能三档。选完立刻生效，不用重连。</span><span class="tw">齒輪進設定頁：裝置佈局、四檔材質、強調色、桌布、音效、效能三檔。選完立刻生效，不用重連。</span><span class="en">The gear opens settings: device layout, four materials, accent colour, wallpaper, sound and a three-step performance switch. All applied live, no reconnect.</span></p>
+</div>
+<div class="use rise">
+<h4><span class="zh">旋钮转圈拧</span><span class="tw">旋鈕轉圈擰</span><span class="en">Turn the knob</span></h4>
+<p><span class="zh">按住盘面绕圆心转，顺时针变大、逆时针变小，转满一圈走完整个量程。按在盘面任何位置都不会跳值，转到顶再往回拧也立刻响应。</span><span class="tw">按住盤面繞圓心轉，順時針變大、逆時針變小，轉滿一圈走完整個量程。按在盤面任何位置都不會跳值，轉到頂再往回擰也立刻響應。</span><span class="en">Press and circle around the knob's centre: clockwise increases, and one full turn covers the whole range. Touching anywhere never jumps the value, and turning back responds immediately at the limit.</span></p>
+</div>
+<div class="use rise">
+<h4><span class="zh">旋钮的双击</span><span class="tw">旋鈕的雙擊</span><span class="en">Double-tap a knob</span></h4>
+<p><span class="zh">默认双击切橡皮擦预设，只换预设、不改笔刷本身，再双击切回来。这个行为可以在模块设置里改绑到任意 Krita 动作。</span><span class="tw">預設雙擊切橡皮擦預設，只換預設、不改筆刷本身，再雙擊切回來。這個行為可以在模組設定裡改綁到任意 Krita 動作。</span><span class="en">Out of the box a double-tap toggles the eraser preset — it swaps the preset, not the brush. Double-tap again to switch back. Rebinding it to any Krita action is one setting away.</span></p>
+</div>
+<div class="use rise">
+<h4><span class="zh">更多细节</span><span class="tw">更多細節</span><span class="en">More detail</span></h4>
+<p><span class="zh">每个模块、设置项、手势都写在<a href="manual.html" style="color:var(--accent2)">使用手册</a>里；查协议和源码实现看<a href="developer.html" style="color:var(--accent2)">开发者文档</a>。</span><span class="tw">每個模組、設定項、手勢都寫在<a href="manual.html" style="color:var(--accent2)">使用手冊</a>裡；查協議和原始碼實現看<a href="developer.html" style="color:var(--accent2)">開發者文件</a>。</span><span class="en">Every module, setting and gesture is in the <a href="manual.html" style="color:var(--accent2)">user manual</a>; protocol and internals live in the <a href="developer.html" style="color:var(--accent2)">developer docs</a>.</span></p>
+</div>
+</div>
+</div>
 </section>
-
 <section id="faq">
-  <div class="wrap">
-    <div class="kicker rise"><span class="zh">问答</span><span class="en">FAQ</span></div>
-    <h2 class="rise"><span class="zh">可能会卡住的地方</span><span class="en">Where people get stuck</span></h2>
-
-    <div class="faqs">
-      <details class="rise">
-        <summary><span class="zh">手机一直连不上，转圈</span><span class="en">The phone keeps spinning, never connects</span></summary>
-        <p><span class="zh">先看三处：① 插件是否在插件管理器里勾选并重启过 Krita；② Windows 防火墙有没有允许「专用网络」；③ 手机和电脑是不是同一个 Wi-Fi（有些路由器开了 AP 隔离，设备之间互相看不见）。都不行就用有线，插上数据线点「有线连接」，绕过网络问题。</span><span class="en">Check three things: the plugin is enabled and Krita restarted; Windows Firewall allows private networks; phone and PC are on the same Wi-Fi (some routers enable AP isolation, hiding devices from each other). If all three fail, go wired — one cable skips the network entirely.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">蓝牙连接一直找不到电脑</span><span class="en">Bluetooth never finds the PC</span></summary>
-        <p><span class="zh">蓝牙走的是「蓝牙网络共享」：先让手机和电脑配对，手机开网络共享，电脑在蓝牙设置里加入这个网络。两边必须在同一个网络里——电脑没加入，手机上就扫不到 8765 端口。加入后点「蓝牙连接」，它会自己扫 192.168 网段。</span><span class="en">Bluetooth uses Bluetooth tethering: pair the phone with the PC, turn tethering on, then join that network on the PC. Both must be on the same network — if the PC hasn't joined, port 8765 is invisible. Once joined, tap "蓝牙连接" and it scans the 192.168 subnet.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">iOS 上没有全屏按钮吗</span><span class="en">Is there no fullscreen on iOS?</span></summary>
-        <p><span class="zh">有按钮，但 iOS 不给网页全屏权限。点它会提示「分享 → 添加到主屏幕」，从桌面图标打开就是没有地址栏的独立窗口，效果等同于 App。换浏览器也没用，同一套 WebKit。详见 <a href="ios.html" style="color:var(--accent2)">iOS 教程</a>。</span><span class="en">The button is there, but iOS grants no web-fullscreen API. It points you to Share → Add to Home Screen; launching from that icon gives a standalone window with no address bar. Switching browsers changes nothing — all use WebKit. See the <a href="ios.html" style="color:var(--accent2)">iOS guide</a>.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">纯血鸿蒙装不了 APK 怎么办</span><span class="en">HarmonyOS NEXT can't install the APK</span></summary>
-        <p><span class="zh">用网页版，这是它在纯血鸿蒙上的正常形态：浏览器打开 <code>192.168.x.x:8765</code>，加到桌面即可。不需要兼容层，也不需要 adb。详见 <a href="harmony.html" style="color:var(--accent2)">鸿蒙教程</a>。</span><span class="en">Use the browser build — that is its native form on HarmonyOS NEXT: open <code>192.168.x.x:8765</code> and add it to the home screen. No compatibility layer, no adb. See the <a href="harmony.html" style="color:var(--accent2)">HarmonyOS guide</a>.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">笔刷大小上限是死 2000 吗？能更细吗</span><span class="en">Is brush size capped at 2000 forever? Can it be finer?</span></summary>
-        <p><span class="zh">不是写死的。默认上限 2000 会跟随 Krita「设置 → 配置 Krita → 常规 → 最大笔刷大小」（maximumBrushSize）自动抬升：你改成 5000，或当前笔刷本身超过 2000，面板下一帧就跟上去，不用重启。精度上后端接受保留两位小数的大小值；0.1.0 新五合一面板里的滑条在 20 以下支持小数精细调节、20 及以上按整数操控（五合一尚未发布到 GitHub Releases）。</span><span class="en">Not hard-coded. The default ceiling of 2000 follows Krita's maximum brush size setting (maximumBrushSize): raise it to 5000, or load a brush larger than 2000, and the panel range lifts on the next frame without restarting. The backend accepts brush sizes rounded to two decimals; the 0.1.0 Five-in-One slider (not yet released on GitHub Releases) allows fine decimals below 20 and whole numbers from 20 up.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">手机上看不到画布</span><span class="en">No canvas preview on the phone</span></summary>
-        <p><span class="zh">这是设计取舍，不是 bug。推整张画布的图流会让延迟和耗电都失控。图层缩略图是有的，跟着图层树一起推。</span><span class="en">That's a deliberate trade-off, not a bug. Streaming the full canvas would wreck latency and battery. Layer thumbnails are there, sent along with the layer tree.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">能控制 Photoshop / SAI 吗</span><span class="en">Does it work with Photoshop or SAI?</span></summary>
-        <p><span class="zh">不能。整个后端是 PyKrita 插件，直接调 Krita 的 Python API，换软件等于重写。前端那套网格和模块是通用的，理论上可以移植，但目前没有计划。</span><span class="en">No. The backend is a PyKrita plugin calling Krita's Python API directly; another app would mean a rewrite. The front-end grid and modules are generic enough to port in theory, but there's no plan to.</span></p>
-      </details>
-      <details class="rise">
-        <summary><span class="zh">可以商用吗，要署名吗</span><span class="en">Can I use it commercially? Do I need to credit you?</span></summary>
-        <p><span class="zh">随便用，不用署名，不用问。项目是 Unlicense，公共领域，作者放弃一切权利。唯一要留意的是插件调用了 Krita 的 API，那部分接口本身仍受 Krita 的 GPL-3.0 约束。</span><span class="en">Go ahead — no credit, no permission needed. The project is Unlicense, public domain, all rights waived. The one caveat: the plugin calls Krita's API, and that interface itself remains under Krita's GPL-3.0.</span></p>
-      </details>
-    </div>
-  </div>
+<div class="wrap">
+<div class="kicker rise"><span class="zh">问答</span><span class="tw">問答</span><span class="en">FAQ</span></div>
+<h2 class="rise"><span class="zh">可能会卡住的地方</span><span class="tw">可能會卡住的地方</span><span class="en">Where people get stuck</span></h2>
+<div class="faqs">
+<details class="rise">
+<summary><span class="zh">手机一直连不上，转圈</span><span class="tw">手機一直連不上，轉圈</span><span class="en">The phone keeps spinning, never connects</span></summary>
+<p><span class="zh">先看三处：① 插件是否在插件管理器里勾选并重启过 Krita；② Windows 防火墙有没有允许「专用网络」；③ 手机和电脑是不是同一个 Wi-Fi（有些路由器开了 AP 隔离，设备之间互相看不见）。都不行就用有线，插上数据线点「有线连接」，绕过网络问题。</span><span class="tw">先看三處：① 外掛是否在外掛管理器裡勾選並重啟過 Krita；② Windows 防火牆有沒有允許「專用網路」；③ 手機和電腦是不是同一個 Wi-Fi（有些路由器開了 AP 隔離，裝置之間互相看不見）。都不行就用有線，插上資料線點「有線連線」，繞過網路問題。</span><span class="en">Check three things: the plugin is enabled and Krita restarted; Windows Firewall allows private networks; phone and PC are on the same Wi-Fi (some routers enable AP isolation, hiding devices from each other). If all three fail, go wired — one cable skips the network entirely.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">蓝牙连接一直找不到电脑</span><span class="tw">藍芽連線一直找不到電腦</span><span class="en">Bluetooth never finds the PC</span></summary>
+<p><span class="zh">蓝牙走的是「蓝牙网络共享」：先让手机和电脑配对，手机开网络共享，电脑在蓝牙设置里加入这个网络。两边必须在同一个网络里——电脑没加入，手机上就扫不到 8765 端口。加入后点「蓝牙连接」，它会自己扫 192.168 网段。</span><span class="tw">藍芽走的是「藍芽網路共享」：先讓手機和電腦配對，手機開網路共享，電腦在藍芽設定里加入這個網路。兩邊必須在同一個網路裡——電腦沒加入，手機上就掃不到 8765 埠。加入後點「藍芽連線」，它會自己掃 192.168 網段。</span><span class="en">Bluetooth uses Bluetooth tethering: pair the phone with the PC, turn tethering on, then join that network on the PC. Both must be on the same network — if the PC hasn't joined, port 8765 is invisible. Once joined, tap "蓝牙连接" and it scans the 192.168 subnet.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">iOS 上没有全屏按钮吗</span><span class="tw">iOS 上沒有全屏按鈕嗎</span><span class="en">Is there no fullscreen on iOS?</span></summary>
+<p><span class="zh">有按钮，但 iOS 不给网页全屏权限。点它会提示「分享 → 添加到主屏幕」，从桌面图标打开就是没有地址栏的独立窗口，效果等同于 App。换浏览器也没用，同一套 WebKit。详见 <a href="ios.html" style="color:var(--accent2)">iOS 教程</a>。</span><span class="tw">有按鈕，但 iOS 不給網頁全屏許可權。點它會提示「分享 → 新增到主螢幕」，從桌面圖示開啟就是沒有位址列的獨立視窗，效果等同於 App。換瀏覽器也沒用，同一套 WebKit。詳見 <a href="ios.html" style="color:var(--accent2)">iOS 教程</a>。</span><span class="en">The button is there, but iOS grants no web-fullscreen API. It points you to Share → Add to Home Screen; launching from that icon gives a standalone window with no address bar. Switching browsers changes nothing — all use WebKit. See the <a href="ios.html" style="color:var(--accent2)">iOS guide</a>.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">纯血鸿蒙装不了 APK 怎么办</span><span class="tw">純血鴻蒙裝不了 APK 怎麼辦</span><span class="en">HarmonyOS NEXT can't install the APK</span></summary>
+<p><span class="zh">用网页版，这是它在纯血鸿蒙上的正常形态：浏览器打开 <code>192.168.x.x:8765</code>，加到桌面即可。不需要兼容层，也不需要 adb。详见 <a href="harmony.html" style="color:var(--accent2)">鸿蒙教程</a>。</span><span class="tw">用網頁版，這是它在純血鴻蒙上的正常形態：瀏覽器開啟 <code>192.168.x.x:8765</code>，加到桌面即可。不需要相容層，也不需要 adb。詳見 <a href="harmony.html" style="color:var(--accent2)">鴻蒙教程</a>。</span><span class="en">Use the browser build — that is its native form on HarmonyOS NEXT: open <code>192.168.x.x:8765</code> and add it to the home screen. No compatibility layer, no adb. See the <a href="harmony.html" style="color:var(--accent2)">HarmonyOS guide</a>.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">笔刷大小上限是死 2000 吗？能更细吗</span><span class="tw">筆刷大小上限是死 2000 嗎？能更細嗎</span><span class="en">Is brush size capped at 2000 forever? Can it be finer?</span></summary>
+<p><span class="zh">不是写死的。默认上限 2000 会跟随 Krita「设置 → 配置 Krita → 常规 → 最大笔刷大小」（maximumBrushSize）自动抬升：你改成 5000，或当前笔刷本身超过 2000，面板下一帧就跟上去，不用重启。精度上后端接受保留两位小数的大小值；五合一面板里的滑条在 20 以下支持小数精细调节、20 及以上按整数操控。</span><span class="tw">不是寫死的。預設上限 2000 會跟隨 Krita「設定 → 配置 Krita → 一般 → 最大筆刷大小」（maximumBrushSize）自動抬升：你改成 5000，或目前筆刷本身超過 2000，面板下一幀就跟上去，不用重啟。精度上後端接受保留兩位小數的大小值；五合一面板裡的滑條在 20 以下支援小數精細調節、20 及以上按整數操控。</span><span class="en">Not hard-coded. The default ceiling of 2000 follows Krita's maximum brush size setting (maximumBrushSize): raise it to 5000, or load a brush larger than 2000, and the panel range lifts on the next frame without restarting. The backend accepts brush sizes rounded to two decimals; the Five-in-One slider allows fine decimals below 20 and whole numbers from 20 up.</span>
+</details>
+<details class="rise">
+<summary><span class="zh">手机上看不到画布</span><span class="tw">手機上看不到畫布</span><span class="en">No canvas preview on the phone</span></summary>
+<p><span class="zh">这是设计取舍，不是 bug。推整张画布的图流会让延迟和耗电都失控。图层缩略图是有的，跟着图层树一起推。</span><span class="tw">這是設計取捨，不是 bug。推整張畫布的圖流會讓延遲和耗電都失控。圖層縮圖是有的，跟著圖層樹一起推。</span><span class="en">That's a deliberate trade-off, not a bug. Streaming the full canvas would wreck latency and battery. Layer thumbnails are there, sent along with the layer tree.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">能控制 Photoshop / SAI 吗</span><span class="tw">能控制 Photoshop / SAI 嗎</span><span class="en">Does it work with Photoshop or SAI?</span></summary>
+<p><span class="zh">不能。整个后端是 PyKrita 插件，直接调 Krita 的 Python API，换软件等于重写。前端那套网格和模块是通用的，理论上可以移植，但目前没有计划。</span><span class="tw">不能。整個後端是 PyKrita 外掛，直接調 Krita 的 Python API，換軟體等於重寫。前端那套網格和模組是通用的，理論上可以移植，但目前沒有計劃。</span><span class="en">No. The backend is a PyKrita plugin calling Krita's Python API directly; another app would mean a rewrite. The front-end grid and modules are generic enough to port in theory, but there's no plan to.</span></p>
+</details>
+<details class="rise">
+<summary><span class="zh">可以商用吗，要署名吗</span><span class="tw">可以商用嗎，要署名嗎</span><span class="en">Can I use it commercially? Do I need to credit you?</span></summary>
+<p><span class="zh">随便用，不用署名，不用问。项目是 Unlicense，公共领域，作者放弃一切权利。唯一要留意的是插件调用了 Krita 的 API，那部分接口本身仍受 Krita 的 GPL-3.0 约束。</span><span class="tw">隨便用，不用署名，不用問。專案是 Unlicense，公共領域，作者放棄一切權利。唯一要留意的是外掛呼叫了 Krita 的 API，那部分介面本身仍受 Krita 的 GPL-3.0 約束。</span><span class="en">Go ahead — no credit, no permission needed. The project is Unlicense, public domain, all rights waived. The one caveat: the plugin calls Krita's API, and that interface itself remains under Krita's GPL-3.0.</span></p>
+</details>
+</div>
+</div>
 </section>
-
 <footer>
-  <div class="flinks">
-    <a href="ios.html">iOS 教程</a>
-    <a href="harmony.html">鸿蒙教程</a>
-    <a href="manual.html">使用手册</a>
-    <a href="developer.html">开发者文档</a>
-    <a href="changelog.html">更新记录</a>
-    <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/LICENSE" target="_blank" rel="noopener">Unlicense</a>
-  </div>
-  <p><span class="zh">Kriboard 0.1.1-fresh-1231（鲜行版） · 安卓 0.1.1-fresh-1231 · v73 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="en">Kriboard 0.1.1-fresh-1231 · Android 0.1.1-fresh-1231 · v73 · public domain · drawn in Krita, for Krita</span></p>
+<div class="flinks">
+<a href="ios.html"><span class="zh">iOS 教程</span><span class="tw">iOS 教程</span><span class="en">iOS Guide</span></a>
+<a href="harmony.html"><span class="zh">鸿蒙教程</span><span class="tw">鴻蒙教程</span><span class="en">HarmonyOS Guide</span></a>
+<a href="manual.html"><span class="zh">使用手册</span><span class="tw">使用手冊</span><span class="en">User Manual</span></a>
+<a href="developer.html"><span class="zh">开发者文档</span><span class="tw">開發者文件</span><span class="en">Developer Docs</span></a>
+<a href="changelog.html"><span class="zh">更新记录</span><span class="tw">更新記錄</span><span class="en">Changelog</span></a>
+<a href="https://github.com/ZMKK-rwithb/Kriboard" rel="noopener" target="_blank">GitHub</a>
+<a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/LICENSE" rel="noopener" target="_blank">Unlicense</a>
+</div>
+<p><span class="zh">Kriboard 0.2.0-fresh（鲜行版） · 安卓 0.2.0-fresh · v74 · 公共领域 · 用 Krita 画的，也给 Krita 用</span><span class="tw">Kriboard 0.2.0-fresh（鮮行版） · 安卓 0.2.0-fresh · v74 · 公共領域 · 用 Krita 畫的，也給 Krita 用</span><span class="en">Kriboard 0.2.0-fresh · Android 0.2.0-fresh · v74 · public domain · drawn in Krita, for Krita</span>
 </footer>
-
+<script>window.KB_PAGE_TITLE = {"zh": "Kriboard — 把手机变成 Krita 的遥控面板", "tw": "Kriboard — 把手機變成 Krita 的遙控面板", "en": "Kriboard — Turn Your Phone or Tablet into a Krita Remote"};</script>
 <script src="assets/site.js"></script>
-</body>
+</div></section></body>
 </html>

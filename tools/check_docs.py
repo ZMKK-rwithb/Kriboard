@@ -79,12 +79,12 @@ def extract_ops():
     raise RuntimeError("未能在 server.py 的 _build_ops 中找到 return 字典")
 
 
-SITE_HTML_NAMES = ["manual.html", "developer.html", "index.html", "changelog.html", "harmony.html", "ios.html", "ios-detail.html", "harmony-detail.html"]
+SITE_HTML_NAMES = ["manual.html", "developer.html", "index.html", "changelog.html", "harmony.html", "ios.html", "ios-tw.html", "ios-en.html", "harmony-tw.html", "harmony-en.html", "ios-detail.html", "harmony-detail.html"]
 
 
 def group_files(errors):
     required = [
-        "docs/index.html", "docs/changelog.html", "docs/harmony.html", "docs/ios.html", "docs/ios-detail.html", "docs/harmony-detail.html",
+        "docs/index.html", "docs/changelog.html", "docs/harmony.html", "docs/ios.html", "docs/ios-tw.html", "docs/ios-en.html", "docs/harmony-tw.html", "docs/harmony-en.html", "docs/ios-detail.html", "docs/harmony-detail.html",
         "docs/DOC_RULES.md", "docs/PROTOCOL.md", "docs/网页版连接指南.md", "README.md",
     ]
     for rel in required:
@@ -108,6 +108,10 @@ def group_files(errors):
         "tools/docgen/dev_part4.py", "tools/docgen/dev_part5.py",
         "tools/docgen/page.py", "tools/docgen/styles.py", "tools/docgen/scripts.py",
         "tools/docgen/start_page.py",
+        "tools/build_i18n_tables.py", "tools/site_i18n_build.py", "tools/i18n_html_lib.py",
+        "tools/i18n/ui_en.json", "tools/i18n/extra_ui.json", "tools/i18n/krita_terms.json",
+        "tools/i18n/site_blocks_en.json", "tools/i18n/site_blocks_tw.json",
+        "tools/i18n/site_text_en.json", "tools/i18n/site_text_tw.json",
     ]
     for rel in src_files:
         if not os.path.isfile(os.path.join(ROOT, rel)):
@@ -327,7 +331,7 @@ def group_site_special(errors, texts):
         for h in ('href="manual.html"', 'href="developer.html"'):
             if h not in idx:
                 errors.append("index.html 缺少链接 %s" % h)
-        for ver_need in ("v0.1.1-fresh-1231", "Kriboard-in-PC-0.1.1-fresh-1231.zip", "kriboard-0.1.1-fresh-1231.apk"):
+        for ver_need in ("v0.2.0-fresh", "Kriboard-in-PC-0.2.0-fresh.zip", "kriboard-0.2.0-fresh.apk"):
             if ver_need not in idx:
                 errors.append("index.html 缺少当前正式版下载标识：" + ver_need)
         if "Kriboard-in-PC-0.0.2-beta-enhance-1219.zip" in idx:
@@ -340,7 +344,7 @@ def group_site_special(errors, texts):
 
     chg = texts.get("docs/changelog.html")
     if chg is not None:
-        for kw in ("0.0.2-beta-enhance-1219", "0.1.1-fresh-1231", "最新正式版"):
+        for kw in ("0.0.2-beta-enhance-1219", "0.1.1-fresh-1231", "0.2.0-fresh", "常规更新"):
             if kw not in chg:
                 errors.append("changelog.html 缺少版本标识：%s" % kw)
         if "尚未发布到 GitHub Releases" in chg:
@@ -389,7 +393,7 @@ def main():
     groups = [
         ("1. 文件存在、体量下限与生成器源文件", lambda: group_files(errors)),
         ("2. 双册独立隔离、u-/d- 索引前缀与顶栏高亮互切", None),
-        ("3. 九个 HTML 页内与跨页相对链接/锚点完整性", None),
+        ("3. 全部 HTML 页内与跨页相对链接/锚点完整性", None),
         ("4. WebSocket 协议 op 覆盖（AST 交叉核对源码）", None),
         ("5. 关键源码事实与防回退断言", None),
         ("6. 全局错字、漏层菜单路径与错误 GitHub URL 禁词", None),

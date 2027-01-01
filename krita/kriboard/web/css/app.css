@@ -1043,7 +1043,7 @@ body.traydrag{overscroll-behavior:none}
 
 /* 底部面板 */
 .sheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:82dvh;
+  position:fixed;left:0;right:0;bottom:0;z-index:65;max-height:82dvh;
   background:var(--s1);border-top:0.5px solid var(--line);
   border-radius:14px 14px 0 0;transform:translateY(102%);
   box-shadow:0 -14px 34px rgba(0,0,0,.5);
@@ -3543,3 +3543,654 @@ body.eco .fv-shapebtn{background:rgba(18,22,28,.9)}
 .tk-anc-bt:active{filter:brightness(1.2)}
 .tk-anc-bt.on{background:var(--acd);border-color:var(--ac);color:#ffffff;box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
 .tk-anc-bt.off{opacity:.42}
+
+/* ================= 液态玻璃 2.0（WebGL 真实折射 + CSS 双层倒角 + 弹簧外扩按压） =================
+   分层关系：#wall(z-index:-1) → #lglass(z-index:0，WebGL 玻璃) → #app(z-index:1，原生文字与交互)。
+   WebGL 激活时（data-lg-gl="1"）只把「由 WebGL 画玻璃」的几个元素自身底色挖空成透明，文字照常在上层渲染；
+   其它控件、抽屉、设置面板、弹窗走下面的 CSS 液态玻璃，互不干扰。 */
+#app{position:relative;z-index:1}
+#lglass{
+  position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;
+  z-index:0;pointer-events:none;display:none;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #lglass{display:block}
+#wallGlassBg{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+html[data-theme="liquid"][data-lg-gl="1"] #wallGlassBg{display:block}
+
+html[data-theme="liquid"] #grid > .mod{border-radius:22px}
+html[data-theme="liquid"] #grid > .mod > canvas{border-radius:20px}
+
+/* WebGL 已接管玻璃本体：挖空 HTML 底色/描边/阴影/模糊，但保留文字与选中态虚线框 */
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod{
+  background-color:transparent!important;background-image:none!important;
+  box-shadow:none!important;border-color:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod::after{display:none!important}
+html[data-theme="liquid"][data-lg-gl="1"] body.editing #grid > .mod{
+  border-color:rgba(140,205,255,.50)!important;border-style:dashed!important;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod.sel{
+  border-color:var(--ac)!important;border-style:solid!important;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod.bad{border-color:var(--bad)!important}
+html[data-theme="liquid"][data-lg-gl="1"] #bar .chip,
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod .act:not(.add){
+  background-color:transparent!important;background-image:none!important;
+  box-shadow:none!important;border-color:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #bar .chip:active,
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod .act:not(.add):active{
+  filter:none!important;
+  transform:scale(1.01875);
+}
+
+/* 苹果液态玻璃的按压是「微微向外胀 + 弹簧回弹」，不是缩小 8% 凹陷 */
+html[data-theme="liquid"] .act,
+html[data-theme="liquid"] .chip,
+html[data-theme="liquid"] .modebtn,
+html[data-theme="liquid"] .setbtn,
+html[data-theme="liquid"] .themebtn,
+html[data-theme="liquid"] .rowbtns button,
+html[data-theme="liquid"] .lfooter button,
+html[data-theme="liquid"] .cfm-btns button,
+html[data-theme="liquid"] #bar button,
+html[data-theme="liquid"] .boot-btn{
+  transition:transform .36s cubic-bezier(.22,1.45,.36,1),background-color .22s ease,box-shadow .22s ease,border-color .2s ease;
+}
+html[data-theme="liquid"] .act:active,
+html[data-theme="liquid"] .chip:active,
+html[data-theme="liquid"] .modebtn:active,
+html[data-theme="liquid"] .setbtn:active,
+html[data-theme="liquid"] .themebtn:active,
+html[data-theme="liquid"] .rowbtns button:active,
+html[data-theme="liquid"] .lfooter button:active,
+html[data-theme="liquid"] .cfm-btns button:active,
+html[data-theme="liquid"] #bar button:active,
+html[data-theme="liquid"] .boot-btn:active{
+  transform:scale(1.03);
+  filter:none;
+}
+html[data-theme="liquid"][data-lg-gl="1"] #grid > .mod .act:not(.add):active,
+html[data-theme="liquid"][data-lg-gl="1"] #bar .chip:active{transform:scale(1.01875)}
+
+/* CSS 液态玻璃双层内倒角高光（灵感来自 yzrt 纯CSS液态玻璃的对角双层内光边，
+   但去掉那圈容易显脏的死黑内环，换成 Glasmio 式的通透亮描边） */
+html[data-theme="liquid"]:not([data-lg-gl="1"]) #grid > .mod{
+  border-radius:22px;border-color:rgba(255,255,255,.10);
+  box-shadow:
+    inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,.52),
+    inset -1.5px -1.5px 2px -1px rgba(255,255,255,.22),
+    inset 0 0 0 1px rgba(255,255,255,.07),
+    0 12px 30px -10px rgba(0,6,16,.52);
+}
+html[data-theme="liquid"] .setsec,
+html[data-theme="liquid"] .spec-card,
+html[data-theme="liquid"] .tray-item{
+  border-radius:20px;
+  border-color:rgba(255,255,255,.09);
+  background-color:rgba(255,255,255,.045);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px -12px rgba(0,6,16,.42);
+}
+html[data-theme="liquid"] .chip,
+html[data-theme="liquid"] .modebtn{border-radius:999px}
+html[data-theme="liquid"] .setbtn,
+html[data-theme="liquid"] .rowbtns button,
+html[data-theme="liquid"] .lfooter button,
+html[data-theme="liquid"] .cfm-btns button,
+html[data-theme="liquid"] .boot-btn,
+html[data-theme="liquid"] button.wide{border-radius:14px}
+html[data-theme="liquid"] .chip,
+html[data-theme="liquid"] .modebtn,
+html[data-theme="liquid"] .setbtn,
+html[data-theme="liquid"] .rowbtns button,
+html[data-theme="liquid"] .lfooter button,
+html[data-theme="liquid"] button.wide,
+html[data-theme="liquid"] .cfm-btns button,
+html[data-theme="liquid"] .boot-btn{
+  background-color:rgba(255,255,255,.055);
+  background-image:linear-gradient(165deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 52%,rgba(255,255,255,.055));
+  border-color:rgba(255,255,255,.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,255,255,.09),
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    0 4px 14px -6px rgba(0,4,12,.42);
+}
+html[data-theme="liquid"] .act{
+  border-radius:14px;
+  background-color:rgba(255,255,255,.06);
+  background-image:linear-gradient(165deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 50%,rgba(255,255,255,.05));
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.48),
+    inset -1.5px -1.5px 2px -1px rgba(255,255,255,.20),
+    inset 0 0 0 1px rgba(255,255,255,.07),
+    0 4px 12px -5px rgba(0,4,12,.42);
+}
+html[data-theme="liquid"]:not([data-lg-gl="1"]) .act:active,
+html[data-theme="liquid"]:not([data-lg-gl="1"]) .chip:active,
+html[data-theme="liquid"]:not([data-lg-gl="1"]) .setbtn:active{
+  background-color:rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.50),inset 0 0 0 1px rgba(255,255,255,.18),0 0 20px rgba(255,255,255,.10);
+}
+html[data-theme="liquid"] .setbtn.on,
+html[data-theme="liquid"] .rowbtns button.on,
+html[data-theme="liquid"] .chip.on,
+html[data-theme="liquid"] .modebtn.on{
+  background-color:color-mix(in srgb,var(--ac) 24%,transparent);
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--ac) 34%,transparent),color-mix(in srgb,var(--ac) 18%,transparent));
+  border-color:color-mix(in srgb,var(--ac) 55%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12),0 4px 18px -6px color-mix(in srgb,var(--ac) 45%,transparent);
+  color:#fff;
+}
+html[data-theme="liquid"] .setbtn.pri,
+html[data-theme="liquid"] .boot-btn.pri{border-radius:14px}
+/* 清透 / 均衡 两档玻璃的模糊差异（非 WebGL 降级时同样有意义） */
+html[data-theme="liquid"][data-lgstyle="clear"] .setsec,
+html[data-theme="liquid"][data-lgstyle="clear"] .chip,
+html[data-theme="liquid"][data-lgstyle="clear"] .setbtn{
+  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+}
+/* 浮起来的抽屉、底部弹窗、确认框：厚玻璃片 */
+html[data-theme="liquid"] .drawer,
+html[data-theme="liquid"] .sheet,
+html[data-theme="liquid"] .cfm-box{
+  background-color:rgba(13,20,29,.80);
+  background-image:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,0) 32%);
+  -webkit-backdrop-filter:blur(28px) saturate(1.75);backdrop-filter:blur(28px) saturate(1.75);
+  border-color:rgba(255,255,255,.12);
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.05),0 24px 60px rgba(0,0,0,.48);
+}
+html[data-theme="liquid"] .themebtn{
+  border-radius:16px;
+  background-color:rgba(255,255,255,.05);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 0 0 1px rgba(255,255,255,.05);
+}
+html[data-theme="liquid"] .themebtn.on{
+  background-color:color-mix(in srgb,var(--ac) 20%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 0 0 1px color-mix(in srgb,var(--ac) 65%,transparent);
+}
+.lg-sh{margin-top:13px}
+/* 液态档下：省电档把模糊全掐掉时，模块退回清晰的玻璃描边，不糊成一团 */
+html[data-theme="liquid"][data-perf="eco"] .mod{
+  background-color:rgba(20,30,42,.78)!important;
+  border-color:rgba(255,255,255,.14)!important;
+}
+html[data-theme="liquid"][data-perf="eco"] .act,
+html[data-theme="liquid"][data-perf="eco"] .chip,
+html[data-theme="liquid"][data-perf="eco"] .setbtn{
+  background-color:rgba(255,255,255,.09)!important;
+}
+/* 浅色壁纸下玻璃内部文字压深，防止白底白字看不清（由 liquid.js 自动判定加 .lg-light） */
+html[data-theme="liquid"].lg-light .mod{color:#14202c;text-shadow:none}
+html[data-theme="liquid"].lg-light #bar .chip{color:#14202c}
+
+/* ================= 开源项目与许可专页 ================= */
+.oss-page{z-index:82;background:var(--bg)}
+html[data-theme="liquid"] .oss-page{background-color:var(--bg);background-image:var(--liq-bg)}
+.oss-page.on .setcard{animation:ossPageIn .28s cubic-bezier(.22,1.25,.36,1)}
+@keyframes ossPageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.oss-page.on .setcard{animation:none}}
+.oss-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+.oss-title::before{content:none}
+.oss-page .sethead{gap:10px}
+#btnOssBack{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:0 11px}
+.oss-entry{display:flex;align-items:center;justify-content:space-between;padding:0 14px;margin-top:8px}
+.oss-entry-arrow{color:var(--tx3);font-size:15px}
+.oss-sec{padding:11px}
+.oss-card{
+  margin-bottom:8px;padding:11px 12px;border:1px solid var(--line);border-radius:16px;
+  background:var(--s2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.oss-card:last-child{margin-bottom:2px}
+.oss-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.oss-name{font-size:14px;font-weight:700;color:var(--tx);letter-spacing:.1px}
+.oss-badge{
+  flex:0 0 auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--line);color:var(--tx2);background:var(--s3);white-space:nowrap;
+}
+.oss-badge.ok{background:rgba(39,174,96,.16);border-color:rgba(39,174,96,.38);color:#63d693}
+.oss-badge.warn{background:rgba(246,116,0,.14);border-color:rgba(246,116,0,.36);color:#f6a64b}
+.oss-author{font-size:11px;color:var(--tx3);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oss-desc{font-size:12.5px;line-height:1.62;color:var(--tx2);margin-bottom:9px;-webkit-user-select:text;user-select:text}
+.oss-acts{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.oss-link,.oss-more{
+  display:inline-flex;align-items:center;height:30px;padding:0 11px;border-radius:999px;
+  font-size:12px;border:1px solid var(--line);background:var(--s3);color:var(--tx);text-decoration:none;
+}
+.oss-link{color:var(--ac)}
+.oss-more:active,.oss-link:active{transform:scale(.96)}
+.oss-lic{display:none;margin-top:10px}
+.oss-lic.on{display:block}
+.oss-pre{
+  max-height:250px;overflow:auto;margin:0;padding:10px;border-radius:10px;
+  background:rgba(0,0,0,.28);border:1px solid var(--line);color:var(--tx2);
+  font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;
+}
+.oss-credits{
+  max-height:280px;overflow:auto;padding:8px 9px;border-radius:10px;
+  background:rgba(0,0,0,.24);border:1px solid var(--line);
+}
+.oss-cr-row{font-size:11.5px;line-height:1.75;color:var(--tx2);word-break:break-all}
+.oss-cr-n{color:var(--tx3);font-variant-numeric:tabular-nums}
+.oss-cr-link{color:var(--ac);text-decoration:none;padding-left:3px}
+.oss-footnote{font-size:11px;color:var(--tx3);line-height:1.65;padding:5px 3px 2px;-webkit-user-select:text;user-select:text}
+
+/* ================= 2027-01-01 用户五点反馈修正 ================= */
+/* 1. 颜色球纯纯色：去掉外圈白环/黑环/外发光与内高光，判色不被光影干扰 */
+.fv-balldot,
+.fv-ball.on .fv-balldot,
+[data-theme] .fv-balldot,
+[data-theme] .fv-ball.on .fv-balldot{
+  box-shadow:none!important;background-image:none!important;border:0!important;text-shadow:none;
+}
+/* 4. 设置页与开源许可专页：固定使用 Mochi（mochi-compose）安卓深色风格，
+      不随主面板拟物 / 简洁 / 磨砂 / 液态四档主题变化。
+      令牌取自 mochi-compose MochiShapes（卡片 16dp / 分组卡 20dp / 胶囊 full）与
+      MochiMotionScheme（按压弹簧阻尼 0.8、颜色过渡无阻尼）及 M3 TonalSpot 深色色阶。 */
+#settingsPage,
+#ossPage{
+  --m-bg:#0f1418;--m-surf-low:#171c21;--m-card:#1a2025;--m-card-high:#242b31;--m-fill:#2e3840;
+  --m-primary:#81cfff;--m-on-primary:#003b5f;
+  --m-pcontainer:#004a77;--m-on-pcontainer:#bce8ff;
+  --m-scontainer:#1d3c50;--m-on-scontainer:#cbe6fb;
+  --m-text:#dee6ee;--m-sub:#afbdc9;--m-outline:rgba(222,230,238,.14);
+  background-color:var(--m-bg)!important;background-image:none!important;color:var(--m-text);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#settingsPage .setcard,
+#ossPage .setcard{background-color:var(--m-bg)!important;background-image:none!important;box-shadow:none!important}
+#settingsPage .sethead,
+#ossPage .sethead{
+  background-color:var(--m-bg)!important;background-image:none!important;
+  border-bottom:0!important;box-shadow:none!important;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 10px;gap:10px;
+}
+#settingsPage .settitle,
+#ossPage .settitle{
+  color:var(--m-text)!important;font-size:24px!important;font-weight:600;letter-spacing:0;margin-left:0;
+  text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#settingsPage .settitle::before,
+#ossPage .settitle::before{display:none!important;content:none!important}
+#ossPage .oss-title{font-size:20px!important;flex:1}
+#settingsPage .setbody,
+#ossPage .setbody{background:transparent!important;padding:8px 16px calc(28px + env(safe-area-inset-bottom))}
+/* 顶栏返回/关闭按钮：Mochi tonal 胶囊 */
+#settingsPage .sethead .chip,
+#ossPage .sethead .chip{
+  flex:0 0 auto;height:36px;padding:0 16px;border-radius:999px!important;
+  background-color:var(--m-card-high)!important;background-image:none!important;
+  color:var(--m-text)!important;border:0!important;box-shadow:none!important;
+  font-size:13px;font-weight:500;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#settingsPage .sethead .chip:active,
+#ossPage .sethead .chip:active{transform:scale(.97);background-color:#313b44!important;filter:none!important}
+
+/* 分组卡：Mochi groupedContainer（圆角 20dp、无描边浮雕、无模糊玻璃、无投影） */
+#settingsPage .setsec,
+#ossPage .setsec{
+  background-color:var(--m-card)!important;background-image:none!important;
+  border:0!important;border-radius:20px!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  margin:0 0 14px;padding:15px 14px 14px;text-shadow:none;
+}
+#settingsPage .sh,
+#ossPage .sh{
+  color:var(--m-primary)!important;font-size:12.5px!important;font-weight:600;
+  letter-spacing:.2px!important;text-transform:none!important;margin:0 0 11px!important;
+}
+
+/* 普通 tonal 按钮（非胶囊强调主按钮） */
+#settingsPage .setbtn,
+#settingsPage .pre .chip,
+#settingsPage .hueself,
+#ossPage .oss-more{
+  background-color:var(--m-card-high)!important;background-image:none!important;
+  color:var(--m-text)!important;border:0!important;border-radius:12px!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;font-size:13.5px;font-weight:500;text-shadow:none;
+  transition:background-color .14s ease,transform .3s cubic-bezier(.2,.9,.3,1.15);
+}
+#settingsPage .setbtn{height:44px;margin-top:6px}
+#settingsPage .pre .chip{height:34px;padding:0 14px;margin-top:0}
+#settingsPage .hueself{height:34px;padding:0 12px}
+#ossPage .oss-more{height:32px;padding:0 12px;font-size:12px}
+#settingsPage .setbtn:active,
+#settingsPage .pre .chip:active,
+#settingsPage .hueself:active,
+#ossPage .oss-more:active{
+  transform:scale(.98);filter:none!important;
+  background-color:#323e49!important;
+}
+/* 主操作按钮（M3 Filled Button：浅主题蓝底 + 深色文字，不用金属渐变） */
+#settingsPage .setbtn.pri,
+#settingsPage .setbtn.site-open.pri,
+#ossPage .oss-link.pri{
+  background-color:var(--m-primary)!important;background-image:none!important;
+  color:var(--m-on-primary)!important;font-weight:600;border:0!important;box-shadow:none!important;
+}
+#settingsPage .setbtn.pri:active{
+  background-color:#a4dcff!important;transform:scale(.98);filter:none!important;
+}
+/* 选中态按钮：Mochi primaryContainer / secondaryContainer 柔和容器色 */
+#settingsPage .setbtn.on,
+#settingsPage .chip.on{
+  background-color:var(--m-pcontainer)!important;background-image:none!important;
+  color:var(--m-on-pcontainer)!important;border:0!important;box-shadow:none!important;
+}
+#settingsPage .pre .chip.pri{background-color:var(--m-pcontainer)!important;color:var(--m-on-pcontainer)!important}
+
+/* 分段选择器：Mochi / Material 3 外框浅底 + 选中胶囊 secondaryContainer */
+#settingsPage .rowbtns{
+  background-color:var(--m-surf-low)!important;border:0!important;border-radius:16px!important;
+  padding:4px!important;gap:4px!important;margin-top:10px!important;box-shadow:none!important;
+}
+#settingsPage .rowbtns button{
+  height:40px!important;border-radius:12px!important;
+  background-color:transparent!important;background-image:none!important;
+  color:var(--m-sub)!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;font-size:13.5px;font-weight:500;text-shadow:none;
+  transition:background-color .14s ease,color .14s ease,transform .3s cubic-bezier(.2,.9,.3,1.15);
+}
+#settingsPage .rowbtns button.on{
+  background-color:var(--m-scontainer)!important;color:var(--m-on-scontainer)!important;
+  border:0!important;box-shadow:none!important;font-weight:600;
+}
+#settingsPage .rowbtns button:active{transform:scale(.98)!important;filter:none!important}
+
+/* 选择卡片与列表行：modeopt / diropt / rotopt / themebtn / wallbtn / pre */
+#settingsPage .modeopt,
+#settingsPage .diropt,
+#settingsPage .themebtn,
+#settingsPage .wallbtn,
+#settingsPage .rotopt,
+#settingsPage .pre{
+  background-color:var(--m-surf-low)!important;background-image:none!important;
+  border:1.5px solid transparent!important;border-radius:16px!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;text-shadow:none;
+  transition:background-color .14s ease,border-color .14s ease,transform .3s cubic-bezier(.2,.9,.3,1.15);
+}
+#settingsPage .pre{background-color:var(--m-card-high)!important}
+#settingsPage .modeopt:active,
+#settingsPage .diropt:active,
+#settingsPage .themebtn:active,
+#settingsPage .wallbtn:active,
+#settingsPage .rotopt:active{transform:scale(.98)!important;filter:none!important}
+#settingsPage .modeopt.on,
+#settingsPage .diropt.on,
+#settingsPage .rotopt.on{
+  background-color:var(--m-scontainer)!important;border-color:transparent!important;box-shadow:none!important;
+}
+#settingsPage .themebtn.on,
+#settingsPage .wallbtn.on{
+  background-color:var(--m-scontainer)!important;border-color:var(--m-primary)!important;box-shadow:none!important;
+}
+#settingsPage .modeopt .mo-name,
+#settingsPage .diropt .di-name{color:var(--m-text)!important}
+#settingsPage .modeopt .mo-meta,
+#settingsPage .diropt .di-meta{color:var(--m-sub)!important}
+#settingsPage .modeopt.on .mo-name,
+#settingsPage .diropt.on .di-name,
+#settingsPage .modeopt.on .mo-meta,
+#settingsPage .diropt.on .di-meta{color:var(--m-on-scontainer)!important}
+#settingsPage .themebtn{color:var(--m-sub)!important}
+#settingsPage .themebtn.on{color:var(--m-on-scontainer)!important}
+#settingsPage .rotopt{color:var(--m-sub)!important}
+#settingsPage .rotopt.on{color:var(--m-on-scontainer)!important}
+#settingsPage .pre{border-color:transparent!important}
+#settingsPage .pre .pname{color:var(--m-text)!important}
+#settingsPage .pre .pmeta{color:var(--m-sub)!important}
+#settingsPage .wallbtn i{box-shadow:none!important;border-radius:8px!important}
+#settingsPage .wallbtn.on i{box-shadow:0 0 0 1.5px rgba(129,207,255,.5)!important}
+#settingsPage .wallbtn i.plus,#settingsPage .wallbtn i.play{border-color:rgba(222,230,238,.24)!important;background-color:rgba(222,230,238,.06)!important}
+#settingsPage .wallbtn.on i.plus,#settingsPage .wallbtn.on i.play{border-style:solid!important;border-color:rgba(129,207,255,.5)!important}
+#settingsPage .wallsub{color:var(--m-sub)!important}
+#settingsPage .wallfb{color:var(--m-primary)!important;background:transparent!important;text-decoration:underline}
+
+/* 主题色圆点：实色不变，选中用干净细外环（无发光光晕） */
+#settingsPage .huedot{box-shadow:none!important;border:0!important;outline:0!important;transition:box-shadow .14s ease}
+#settingsPage .huedot.on{box-shadow:0 0 0 3px var(--m-card),0 0 0 5px var(--m-primary)!important}
+#settingsPage .huepick{background-color:var(--m-surf-low)!important;border:0!important;border-radius:16px!important;box-shadow:none!important}
+
+/* 滑条：Mochi 胶囊轨道 + 纯色圆钮，无外发光 */
+#settingsPage .volrange{
+  height:8px!important;border-radius:999px!important;background:var(--m-fill)!important;
+  border:0!important;box-shadow:none!important;
+}
+#settingsPage .volrange::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px!important;height:22px!important;border-radius:50%!important;
+  background:var(--m-primary)!important;border:0!important;box-shadow:none!important;
+}
+#settingsPage .huerange{height:14px!important;border:0!important;border-radius:999px!important;box-shadow:none!important}
+#settingsPage .huerange::-webkit-slider-thumb{
+  width:22px!important;height:22px!important;box-shadow:none!important;
+}
+#settingsPage .vollab{color:var(--m-sub)!important;font-size:12px;margin-bottom:6px}
+
+/* 状态读数 / 版本 / 网址 / 更新提示卡 */
+#settingsPage .verrows,
+#settingsPage .siteurlbox,
+#settingsPage .updcard,
+#settingsPage .dirneed{
+  background-color:var(--m-surf-low)!important;background-image:none!important;
+  border:0!important;border-radius:14px!important;box-shadow:none!important;text-shadow:none;
+}
+#settingsPage .verrow .verk,#settingsPage .verk{color:var(--m-sub)!important}
+#settingsPage .verrow .verv,#settingsPage .verv{color:var(--m-text)!important}
+#settingsPage .setmeta,#settingsPage .setempty,#settingsPage .di-meta,#settingsPage .mo-meta{color:var(--m-sub)!important}
+#settingsPage .siteurltxt{color:var(--m-text)!important}
+
+/* 开源专页内部卡片与链接对齐 Mochi */
+#ossPage .oss-card{background-color:var(--m-card-high)!important;border:0!important;border-radius:16px!important;box-shadow:none!important}
+#ossPage .oss-name{color:var(--m-text)!important}
+#ossPage .oss-desc{color:var(--m-text)!important;opacity:.88}
+#ossPage .oss-author,#ossPage .oss-footnote{color:var(--m-sub)!important}
+#ossPage .oss-link{
+  background-color:transparent!important;border:1px solid rgba(129,207,255,.45)!important;
+  color:var(--m-primary)!important;border-radius:999px!important;box-shadow:none!important;
+}
+#ossPage .oss-pre,#ossPage .oss-credits{background-color:var(--m-surf-low)!important;border:0!important;color:var(--m-sub)!important}
+#ossPage .oss-badge.ok{background-color:rgba(39,174,96,.18)!important;color:#7fe3a4!important;border:0!important}
+#ossPage .oss-badge.warn{background-color:rgba(246,116,0,.16)!important;color:#ffb26b!important;border:0!important}
+#ossPage .oss-badge:not(.ok):not(.warn){background-color:var(--m-surf-low)!important;color:var(--m-sub)!important;border:0!important}
+/* 清理被废弃的 lg-sh 残留样式占位（设置页已删除清透/均衡行） */
+
+/* ================= 第三轮修正（6 项） ================= */
+/* A. 液态下所有模块统一液态玻璃（撤回颜色模块黑底，颜色球本身保持纯纯色已在上方规则保证） */
+
+/* B. 预设格长按覆盖进度条：纯白、加粗，按下即见底部白底轨与白色进度条 */
+.fv-lpbar{
+  height:3px!important;min-height:3px!important;
+  background:#ffffff!important;box-shadow:none!important;
+  border-radius:0!important;z-index:4;
+}
+.fv-preset.pressing{
+  box-shadow:inset 0 -3px 0 rgba(255,255,255,.28)!important;
+}
+.fv-preset.pressing .fv-lpbar{opacity:1!important}
+
+/* C. 主题色圆点 + 自定义按钮自动换行，绝不跑出卡片外 */
+#settingsPage .huerow{
+  display:flex!important;flex-wrap:wrap!important;
+  justify-content:flex-start!important;align-items:center!important;
+  gap:10px!important;padding:4px 0 8px!important;max-width:100%!important;
+}
+#settingsPage .huerow .huedot{width:28px!important;height:28px!important;flex:0 0 auto!important}
+#settingsPage .huerow .hueself{
+  margin-left:auto!important;flex:0 0 auto!important;max-width:100%!important;
+  height:32px!important;padding:0 12px!important;border-radius:999px!important;
+  font-size:12px!important;white-space:nowrap;
+}
+
+/* D. Mochi 设置页拉开明暗对比：深底 → 亮一档卡片 → 内嵌行 → 清晰 tonal 按钮 */
+#settingsPage,
+#ossPage{
+  --m-bg:#0b0f14;--m-surf-low:#131921;--m-card:#1c242e;--m-card-high:#283340;--m-btn:#303d4c;--m-fill:#2e3946;
+  --m-pcontainer:#00547f;--m-on-pcontainer:#dcf2ff;
+  --m-scontainer:#245d82;--m-on-scontainer:#e9f7ff;
+}
+#settingsPage .setsec,
+#ossPage .setsec{
+  background-color:var(--m-card)!important;
+  border:1px solid rgba(255,255,255,.09)!important;border-radius:20px!important;
+}
+#settingsPage .setbtn,
+#settingsPage .hueself{
+  background-color:var(--m-btn)!important;color:#eef4fb!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+}
+#settingsPage .setbtn.pri,
+#settingsPage .setbtn.site-open.pri{
+  background-color:var(--m-primary)!important;color:var(--m-on-primary)!important;
+  border-color:transparent!important;font-weight:600;
+}
+#settingsPage .setbtn.on{
+  background-color:var(--m-pcontainer)!important;color:var(--m-on-pcontainer)!important;
+  border-color:rgba(129,207,255,.35)!important;
+}
+#settingsPage .rowbtns{
+  background-color:var(--m-surf-low)!important;border:1px solid rgba(255,255,255,.07)!important;
+}
+#settingsPage .rowbtns button{color:#b6c5d3!important}
+#settingsPage .rowbtns button.on{
+  background-color:var(--m-scontainer)!important;color:var(--m-on-scontainer)!important;font-weight:600;
+}
+#settingsPage .modeopt,
+#settingsPage .diropt,
+#settingsPage .themebtn,
+#settingsPage .wallbtn{
+  background-color:var(--m-card-high)!important;border:1px solid rgba(255,255,255,.06)!important;
+}
+#settingsPage .modeopt.on,
+#settingsPage .diropt.on,
+#settingsPage .rotopt.on{
+  background-color:var(--m-scontainer)!important;border-color:rgba(129,207,255,.32)!important;color:var(--m-on-scontainer)!important;
+}
+#settingsPage .themebtn.on,
+#settingsPage .wallbtn.on{
+  background-color:var(--m-scontainer)!important;border-color:rgba(129,207,255,.45)!important;color:var(--m-on-scontainer)!important;
+}
+
+/* 预设行：内嵌深色行底 + 独立成形的胶囊按钮（「应用」主题蓝容器胶囊、「四态全设」浅灰 tonal 胶囊） */
+#settingsPage .pre{
+  background-color:var(--m-surf-low)!important;
+  border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;
+  gap:6px!important;padding:12px!important;
+}
+#settingsPage .pre .pw{min-width:0;flex:1 1 auto}
+#settingsPage .pre .chip{
+  flex:0 0 auto!important;height:32px!important;padding:0 12px!important;
+  border-radius:999px!important;font-size:12px!important;font-weight:600;
+  white-space:nowrap;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  margin:0;
+  background-color:#334454!important;color:#eaf3fc!important;border:1px solid rgba(255,255,255,.13)!important;
+}
+#settingsPage .pre button.chip:nth-of-type(1){
+  background-color:var(--m-pcontainer)!important;color:var(--m-on-pcontainer)!important;
+  border-color:rgba(129,207,255,.32)!important;
+}
+#settingsPage .pre .chip:active{
+  transform:scale(.96)!important;background-color:#43576c!important;filter:none!important;
+}
+
+/* 滑条对焦态与触控防误触 */
+.setpage input[type="range"]{touch-action:none!important}
+#settingsPage .volrange.kb-sliding::-webkit-slider-thumb,
+#settingsPage .huerange.kb-sliding::-webkit-slider-thumb{
+  background:#ffffff!important;box-shadow:0 0 0 4px rgba(129,207,255,.32)!important;border:0!important;
+}
+
+/* E. 「简洁」材质（plain，html 无 data-theme）重做：Mochi / Material 3 扁平安卓风主面板。
+      旧简洁已备份到 handoff/theme_backups/plain_20270101/。设置页因固定 Mochi 规则 ID 优先级更高不受影响。 */
+html:not([data-theme]){
+  --bg:#0e1318;--s1:#1a212a;--s2:#27313d;--s3:#313d4b;--line:#2d3744;
+  --tx:#e6edf5;--tx2:#b6c3d0;--tx3:#8495a5;--well:#151b22;
+}
+html:not([data-theme]) body{background:var(--bg)}
+html:not([data-theme]) #grid > .mod,
+html:not([data-theme]) .mod,
+html:not([data-theme]) .tray-item{
+  background-color:#1a212a!important;background-image:none!important;
+  border-radius:16px!important;border:1px solid rgba(255,255,255,.08)!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:not([data-theme]) body.editing #grid > .mod{border-style:dashed!important;border-color:rgba(129,207,255,.42)!important}
+html:not([data-theme]) #grid > .mod.sel{border-color:var(--ac)!important;border-style:solid!important}
+html:not([data-theme]) #ver{background-color:#222c37!important;color:#9fc6e8!important;border:0!important;border-radius:999px!important}
+html:not([data-theme]) #bar .chip,
+html:not([data-theme]) .chip{
+  border-radius:999px!important;background-color:#27313d!important;background-image:none!important;
+  border:1px solid rgba(255,255,255,.07)!important;box-shadow:none!important;color:var(--tx)!important;
+}
+html:not([data-theme]) .chip.on{
+  background-color:color-mix(in srgb,var(--ac) 32%,#1a212a)!important;
+  color:#ffffff!important;border-color:color-mix(in srgb,var(--ac) 55%,transparent)!important;
+}
+html:not([data-theme]) .act{
+  border-radius:12px!important;background-color:#27313d!important;background-image:none!important;
+  border:1px solid rgba(255,255,255,.06)!important;box-shadow:none!important;
+  color:var(--tx)!important;text-shadow:none!important;
+  transition:background-color .14s ease,transform .26s cubic-bezier(.2,.9,.3,1.15);
+}
+html:not([data-theme]) .act:active{
+  background-color:#354352!important;transform:scale(.97)!important;filter:none!important;
+}
+html:not([data-theme]) .act.on,
+html:not([data-theme]) .chip.on.mod-act{
+  background-color:color-mix(in srgb,var(--ac) 34%,#1a212a)!important;color:#ffffff!important;
+}
+html:not([data-theme]) .act.add{background-color:transparent!important;border:1px dashed #3d4b5a!important}
+html:not([data-theme]) .fv-pick,
+html:not([data-theme]) .fv-qslot,
+html:not([data-theme]) .fv-step{
+  background-color:#252e39!important;background-image:none!important;
+  border-color:rgba(255,255,255,.06)!important;box-shadow:none!important;
+}
+html:not([data-theme]) .fv-preset{
+  background-color:#242d38!important;background-image:none!important;
+  border:1px solid rgba(255,255,255,.05)!important;border-radius:10px!important;box-shadow:none!important;
+}
+html:not([data-theme]) .fv-preset.on{
+  background-color:color-mix(in srgb,var(--ac) 38%,#1a212a)!important;
+  border-color:color-mix(in srgb,var(--ac) 50%,transparent)!important;box-shadow:none!important;color:#fff!important;
+}
+html:not([data-theme]) .fv-strip,
+html:not([data-theme]) .fv-quant{
+  background-color:#161c23!important;border-radius:10px!important;box-shadow:none!important;
+}
+html:not([data-theme]) .layer.active{background-color:color-mix(in srgb,var(--ac) 26%,#1a212a)!important;border-radius:10px!important}
+html:not([data-theme]) .track{background-color:#2b3541!important;box-shadow:none!important;border-radius:999px!important}
+/* 抽屉/底部弹窗（非设置页）在简洁下用干净 Mochi tonal 浮层 */
+html:not([data-theme]) .drawer,
+html:not([data-theme]) .sheet{
+  background-color:#1a212a!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border-color:rgba(255,255,255,.09)!important;box-shadow:0 18px 44px rgba(0,0,0,.45)!important;
+}
+html:not([data-theme]) .drawer .setbtn,
+html:not([data-theme]) .sheet .setbtn,
+html:not([data-theme]) .lfooter button{
+  background-color:#27313d!important;border-color:rgba(255,255,255,.07)!important;box-shadow:none!important;border-radius:12px!important;
+}
+/* 简洁主题预览小图标同步更新 */
+.themebtn[data-t="plain"] i{
+  background:#1a212a!important;border-radius:6px!important;
+  box-shadow:inset 0 0 0 1px rgba(129,207,255,.28),inset 5px -7px 0 -3px #2d3946!important;
+}
+
+/* 颜色球中性隔色双细环（用户：球受旁边颜色干扰，外面围一圈跟背景隔开的颜色；
+   用零模糊硬线双环——内圈柔白细线 + 外圈深灰黑细线，不发亮、不渐变、不渗色进球体内部，也不改变球内径） */
+.fv-balldot,
+.fv-ball.on .fv-balldot,
+[data-theme] .fv-balldot,
+[data-theme] .fv-ball.on .fv-balldot{
+  border:0!important;background-image:none!important;
+  box-shadow:0 0 0 2px rgba(18,22,28,.88)!important;
+  transition:transform .12s!important;
+}

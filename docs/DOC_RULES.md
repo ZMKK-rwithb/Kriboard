@@ -73,7 +73,7 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 
 只有这三步都做完，这个功能的开发工作才**再算完成**。**不允许「代码先合并、文档以后补」**——「以后补」在这个项目里已经证明等于永远不补。`tools/check_docs.py` 会用 AST 现场核对 `server.py` 里的全部 op，源码加了新指令而文档没写，校验脚本会直接报出缺了哪个 key。
 
-面向完全不懂技术的画画人，iOS 与鸿蒙是**两张完全独立的纯静态图解页**：`docs/ios.html`（只讲 iPhone/iPad）与 `docs/harmony.html`（只讲华为/鸿蒙）。两页都不含设备切换器、不交叉显示对方平台步骤；内容源都在 `tools/docgen/start_page.py`，由 `tools/build_docs.py` 一起生成，**禁止手改生成出来的 `ios.html` 与 `harmony.html`**。原有的长篇参考文保留为静态页 `docs/ios-detail.html` 与 `docs/harmony-detail.html`（供查系统分支、卓易通、USB 细节等进阶问题）。菜单路径与「Kriboard · 网页端地址」弹窗界面必须与 `panel.py` 一致；线上正式包仍是 `1219` 时，「0.1.0 新」功能如实标注未发布到 GitHub Releases。
+面向完全不懂技术的画画人，iOS 与鸿蒙是**两套完全独立的纯静态图解页**：简体主页面为 `docs/ios.html`（只讲 iPhone/iPad）与 `docs/harmony.html`（只讲华为/鸿蒙），并各有两张纯静态语言姐妹页 `ios-tw.html` / `ios-en.html` 与 `harmony-tw.html` / `harmony-en.html`。这 6 张页面**全部零 `<script>`、零设备切换器、不交叉显示对方平台步骤**（语言之间只用顶部纯 `<a href>` 链接互切，链接带 `data-keep-href`）。简体内容源都在 `tools/docgen/start_page.py`，`tw` 与 `en` 静态页由 `tools/site_i18n_build.py` 的 `write_mobile_static_variants()` 在构建时从词典渲染并自动把跨平台链接指向同语言版本，由 `tools/build_docs.py` 统一生成，**禁止手改这 6 个生成出来的 HTML**。官网首页的 `site.js` 会按当前识别语言把指向 `ios.html` / `harmony.html` 的引导链接自动改写成对应语言版。原有的长篇参考文保留为静态页 `docs/ios-detail.html` 与 `docs/harmony-detail.html`（供查系统分支、卓易通、USB 细节等进阶问题）。菜单路径与「Kriboard · 网页端地址」弹窗界面必须与 `panel.py` 一致；尚未发布的新功能如实标注版本状态（不要写成线上已能下载，也不要在 manual/changelog 里硬塞禁词串触发守门误报）。
 
 除上述页面外，改到相关内容时也要顺手核对：`docs/index.html`（注意中英双语 `<span class="zh">` / `<span class="en">` 两处同步改）、`docs/changelog.html`、`docs/harmony.html`、`docs/ios.html`、`docs/PROTOCOL.md`、`docs/网页版连接指南.md` 和根目录 `README.md`。
 
@@ -101,15 +101,15 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 
 ---
 
-## 6. 未发布版本诚实标注与正式发布切换规则（当前正式版：0.1.1-fresh-1231）
+## 6. 未发布版本诚实标注与正式发布切换规则（当前线上版本：0.2.0-fresh）
 
 线上正式版和本地开发版必须分清楚，绝不能把还没发布的代码写成「现在去 Releases 下载就能用到」，也不能在新版已经发布后还留着「未发布」旧话：
 
-- **当前线上正式版**：**`0.1.1-fresh-1231`**（2026-12-31 发布，tag `v0.1.1-fresh-1231`，插件 zip `Kriboard-in-PC-0.1.1-fresh-1231.zip`，前端构建 `20261231-152`；安卓 APK `kriboard-0.1.1-fresh-1231.apk` versionCode 73 / versionName `0.1.1-fresh-1231`）。前一正式版 `0.1.0-fresh`（2026-12-25 鲜行版首发）保留在历史记录中。
+- **当前线上已发布版本**：**`0.2.0-fresh`**（2027-01-01 发布，tag `v0.2.0-fresh`，性质 `regular` 常规更新，插件 zip `Kriboard-in-PC-0.2.0-fresh.zip`，前端构建 `20270101-161`；安卓 APK `kriboard-0.2.0-fresh.apk` versionCode 74 / versionName `0.2.0-fresh`）。按作者规划，它是 **1.0.0 正式版之前的低调阶段更新**（供已安装老用户软件内更新或官网下载，不做社媒宣发）。上一版本 `0.1.1-fresh-1231`（2026-12-31 修复更新）与首发 `0.1.0-fresh`（2026-12-25）保留在历史记录中。
 - **开发期未发布**：未来新版本在正式 push 并发布 Release 之前，文档里一律标注「0.1.0 新」之类字样与「尚未发布到 GitHub Releases」，首页下载按钮继续指向当时已发布的线上正式版。
 - **发版切换纪律**：一旦用户明确下令发布新版本，必须把全站与手册里的「未发布」口径切换为已发布正式口径（`PLUGIN_VERSION`、APK `versionCode`/`versionName` 与文件名、前端构建号、`index.html` 下载链接与正式公告、`changelog.html`、`CHANGELOG.md`、`README.md`、`packaging/安装说明.txt`、docgen 与 `start_page.py`），同步更新 `tools/check_docs.py` 的版本断言，并在 `CHANGELOG.md` 与 `index.html` 保留历史正式版记录。
 - 官网首页的 `id="updates"` 锚点**绝不能删或改名**——APP 里的更新提醒卡「官网更新页」按钮依赖 `https://zmkk-rwithb.github.io/Kriboard/#updates` 跳转过来。
-- **官网首页 `#updates` 只保留指定的精简卡片（当前为两张：`0.1.1-fresh-1231` 修复卡 + `0.1.0-fresh` 鲜行版首发卡）**：这两张卡下面不再堆任何其它历史版本卡片或旧功能宫格（`.loggrid` 等），底部只留一条跳 `changelog.html` 的「查看完整历史更新记录 →」链接；更早版本完整历史统一维护在 `docs/changelog.html`。以后发新版时如需换卡，保持首页卡片精简（最多这两张一类的主线卡），历史条目写进 `docs/changelog.html`。
+- **官网首页 `#updates` 只保留指定的精简卡片（当前为两张：`0.2.0-fresh` 常规更新卡 + `0.1.1-fresh-1231` 修复卡）**：这两张卡下面不再堆任何其它历史版本卡片或旧功能宫格（`.loggrid` 等），底部只留一条跳 `changelog.html` 的「查看完整历史更新记录 →」链接；更早版本完整历史统一维护在 `docs/changelog.html`。以后发新版时如需换卡，保持首页卡片精简（最多这两张一类的主线卡），历史条目写进 `docs/changelog.html`。
 
 ---
 
@@ -117,7 +117,32 @@ python -X utf8 tools/check_docs.py            # 跑全部 9 组自动校验，�
 
 文档维护同样受项目最高优先级硬约束（详见 `.trae/rules/project_rules.md`）：
 
-- 默认所有新改动**只在本地进行和本地验收**；只有在用户**明确下令发布某个版本**时才执行 git commit/push、打 tag、建 Release 或上线 Pages（`0.1.0-fresh` 于 2026-12-25、`0.1.1-fresh-1231` 于 2026-12-31 经用户明确指令发布）。
+- 默认所有新改动**只在本地进行和本地验收**；只有在用户**明确下令发布某个版本**时才执行 git commit/push、打 tag、建 Release 或上线 Pages（`0.1.0-fresh` 于 2026-12-25、`0.1.1-fresh-1231` 于 2026-12-31、`0.2.0-fresh` 于 2027-01-01 经用户明确指令发布）。
 - **未获用户当次明确发布指令时，严禁 `git commit`、`git push`、打 tag、建 GitHub Release、推 GitHub Pages**，也严禁用任何在线 HTML 发布工具或第三方托管服务上线网页。
 - 本地验收方式：直接双击打开 `docs/manual.html`、`docs/developer.html`、`docs/index.html` 等文件（`file://` 离线协议），或用无头浏览器（CDP）开独立临时配置目录做自动化点击和截图检查，**不要去连正在运行的 Krita 实例乱点画布或面板**。
 - 严禁杀掉或重启用户正在运行的 Krita 进程。
+
+
+---
+
+## 8. 三语与地区自动识别长期规则（简体中文 / 繁體中文 / English）
+
+自 `0.2.0-fresh`（2027-01-01 已发布）起，**软件面板与官网全部页面支持简体、繁体、英文三种语言**，默认按地区自动识别，也可手动切换。
+
+1. **自动识别规则（面板与官网必须一致）**：
+   - 首选语言标签 `zh-TW / zh-HK / zh-MO / zh-Hant`（或含 `hant`）→ **繁体 `tw`**；
+   - 首选语言标签 `zh-CN / zh-SG / zh-Hans` → **简体 `zh`**；
+   - 泛 `zh` 标签：语言列表含繁体标签或时区为 `Asia/Taipei`、`Asia/Hong_Kong`、`Asia/Macau` → `tw`，否则 → `zh`；
+   - 首选非中文但列表含繁体标签、或时区在港澳台 → `tw`；
+   - **其余非中文地区用户全部归英文 `en`**。
+2. **软件面板维护铁律**：
+   - 面板三语源数据在 `tools/i18n/`（`ui_en.json` 主词条、`extra_ui.json` 补充词条，`krita_terms.json` Krita 官方术语、`tw_tables.json` 繁体兜底表、`krita_tw_overrides.json` 官方繁体词覆盖）。修改 `web/js` 或 `app.html` 后运行 `python -X utf8 tools/build_i18n_tables.py` 重新生成 `web/js/i18n_dict.js`。
+   - **新加中文 UI 文案时，必须在 `tools/i18n/ui_en.json` 或 `extra_ui.json` 里补上英文译文**（中文 key 放简体原文，`en` 用 Krita 官方英文术语）；繁体 `tw` 由构建脚本用 OpenCC `s2twp` + Krita 官方繁体词表自动生成，**手改 `i18n_dict.js` 无效（会被下次构建覆盖）**。
+   - **Krita 官方术语优先**：繁体术语以 Krita 官方 `zh_TW` 语言包为准（如「不透明度」不能变成「不透光度」，撤销用「復原」，重置用「重設」，笔刷用「筆刷」）；覆盖表禁止把官方繁体术语本身或它的子串当替换键（防止「明度：→光度：」这种后缀污染），且覆盖一律单遍最长匹配。
+   - 语言按钮等需要保持原生名字的控件加 `data-noi18n="1"`，避免被翻译扫描器改写。
+   - 设置页文案**保持精简**：只放标题、控件标签、短按钮名和必要状态读数，不再往设置里塞大段说教提示或黄字警告框（用户明确要求「相信用户的智力」，道理写进用户手册即可）。
+3. **官网维护铁律**：
+   - 官网运行时统一在 `docs/assets/site.js`（构建手册/开发者文档时会自动内联进 HTML 保证离线双击可用），样式在 `docs/assets/site.css`（`.langsw` 胶囊与 `data-lang` 显隐规则）。
+   - 手册/开发者文档生成器源仍在 `tools/docgen/`，改完跑 `python -X utf8 tools/build_docs.py`：它会自动给叶块打 `data-kbi`、内联 `tools/i18n/` 里的预计算词典和 `site.js`。
+   - 如果改了 `tools/docgen/` 手册正文块或新增了页面文案：先把新增中文块的英文翻译补进 `tools/i18n/site_blocks_en.json` 或 `site_text_en.json`（注意英文译文里别出现 `（含连续重复 r 子串的英文词）` / `（含连续重复 r 子串的英文词）` 这类含连续 r-r-i-t-a 子串的单词，会被防 Krita 错拼的子串检查误伤；HTML 属性双引号由构建器自动转单引号写内联 JSON），然后跑 `python -X utf8 tools/build_docs.py`（`tw` 缓存需要 OpenCC 时用 `tools/compile_site_i18n.py` 离线刷新后一并提交；若没改块只改面板 UI，直接 `build_docs.py` 即可）。
+   - 离线词典编译器 `tools/compile_site_i18n.py` 依赖 OpenCC 与 BeautifulSoup 做一次性离线预计算，其产物 `tools/i18n/*.json` 已提交入库；日常 `build_docs.py` 只用标准库读这些 JSON 缓存，不要求其他机器装 OpenCC。

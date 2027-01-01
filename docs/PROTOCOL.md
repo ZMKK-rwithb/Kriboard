@@ -92,7 +92,8 @@ WebSocket，`ws://<ip>:<port>/ws`，全部是 JSON 文本帧。HTTP 与 WebSocke
 | `params.get` | 同步 wait=True | — | 同步获取参数元数据列表 `b.params()`（`[{id, label, min, max, scale, unit}]`） |
 | `brush.step` | 异步 later 入队 | `k`, `d`（默认 0） | 步进调节 `b.brush_step(k, d)`；借道高频已注册 op，`k` 为 `pan.x`/`pan.y` 时平移画布滚动条（免加新 op 免重启） |
 | `color.set` | 条件分流（HSX 同步 / rgb 异步） | `model`+`vals` 或 `rgb` | **双通道**：`model ∈ HSV/HSL/HSI/HSY` 且 `vals` 为 list → 同步 `b.color_set_hsx` 并回读真实色；否则异步 `later` 调 `b.color_set(rgb)` |
-| `canvas.pan` | 异步 later 入队 | `dx`, `dy` | 抓手平移画布 `b.canvas_pan(dx, dy)`（操作当前 MDI 子窗口的两条滚动条） |
+| `canvas.pan` | 异步 later 入队 | `dx`, `dy` | 抓手「画布直滚」平移画布 `b.canvas_pan(dx, dy)`（操作当前 MDI 子窗口的两条滚动条） |
+| `canvas.sim_hand` | start 同步 `pump.submit(wait=True)` / end 异步 `pump.submit` / move 直调后端 | `phase`（`start`/`move`/`end`）, `dx`, `dy`, `sid` | 抓手「模拟空格鼠标」平移（`_sim_hand_op` → `b.sim_hand`）：`start` 在 GUI 主线程激活 Krita 窗口并把焦点交给当前画布、把鼠标移到画布中心内安全点，再用 Win32 `SendInput` 按住 `VK_SPACE`（空格）；`move` 用 `MOUSEEVENTF_ABSOLUTE` 绝对坐标精确移动系统鼠标（避开 Windows「提高指针精确度」速度加速）；`end` 先松空格再把鼠标 `SetCursorPos` 还原回按下前原位。`sid` 为递增会话号，不匹配的旧 `move`/`end` 直接忽略；超过 2.5 秒无 `move` 由看门狗自动松开并还原光标。仅 Windows 支持（`SIM_HAND_OK`），`welcome.features.sim_hand` 为 `true` 时前端默认走此模式，否则自动回退 `canvas.pan` |
 | `canvas.paninfo` | 同步 wait=True | — | 同步获取画布滚动条诊断信息 `b._pan_info`（调试平移用） |
 | `layer.select` | 异步 later 入队 | `id` | 选中图层 `b.layer_select(id)`（id 推荐 UUID，兼容 path） |
 | `layer.opacity` | 异步 later 入队 | `id`, `v` | 设置图层不透明度（内部走 `layer_set` 写 `opacity`） |

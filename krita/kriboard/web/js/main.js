@@ -16,9 +16,11 @@
   var THEMES = [['instr', '拟物'], ['plain', '简洁'], ['glass', '磨砂'], ['liquid', '液态']];
   function curTheme() {
     var t;
-    try { t = localStorage.getItem(TKEY) || 'instr'; } catch (e) { return 'instr'; }
+    // 未手动选过外观时默认进「液态」：第一眼就能看到新液态玻璃材质；
+    // 用户显式选过拟物/简洁/磨砂的，localStorage 里有记录，照旧尊重。
+    try { t = localStorage.getItem(TKEY) || 'liquid'; } catch (e) { return 'liquid'; }
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i][0] === t) return t;
-    return 'instr';
+    return 'liquid';
   }
   function applyTheme(name) {
     var root = document.documentElement;
@@ -385,7 +387,7 @@
 
   var toastEl = $('toast'), toastTimer = null;
   function toast(msg) {
-    toastEl.textContent = msg;
+    toastEl.textContent = (KB.t ? KB.t(msg) : msg);
     toastEl.classList.add('on');
     document.body.classList.add('toast-on');
     clearTimeout(toastTimer);
@@ -427,8 +429,8 @@
 
   var cfmEl = $('confirm'), cfmMsg = cfmEl.querySelector('.cfm-msg'), cfmCb = null;
   function askConfirm(msg, okText, onOk) {
-    cfmMsg.textContent = msg;
-    cfmEl.querySelector('.cfm-yes').textContent = okText || '删除';
+    cfmMsg.textContent = (KB.t ? KB.t(msg) : msg);
+    cfmEl.querySelector('.cfm-yes').textContent = (KB.t ? KB.t(okText || '删除') : (okText || '删除'));
     cfmEl.classList.add('on');
     cfmCb = onOk;
   }
@@ -1021,12 +1023,14 @@
   }
 
   function openSettings() {
+    if (window.KB && KB.oss) KB.oss.close(true);
     setPickedDevice = currentDeviceKey();
     renderSettings();
     $('settingsPage').classList.add('on');
     if (KB.sfx) KB.sfx.play('page', 0);
   }
   function closeSettings() {
+    if (window.KB && KB.oss && KB.oss.isOpen()) { KB.oss.close(false); return true; }
     if (layoutPickIncomplete()) {
       var dev = KB.DEVICES[setPickedDevice];
       toast('还差一步：给「' + (dev ? dev.name : '设备') + '」选横屏还是竖屏');
@@ -1139,11 +1143,29 @@
     var body = $('setBody');
     body.innerHTML = '';
 
+    /* 语言（Auto / 简体 / 繁體 / English）：放在最上面，外国用户进设置第一眼就能切 */
+    var secLang = H('div', 'setsec');
+    secLang.appendChild(H('div', 'sh', '语言'));
+    var langRow = H('div', 'rowbtns');
+    langRow.style.marginTop = '0';
+    [['auto', 'Auto'], ['zh', '简体'], ['tw', '繁體'], ['en', 'English']].forEach(function (opt) {
+      var cur = (KB.i18n && KB.i18n.mode) || 'auto';
+      var b = H('button', cur === opt[0] ? 'on' : '', '');
+      b.type = 'button';
+      b.setAttribute('data-noi18n', '1');
+      b.textContent = opt[1];
+      b.addEventListener('click', function () {
+        if (KB.i18n) KB.i18n.setMode(opt[0]);
+      });
+      langRow.appendChild(b);
+    });
+    secLang.appendChild(langRow);
+    body.appendChild(secLang);
+
     /* 设备布局：先选手机/平板，选中设备后在下面选竖屏/横屏。
        四种状态各存一套布局，切换不会覆盖对方。 */
     var secMode = H('div', 'setsec');
     secMode.appendChild(H('div', 'sh', '设备布局'));
-    secMode.appendChild(H('div', 'setlead', '机器和横竖屏是同一项设定：两个都选定，才算确定布局。'));
     var curState = KB.MODES[board.mode] || KB.MODES.phoneP;
     if (!setPickedDevice || !KB.DEVICES[setPickedDevice]) setPickedDevice = curState.device;
     var pickedDevice = setPickedDevice;
@@ -1173,13 +1195,11 @@
       });
       var needPick = currentDeviceKey() !== pickedDevice;
       needEl.classList.toggle('on', needPick);
-      needEl.textContent = needPick
-        ? '还差一步：给「' + dev.name + '」选横屏还是竖屏（点上面两个方向之一完成设定）'
-        : '';
+      needEl.textContent = needPick ? ('还差一步：给「' + dev.name + '」选横屏或竖屏') : '';
       var closeBtn = $('btnSetClose');
       if (closeBtn) {
         closeBtn.classList.toggle('pending', needPick);
-        closeBtn.title = needPick ? '还差一步：先选横屏还是竖屏' : '';
+        closeBtn.title = needPick ? '还差一步：先选方向' : '';
       }
     }
     Object.keys(KB.DEVICES).forEach(function (dk) {
@@ -1227,17 +1247,8 @@
         rotRow.appendChild(rb);
       });
       rotBox.appendChild(rotRow);
-      rotBox.appendChild(H('div', 'rot-hint', '只在画面方向和面板对不上时生效；转完想还原就选「跟随设备」。'));
       secMode.appendChild(rotBox);
     }
-    var secTip = '手机分竖屏 4×8 / 横屏 8×4，平板分横屏 12×7 / 竖屏 7×12。' +
-      '四种状态各存一套布局，来回切不会互相覆盖。';
-    secTip += nativeOrientOk()
-      ? 'APP 会按所选状态自动转屏。'
-      : (IN_SHELL
-        ? '网页端或设备转不动时，用上面或提示条里的「旋转画面」手动转 90°。'
-        : '网页端从主地址打开后，转不动可以用「旋转画面」手动转 90°。');
-    secMode.appendChild(H('div', 'setempty', secTip));
     body.appendChild(secMode);
     paintRotRow();
 
@@ -1296,19 +1307,6 @@
       }
       sec.appendChild(row);
     });
-    if (!list.length) {
-      sec.appendChild(H('div', 'setempty',
-        '这个状态还没有自己的预设。手机竖屏、手机横屏、平板横屏、平板竖屏各存一份，互不出现。'));
-    } else {
-      sec.appendChild(H('div', 'setempty',
-        '只显示「' + curMode.name + ' · ' + curMode.orientName + '」的预设；其它状态的预设不会出现在这里。'));
-    }
-    if (suiteDef) {
-      sec.appendChild(H('div', 'setempty',
-        '「开发者推荐-套件面板」（0.1.0 新 · 尚未发布到 GitHub Releases）以五合一与工具箱+选项为核心。' +
-        '点「应用」只铺当前这个方向；点「四态全设」一次把手机竖屏、手机横屏、平板横屏、平板竖屏四套全铺好。'));
-    }
-
     var save = H('button', 'setbtn pri', '保存当前布局为预设');
     save.addEventListener('click', saveCurrentPreset);
     sec.appendChild(save);
@@ -1319,13 +1317,12 @@
     var reset = H('button', 'setbtn', '恢复标准布局');
     reset.addEventListener('click', function () {
       var m = KB.MODES[board.mode];
-      askConfirm('把当前这套恢复成「' + m.name + ' · ' + m.orientName + '」的标准布局？其它状态不动。', '恢复', function () {
+      askConfirm('把当前这套恢复成标准布局？', '恢复', function () {
         board.reset();
         if (closeSettings()) toast('已恢复标准布局');
       });
     });
     sec2.appendChild(reset);
-    sec2.appendChild(H('div', 'setempty', '只重置当前状态这一套；四种状态的存档互相独立。'));
     body.appendChild(sec2);
 
     /* 网页版：全屏。顶栏那个图标按钮才是主入口，这里留一份同样的开关，
@@ -1345,10 +1342,6 @@
       setTimeout(paintFs, 500);
     });
     secD.appendChild(fsBtn);
-    secD.appendChild(H('div', 'setempty',
-      '顶栏那个四角箭头的按钮就是全屏。iPhone / iPad 的 Safari 不允许网页自己全屏：' +
-      '点底部分享按钮 →「添加到主屏幕」，以后从桌面图标打开就是全屏、没有地址栏，和装了个 App 一样。' +
-      'Android 与桌面浏览器点了直接生效。'));
     body.appendChild(secD);
 
     var sec3 = H('div', 'setsec');
@@ -1363,28 +1356,7 @@
       trow.appendChild(b);
     });
     sec3.appendChild(trow);
-    sec3.appendChild(H('div', 'setempty', '只换材质，布局和按钮位置都不变。选完立刻生效，不用重连。'));
     body.appendChild(sec3);
-
-    // 性能：模糊类材质是所有绘制里最贵的一档，弱 GPU 上直接换成硬边
-    var secP = H('div', 'setsec');
-    secP.appendChild(H('div', 'sh', '性能'));
-    var prow = H('div', 'rowbtns three');
-    [['auto', '自动'], ['eco', '省电'], ['full', '完整']].forEach(function (x) {
-      var b = H('button', (KB.perf && KB.perf.mode === x[0]) ? 'on' : '', x[1]);
-      b.addEventListener('click', function () {
-        if (KB.perf) KB.perf.set(x[0]);
-        renderSettings();
-      });
-      prow.appendChild(b);
-    });
-    secP.appendChild(prow);
-    var pnote = '自动：手指按下时采两秒帧率，持续掉帧才临时换成省电外观，跑顺了自动切回来。';
-    if (KB.perf && KB.perf.mode === 'eco') pnote = '省电：关掉所有模糊、光晕和外投影，只在弱 GPU 上才看得出区别。';
-    else if (KB.perf && KB.perf.mode === 'full') pnote = '完整：始终保留全部材质，掉帧也不自动简化。';
-    else if (KB.perf && KB.perf.eco) pnote = '自动：当前已经切到省电外观（这台机器没能跑满帧），画面会轻一些。';
-    secP.appendChild(H('div', 'setempty', pnote));
-    body.appendChild(secP);
 
     var sec4 = H('div', 'setsec');
     sec4.appendChild(H('div', 'sh', '主题色'));
@@ -1438,7 +1410,6 @@
     pick.appendChild(rng);
     pick.appendChild(lab);
     sec4.appendChild(pick);
-    sec4.appendChild(H('div', 'setempty', '按钮高亮、旋钮的弧线和指针、选中的图层行，都跟着这个色走。'));
     body.appendChild(sec4);
 
     var sec5 = H('div', 'setsec');
@@ -1476,7 +1447,7 @@
 
     // 动态壁纸：三张内置（两团光晕慢慢漂移）+ 一格选本地视频。
     // 防烧屏：屏幕大部分面积一直在动，静态高亮只剩面板上那几排按钮
-    sec5.appendChild(H('div', 'wallsub', '动态壁纸 · 防烧屏'));
+    sec5.appendChild(H('div', 'wallsub', '动态壁纸'));
     var arow = H('div', 'wallrow');
     WANIMS.forEach(function (wa) {
       var b = H('button', 'wallbtn' + (curWall() === wa[0] ? ' on' : ''), '');
@@ -1496,7 +1467,7 @@
         // 有些安卓机（ColorOS 等）会把 video/* 的请求也交给相册的图片选择器，
         // 选回来的只能是图片——这时别只说一句「请选视频」，直接指路到下面的文件选择
         if (/^image\//i.test(f.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name || '')) {
-          toast('弹出来的是图片选择器，选不到视频：点下面「改用文件选择器选视频」');
+          toast('选到的是图片：请点下方「用文件选择器选视频」');
         } else {
           pickWallVideo(f);
         }
@@ -1526,7 +1497,7 @@
     var needNewApk = !!(window.KBNative) && avcVid > 0 && avcVid < 71;
     if (needNewApk) {
       vbtn.addEventListener('click', function () {
-        toast('视频壁纸要新版 APK（现在是 v' + avcVid + '）：装上新的 kriboard-beta3.apk（v71）后才能选设备里的视频');
+        toast('视频壁纸需新版 APK（当前 v' + avcVid + '）');
       });
     } else {
       vbtn.addEventListener('click', function () { vi.click(); });
@@ -1534,20 +1505,18 @@
     arow.appendChild(vbtn);
     sec5.appendChild(arow);
     if (needNewApk) {
-      var vw = H('div', 'setempty', '当前 APP 还是 v' + avcVid + '：旧版在部分系统上只会弹出相册的图片选择器。要选设备里的视频，请先安装新版 kriboard-beta3.apk（v71）。');
+      var vw = H('div', 'setempty', '需升级 APK 到 v71 以上（当前 v' + avcVid + '）');
       vw.style.color = 'var(--warn)';
       sec5.appendChild(vw);
     } else {
-      var vfb = H('button', 'wallfb', '视频格只列图片 / 选不到视频？改用文件选择器选视频');
+      var vfb = H('button', 'wallfb', '用文件选择器选视频');
       vfb.addEventListener('click', function () { vi2.click(); });
       sec5.appendChild(vfb);
     }
-    sec5.appendChild(H('div', 'setempty', (avcVid > 0 ? '当前运行环境：APP ' + appVerLabel() + ' · v' + avcVid : '当前运行环境：浏览器（没有 APP 外壳）') + '。'));
 
-    sec5.appendChild(H('div', 'setempty', '壁纸铺在最底层，玻璃档透过来的就是它。动态壁纸与「面板不透明度」一起用，屏幕上的静态亮块最少，最不容易烧屏。'));
     if (vidRec) {
       var vmb = vidRec.size >= 1048576 ? (vidRec.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(vidRec.size / 1024)) + ' KB';
-      sec5.appendChild(H('div', 'setempty', '已存视频壁纸：' + (vidRec.name || '视频') + ' · ' + vmb + '，静音循环播放；再选一个会替换它。'));
+      sec5.appendChild(H('div', 'setempty', '已存：' + (vidRec.name || '视频') + ' · ' + vmb));
     }
     body.appendChild(sec5);
 
@@ -1575,8 +1544,6 @@
     opRow.appendChild(opLab);
     opRow.appendChild(opR);
     secO.appendChild(opRow);
-    secO.appendChild(H('div', 'setempty', '只把顶栏、模块和编辑托盘变淡，壁纸从它们里面透出来；设置页、抽屉与弹层保持不透明，保证看得清。取色器、量化拾色器、色板这三块里的颜色不吃这个值，免得壁纸底色把颜色带偏（要淡颜色去下一节单独调）；它们只剩卡片底、描边和读数字跟着变淡。'));
-    secO.appendChild(H('div', 'setempty', '防烧屏用法：选一张动态壁纸或视频壁纸，再把这里拉到 70%–80%。动态壁纸配玻璃材质时模糊每帧都要重算，卡的话换「简洁」或「拟物」材质。'));
     body.appendChild(secO);
 
     /* 颜色模块色彩不透明度：独立一条滑条，只管三块颜色模块里的颜色本体。
@@ -1586,7 +1553,7 @@
     secC.appendChild(H('div', 'sh', '颜色模块色彩不透明度'));
     var coRow = H('div', 'volrow');
     var coNow = curColorOp();
-    var coLab = H('div', 'vollab', '色彩 ' + coNow + '%');
+    var coLab = H('div', 'vollab', '色彩不透明度 ' + coNow + '%');
     var coR = document.createElement('input');
     coR.type = 'range';
     coR.className = 'volrange';
@@ -1594,19 +1561,17 @@
     coR.value = String(coNow);
     coR.addEventListener('input', function () {
       var vv = applyColorOp(parseInt(coR.value, 10) || 100, false);
-      coLab.textContent = '色彩 ' + vv + '%';
+      coLab.textContent = '色彩不透明度 ' + vv + '%';
     });
     coR.addEventListener('change', function () {
       var vv = parseInt(coR.value, 10) || 100;
       applyColorOp(vv, true);
-      coLab.textContent = '色彩 ' + vv + '%';
-      toast(vv >= 100 ? '色彩不透明度：100%（颜色实色，最准）' : '色彩不透明度：' + vv + '%（颜色会透出壁纸，取色可能偏色）');
+      coLab.textContent = '色彩不透明度 ' + vv + '%';
+      toast('色彩不透明度：' + vv + '%');
     });
     coRow.appendChild(coLab);
     coRow.appendChild(coR);
     secC.appendChild(coRow);
-    secC.appendChild(H('div', 'ciopwarn', '⚠ 颜色保持 100% 最准。调低会让壁纸底色透进颜色里，取色会偏；只是担心大块颜色静止烧屏时，再往下调。'));
-    secC.appendChild(H('div', 'setempty', '只管取色器、量化拾色器、色板里的颜色本身（色轮、色条、已上色的色块）；卡片底、描边、字母与读数仍跟上一节「面板不透明度」走。'));
     body.appendChild(secC);
 
     var sec6 = H('div', 'setsec');
@@ -1651,16 +1616,9 @@
       if (KB.sfx) KB.sfx.setLive(v);
       dragSfxBtn.textContent = '拖动音效：' + (v ? '连续' : '抬手响');
       if (v && KB.sfx) KB.sfx.play('knob', 0.6);
-      toast(v ? '拖动音效：连续' : '拖动音效：抬手响一次');
+      toast(v ? '拖动音效：连续' : '拖动音效：抬手响');
     });
     sec6.appendChild(dragSfxBtn);
-    sec6.appendChild(H('div', 'setempty',
-      '每种控件一套机械声：键帽按下有厚度，旋钮和滑块的声音跟着数值走，' +
-      '图层进组、出组、删除、连上电脑各有各的声。'));
-    sec6.appendChild(H('div', 'setempty',
-      '「拖动音效」默认连续：拖滑块、拧旋钮都跟着手指一直响。' +
-      '如果声音明显慢半拍（安卓兼容层、蓝牙耳机、系统音频缓冲偏大的机器），' +
-      '切成「抬手响」，延迟就落在动作结束之后，不会再像拖不准。'));
     body.appendChild(sec6);
 
     var sec7 = H('div', 'setsec');
@@ -1675,7 +1633,6 @@
       });
     });
     sec7.appendChild(dc);
-    sec7.appendChild(H('div', 'setempty', '断开只是离开当前地址，电脑上的 Krita 不受影响。'));
     // 延迟留在「连接」这一节；版本号挪到下面独立的「版本与更新」
     sec7.appendChild(H('div', 'setmeta', '延迟 ' + (($('rtt') && $('rtt').textContent) || '—')));
     body.appendChild(sec7);
@@ -1694,7 +1651,7 @@
     if (!updInfo || updInfo.pending) {
       secU.appendChild(H('div', 'setempty', '正在检查更新…'));
     } else if (!updInfo.ok) {
-      secU.appendChild(H('div', 'setempty', '这次没查到更新信息（网络不通）。稍后再点「检查更新」，不影响面板使用。'));
+      secU.appendChild(H('div', 'setempty', '暂时没查到更新（网络不通）'));
     } else if (updInfo.hasUpdate) {
       var ignNow = isUpdIgnored(updInfo);
       var ucard = H('div', 'updcard ' + (updInfo.kind || 'regular'));
@@ -1703,10 +1660,6 @@
       utop.appendChild(H('b', 'updcard-ver', 'v' + updInfo.latest + (ignNow ? '（已忽略）' : '')));
       ucard.appendChild(utop);
       if (updInfo.summary) ucard.appendChild(H('div', 'updcard-sum', updInfo.summary));
-      ucard.appendChild(H('div', 'updcard-note',
-        ignNow
-          ? '已忽略 v' + updInfo.latest + ' 的自动提醒：重新打开面板不会再弹；等更新的版本发布时会再次提醒，到时也能再忽略。'
-          : '当前插件 ' + (updInfo.current || ctx.plugin || '—') + ' 不是最新，电脑端插件与安卓 APP 要一起升级。'));
       secU.appendChild(ucard);
       var urow = H('div', 'rowbtns two');
       var seeBtn = H('button', 'setbtn pri', '查看更新提醒');
@@ -1715,10 +1668,11 @@
       var ignBtn = H('button', 'setbtn', ignNow ? '取消忽略' : '忽略本次更新');
       ignBtn.addEventListener('click', function () {
         setUpdIgnored(ignNow ? '' : updInfo.latest);
-        toast(ignNow ? '已取消忽略；若此版本仍未安装，重开会再提醒' : '已忽略本次更新；下个更新版本发布时会再提醒');
+        toast(ignNow ? '已取消忽略' : '已忽略本次更新');
       });
       urow.appendChild(ignBtn);
       secU.appendChild(urow);
+      if (ignNow) secU.appendChild(H('div', 'setmeta', '已忽略 v' + updInfo.latest));
     } else {
       secU.appendChild(H('div', 'setempty',
         '已是最新版本（v' + updInfo.latest + '）' +
@@ -1742,6 +1696,17 @@
       });
     });
     secU.appendChild(chkBtn);
+    if (KB.oss) {
+      var ossBtn = H('button', 'setbtn oss-entry', '');
+      ossBtn.type = 'button';
+      ossBtn.id = 'btnOpenOss';
+      ossBtn.appendChild(H('span', '', '开源项目与许可'));
+      var arr = H('span', 'oss-entry-arrow', ' ›');
+      arr.setAttribute('data-noi18n', '1');
+      ossBtn.appendChild(arr);
+      ossBtn.addEventListener('click', function () { KB.oss.open(); });
+      secU.appendChild(ossBtn);
+    }
     body.appendChild(secU);
 
     /* 官网网址：写在设置里，清清楚楚可复制、可一键打开 */
@@ -1755,7 +1720,7 @@
     cpBtn.type = 'button';
     cpBtn.addEventListener('click', function () {
       copyText('https://zmkk-rwithb.github.io/Kriboard/').then(function (ok) {
-        toast(ok ? '已复制官网网址' : '浏览器拦了自动复制，长按上面那串网址就能复制');
+        toast(ok ? '已复制网址' : '自动复制失败，请长按网址复制');
       });
     });
     srow.appendChild(cpBtn);
@@ -1765,9 +1730,8 @@
     openA.rel = 'noopener';
     srow.appendChild(openA);
     secSite.appendChild(srow);
-    secSite.appendChild(H('div', 'setempty',
-      '官网里有安装与升级教程、更新公告，以及用户手册与开发者文档。「打开官网」在新标签页打开。'));
     body.appendChild(secSite);
+    if (KB.i18n && KB.i18n.lang !== 'zh') KB.i18n.scan(body);
   }
 
   /* ---------- 全屏 ----------
@@ -2846,6 +2810,29 @@
 
   // 整体提速一倍：原 [0.5, 0.8, 1, 1.5, 2, 3] 各乘 2
   var HAND_SENS = [1, 1.6, 2, 3, 4, 6];
+  /* 抓手按电脑帧率发送：'auto' 跟随后端 QScreen 刷新率，旧后端未上报时默认 120 */
+  KB.getHandPcPref = function () {
+    if (KB._handPcPref != null) return KB._handPcPref;
+    var v = 'auto';
+    try { v = localStorage.getItem('kriboard.hand.pchz') || 'auto'; } catch (e) { /* 忽略 */ }
+    KB._handPcPref = v;
+    return v;
+  };
+  KB.getHandPanMode = function () {
+    if (KB._handPanMode != null) return KB._handPanMode;
+    var v = 'sim';
+    try { v = localStorage.getItem('kriboard.hand.panMode') || 'sim'; } catch (e) { /* 忽略 */ }
+    KB._handPanMode = v === 'scroll' ? 'scroll' : 'sim';
+    return KB._handPanMode;
+  };
+  KB.setHandPanMode = function (v) {
+    KB._handPanMode = v === 'scroll' ? 'scroll' : 'sim';
+    try { localStorage.setItem('kriboard.hand.panMode', KB._handPanMode); } catch (e) { /* 忽略 */ }
+  };
+  KB.setHandPcPref = function (v) {
+    KB._handPcPref = String(v || 'auto');
+    try { localStorage.setItem('kriboard.hand.pchz', KB._handPcPref); } catch (e) { /* 忽略 */ }
+  };
 
   function handPanel(box, item) {
     var cur = item.opts.sens != null ? Number(item.opts.sens) : 2;
@@ -2868,6 +2855,43 @@
     box.appendChild(row);
     box.appendChild(H('div', 'hintline',
       '数值越大，同样的手指位移把画布推得越远。×2 是默认：手指走 1 格，画布走 2 格；×1 才是一比一。'));
+
+    // 电脑帧率：自动跟随后端读取的电脑显示器刷新率，也可手动指定（当前旧后端未重启上报前可用它直接切换）
+    var hzPref = KB.getHandPcPref();
+    var hzRow = H('div', 'field');
+    hzRow.appendChild(H('label', null, '电脑帧率'));
+    var hzGrid = H('div', 'csmodels');
+    [['auto', '自动'], ['60', '60'], ['120', '120'], ['144', '144'], ['165', '165']].forEach(function (pair) {
+      var b = H('button', 'chip' + (pair[0] === hzPref ? ' on' : ''), pair[1]);
+      b.setAttribute('data-noi18n', '1');
+      b.setAttribute('data-pchz', pair[0]);
+      b.addEventListener('click', function () {
+        KB.setHandPcPref(pair[0]);
+        Array.prototype.forEach.call(hzGrid.children, function (c) { c.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      hzGrid.appendChild(b);
+    });
+    hzRow.appendChild(hzGrid);
+    box.appendChild(hzRow);
+
+    // 平移方式：模拟空格鼠标（对焦画布 + 按住 Space + 鼠标位移）或 画布直滚（原滚动条方案）
+    var pmMode = KB.getHandPanMode();
+    var pmRow = H('div', 'field');
+    pmRow.appendChild(H('label', null, '平移方式'));
+    var pmGrid = H('div', 'csmodels');
+    [['sim', '模拟空格鼠标'], ['scroll', '画布直滚']].forEach(function (pair) {
+      var b = H('button', 'chip' + (pair[0] === pmMode ? ' on' : ''), pair[1]);
+      b.setAttribute('data-pmode', pair[0]);
+      b.addEventListener('click', function () {
+        KB.setHandPanMode(pair[0]);
+        Array.prototype.forEach.call(pmGrid.children, function (c) { c.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      pmGrid.appendChild(b);
+    });
+    pmRow.appendChild(pmGrid);
+    box.appendChild(pmRow);
   }
 
   /* ---------- 色板的设置面板 ---------- */
@@ -3715,7 +3739,10 @@ function palettePanel(box, item, targetOpt, hooks) {
 
   link.on('rtt', function (ms) { rttEl.textContent = ms + 'ms'; });
 
+  KB.features = {};
+  link.on('welcome', function (w) { KB.features = (w && w.features) || {}; });
   link.on('state', function (msg) {
+    if (msg && msg.pcHz) KB.pcHz = Number(msg.pcHz) || 0;
     // 前端 js 改过就自己刷新一次：手机是 WebView，切后台再回来不会重新拉
     // 文件，不主动 reload 的话改完界面永远停在旧版。版本号是 PC 那边给的
     // 前端文件时间戳，第一次收到只记下，之后对不上才刷。
@@ -3795,9 +3822,8 @@ function palettePanel(box, item, targetOpt, hooks) {
   }
 
   function kindLabel(info) {
-    if (info && info.kindLabel) return info.kindLabel;
-    var k = (info && info.kind) || 'regular';
-    return ({ regular: '常规更新', fix: '修复更新', enhance: '增强版' })[k] || '常规更新';
+    var raw = info && info.kindLabel ? info.kindLabel : (({ regular: '常规更新', fix: '修复更新', enhance: '增强版' })[(info && info.kind) || 'regular'] || '常规更新');
+    return KB.t ? KB.t(raw) : raw;
   }
 
   // 安卓外壳（v69 起）报版本号；桌面浏览器 / 老外壳没有这个方法，返回 0
@@ -3983,8 +4009,8 @@ function palettePanel(box, item, targetOpt, hooks) {
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
     document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
   });
-  document.addEventListener('touchmove', function (e) {
-    if (e.touches && e.touches.length > 1) e.preventDefault();
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
   }, { passive: false });
 
   // Android 的边缘手势：从屏幕左右边缘开始的横滑，Chrome 会当成历史前进 / 后退，
@@ -3997,7 +4023,7 @@ function palettePanel(box, item, targetOpt, hooks) {
     var EDGE = 16;
     // 竖着滚的列表放行：它们本来就靠垂直滑动，不会触发水平 edge-swipe，
     // 硬拦反而让贴边的那 16px 滚不动
-    var SCROLLERS = '.layer-list,.sheet-body,.picker-list,.modegroups';
+    var SCROLLERS = '.layer-list,.sheet-body,.picker-list,.modegroups,#setBody,.setbody';
     function near(e) {
       var t = e.touches;
       if (!t || t.length !== 1) return false;
@@ -4013,7 +4039,6 @@ function palettePanel(box, item, targetOpt, hooks) {
       if (near(e)) e.preventDefault();
     }
     document.addEventListener('touchstart', guard, { passive: false });
-    document.addEventListener('touchmove', guard, { passive: false });
   })();
 
   /* ---------- 性能守护 ----------
@@ -4024,65 +4049,28 @@ function palettePanel(box, item, targetOpt, hooks) {
      省电外观（去掉所有模糊，保留硬边和描边，看起来只是没那么"亮"），
      连续几次跑满 60 帧再切回去。
      只在指针按下后才挂 rAF，静止时不跑循环，别为了省电反而更费电。 */
-  var PERFKEY = 'kriboard.perf.v1';        // auto | eco | full
-  var perfPref = 'auto';
-  try { perfPref = localStorage.getItem(PERFKEY) || 'auto'; } catch (e) { /* 忽略 */ }
-  if (perfPref !== 'eco' && perfPref !== 'full') perfPref = 'auto';
-  var ecoOn = false, ecoSlow = 0, ecoFast = 0;
+  /* 材质始终全完整（用户明确要求：不要自动省电、不要省电/完整切换，全部保留完整外观特色）：
+     1) 永不给 <html> 设置 data-perf="eco"，任何情况下所有主题都跑满全量视觉；
+     2) 关闭自动采样降档（不再有每 1.8s 一次的 rAF 采样，也不再自动降档/回升震荡）；
+     3) KB.perf 保留兼容接口但 eco 恒为 false。 */
+  var PERFKEY = 'kriboard.perf.v1';
+  try { localStorage.setItem(PERFKEY, 'full'); } catch (e) { /* 忽略 */ }
 
   function applyPerf() {
     var root = document.documentElement;
-    var on = perfPref === 'eco' || (perfPref === 'auto' && ecoOn);
-    if (on) root.setAttribute('data-perf', 'eco');
-    else root.removeAttribute('data-perf');
+    root.removeAttribute('data-perf');
     if (KB.perf) {
-      KB.perf.mode = perfPref;
-      KB.perf.eco = on;
+      KB.perf.mode = 'full';
+      KB.perf.eco = false;
     }
   }
 
-  function setPerfPref(p) {
-    perfPref = (p === 'eco' || p === 'full') ? p : 'auto';
-    ecoOn = false;
-    ecoSlow = ecoFast = 0;
-    try { localStorage.setItem(PERFKEY, perfPref); } catch (e) { /* 忽略 */ }
+  function setPerfPref() {
+    try { localStorage.setItem(PERFKEY, 'full'); } catch (e) { /* 忽略 */ }
     applyPerf();
   }
 
-  KB.perf = { mode: perfPref, eco: false, set: setPerfPref };
-
-  var perfSampling = false;
-  function sampleFrame() {
-    if (perfSampling || perfPref !== 'auto') return;
-    perfSampling = true;
-    var frames = 0, slow = 0, last = 0, stopAt = 0;
-    function tick(ts) {
-      if (!stopAt) stopAt = ts + 1800;
-      if (last && ts > last) {
-        var dt = ts - last;
-        if (dt > 2 && dt < 120) {          // 超过 120ms 当切后台/系统卡顿，不计
-          frames++;
-          if (dt > 20) slow++;             // 20ms 以下算跟手，超过就是掉帧
-        }
-      }
-      last = ts;
-      if (ts >= stopAt || frames >= 110) {
-        perfSampling = false;
-        if (frames < 18) return;           // 样本太少不做判断
-        var ratio = slow / frames;
-        if (ratio > 0.3) { ecoSlow++; ecoFast = 0; }
-        else if (ratio < 0.08) { ecoFast++; ecoSlow = 0; }
-        if (!ecoOn && ecoSlow >= 1) { ecoOn = true; applyPerf(); }
-        else if (ecoOn && ecoFast >= 3) { ecoOn = false; applyPerf(); }
-        return;
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-  document.addEventListener('pointerdown', function () {
-    setTimeout(sampleFrame, 40);
-  }, { passive: true, capture: true });
+  KB.perf = { mode: 'full', eco: false, set: setPerfPref };
   applyPerf();
 
   /* ---------- 外壳旋转下的长列表滚动 ----------

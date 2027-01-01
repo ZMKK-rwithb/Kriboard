@@ -1,0 +1,92 @@
+Kriboard — Audio Samples Credit & License List (音效素材来源与许可清单)
+=====================================================================
+
+All real-recorded sound samples bundled in web/audio/ are sourced from Freesound
+(https://freesound.org/) and are licensed under Creative Commons 0 1.0 Universal
+(CC0 1.0 Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/).
+
+Every single source recording below was individually verified on its Freesound
+sound page as CC0 1.0 before processing. CC0 1.0 places no attribution obligation,
+but we gratefully credit every recording artist here.
+
+Kriboard uses a FIXED sample for each sound type (no random sample rotation and no
+random pitch jitter: the same button always plays the exact same sound).
+
+Note on other sites evaluated but NOT used:
+- sounddictionary.info: its Terms of Use prohibit redistribution of sound files,
+  and its interface sounds are mostly electronic/synthesized. None of its audio is used.
+- taira-komori.jpn.org: unreachable from build network. None of its audio is used.
+- Adobe Audition DLC (offers.adobe.com): blocked by server (HTTP 403). None used.
+- YouTube Audio Library: requires Google account login. None used.
+
+Source recordings (14 total, files bundled: 20):
+--------------------------------------------------------------------
+ 1. "Wide Button Switch, On.wav" — LilMati
+    URL: https://freesound.org/people/LilMati/sounds/345990/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: ton_1.mp3
+
+ 2. "Wide Button Switch, Off.wav" — LilMati
+    URL: https://freesound.org/people/LilMati/sounds/345991/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: toff_1.mp3
+
+ 3. "Tap1.mp3" — WhaTThes
+    URL: https://freesound.org/people/WhaTThes/sounds/387935/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: ls_1.mp3
+
+ 4. "wrench 02.wav" — Anthousai
+    URL: https://freesound.org/people/Anthousai/sounds/399011/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: kn_1.mp3, sl_1.mp3
+
+ 5. "Glass Tap" — zembacraftworks
+    URL: https://freesound.org/people/zembacraftworks/sounds/427389/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: pa_1.mp3
+
+ 6. "log-wood-timber-knock-hit.wav" — LeavidenceDesign
+    URL: https://freesound.org/people/LeavidenceDesign/sounds/522111/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: del_1.mp3, dp_1.mp3
+
+ 7. "SW_Kalimba_Layered4_C3.wav" — scissorwork
+    URL: https://freesound.org/people/scissorwork/sounds/625192/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: nc5.mp3, ne5.mp3, ng5.mp3
+
+ 8. "G4 soft - kalimba" — hollandm
+    URL: https://freesound.org/people/hollandm/sounds/691805/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: ne4.mp3, ng4.mp3, star_1.mp3
+
+ 9. "Woodblock-soft.wav" — hollandm
+    URL: https://freesound.org/people/hollandm/sounds/692828/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: bb_1.mp3
+
+10. "WD-40 quarter Full - Finger tapping 6 (mono contact mic)" — Sadiquecat
+    URL: https://freesound.org/people/Sadiquecat/sounds/739932/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: hd_1.mp3
+
+11. "Whoosh in" — jriches1
+    URL: https://freesound.org/people/jriches1/sounds/817958/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: dr_1.mp3
+
+12. "Switch-090" — Moulaythami
+    URL: https://freesound.org/people/Moulaythami/sounds/842480/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: ui_1.mp3
+
+13. "UI Keyboard Key Click" — Qvantor
+    URL: https://freesound.org/people/Qvantor/sounds/878241/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: act_1.mp3
+
+14. "UI Hover Micro Swish" — Qvantor
+    URL: https://freesound.org/people/Qvantor/sounds/878248/
+    License: CC0 1.0 Public Domain (https://creativecommons.org/publicdomain/zero/1.0/)
+    Used in Kriboard files: pg_1.mp3

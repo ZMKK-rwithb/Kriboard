@@ -1,0 +1,79 @@
+Kriboard Third-Party Notices / 第三方开源与参考项目声明
+========================================================
+
+本文件说明 Kriboard 面板在「液态」材质、界面圆角与动效设计、按键音效中所参考、
+移植或致谢的第三方项目。请注意各项目许可证的不同：Apache-2.0 允许再许可与闭源衍生，
+而 GPL-2.0 / GPL-3.0 具有强传染性（copyleft）。为避免 GPL 许可证污染 Kriboard 本体，
+我们对 GPL 项目仅参考公开的交互/视觉设计思路，未复制其源代码；对 Apache-2.0 项目
+保留本声明与 Apache-2.0 许可证全文（见同目录 Apache-2.0.txt）。
+
+--------------------------------------------------------
+1. mochi-compose
+   项目地址: https://github.com/feice11/mochi-compose
+   作者: feice11 与 mochi-compose contributors
+   许可证: Apache License 2.0 (SPDX: Apache-2.0)
+   使用方式: 设置页（含开源许可专页）采用固定的 Mochi 安卓风格视觉规范（深色 TonalSpot
+   色板明度阶梯、16/20dp 连续圆角令牌、分组卡片层级与 tonal 选中容器规范），在 CSS
+   中独立实现；另参考其液态玻璃按压弹簧角频率/阻尼比参数，未直接打包 Kotlin 代码。
+
+--------------------------------------------------------
+2. Liquid Glass, Ported (liquid.refract.im/launch/)
+   项目地址: https://liquid.refract.im/launch/
+   作者: liquid.refract.im 站点作者
+   许可证 / 授权说明: 该网页演示为公开发布的光学玻璃 WebGL 实现；根据 mochi-compose
+   的 THIRD_PARTY_NOTICES.md，mochi-compose 已获该作者许可将其移植并收录进 Apache-2.0
+   项目。本文件同时转载 mochi-compose 的相关第三方声明如下：
+
+   > ## Liquid Glass (`liquid.refract.im`)
+   > - Source: https://liquid.refract.im/launch/
+   > - License: Proprietary / no open-source license; ported and published with the author's permission.
+   >
+   > The liquid glass shaders, recipe constants, press feedback curves, and morph
+   > trajectories ... are ported from the publicly deployed WebGL implementation at
+   > https://liquid.refract.im/launch/ ... whose author derived the parameters from
+   > macOS 27 QuartzCore.
+
+   使用方式: Kriboard 的 web/js/liquid.js 参考了公开页面中的超圆角 SDF、内外倒角折射、
+   渐进模糊与高光/按压光晕的光学数学模型，并针对 Kriboard 的 DOM + 壁纸架构（分层 FBO
+   离屏合成、壁纸纹理生成、嵌套玻璃、WebGL 上下文复用与空闲零绘制）重新编写。
+   相关光学模型与参数的权利归原权利方所有，Kriboard 不对其主张新的专有权利。
+
+--------------------------------------------------------
+3. Glasmio
+   项目地址: https://github.com/NEORUAA/Glasmio
+   作者: NEORUAA 与 Glasmio contributors
+   许可证: Apache License 2.0（其 render 目录另含 AndroidLiquidGlass / Kyant Backdrop
+   Apache-2.0 声明，亦适用 Apache-2.0）
+   使用方式: 参考其公开的 iOS 材质尺寸令牌（紧凑/常规/弹窗圆角 16/26/38、控件高度
+   44-48、分段控件底色透明度、Clear-to-Tinted diffusion 概念与卡片分组间距），
+   在 CSS/JS 中独立实现。未直接复制其 Kotlin / C++ 代码。
+
+--------------------------------------------------------
+4. yzrt（纯 CSS 液态玻璃等动效合集）
+   项目地址: https://gitee.com/greyd097/yzrt
+   作者: greyd097
+   许可证: GPL-2.0
+   使用方式: 视觉与动效灵感参考（双层内高光倒角、折射渐变描边、按压回弹手感）。
+   因 GPL-2.0 的强 copyleft 属性，未复制其 CSS 源文件或代码段到本项目中。
+
+--------------------------------------------------------
+5. MeiloX
+   项目地址: https://github.com/MeiloX/MeiloX
+   许可证: GPL-3.0
+   使用方式: 仅作 iOS 风格浮层与播放器玻璃交互的视觉参考，未复制任何代码（GPL-3.0 隔离）。
+   （MeiloX 自身界面玻璃能力亦来自 Glasmio。）
+
+--------------------------------------------------------
+6. HyperPods-X
+   项目地址: https://github.com/YeFeng233/HyperPods-X
+   许可证: GPL-3.0
+   使用方式: 仅作双风格控制面板与胶囊分段控制的交互灵感参考，未复制任何代码（GPL-3.0 隔离）。
+   （HyperPods-X 的 iOS 玻璃界面同样基于 Glasmio。）
+
+--------------------------------------------------------
+7. 音效素材：Freesound 社区真实录音（CC0 1.0）
+   平台地址: https://freesound.org/
+   许可证: Creative Commons 0 1.0 Universal (Public Domain Dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+   完整源录音录制者、作品标题与链接、逐条 CC0 核实记录（以实际打包音频对应为准）见同目录：
+   AUDIO_CREDITS.txt 与 CC0-1.0.txt。

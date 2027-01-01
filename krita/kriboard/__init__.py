@@ -19,17 +19,18 @@ def _plog(msg):
 
 try:
     from krita import Krita, Extension
-    from PyQt5.QtCore import QTimer
+    from PyQt5.QtCore import QTimer, Qt
     from PyQt5.QtGui import QIcon
     AVAILABLE = True
 except ImportError:  # 允许在 Krita 外被 import（开发/测试用）
     Krita = None
     Extension = object
     QTimer = None
+    Qt = None
     QIcon = None
     AVAILABLE = False
 
-PLUGIN_VERSION = "0.1.1-fresh-1231"
+PLUGIN_VERSION = "0.2.0-fresh"
 
 
 class KriboardExtension(Extension):
@@ -56,16 +57,51 @@ class KriboardExtension(Extension):
         self.pump = Pump()
         self.backend = KritaBackend()
 
-        # 主线程抽干队列：Krita API 只能在这里被调用
+        # 主线程抽干队列：Krita API 只能在这里被调用。
+        # 必须用 Qt.PreciseTimer：Windows 默认 CoarseTimer 会把 8ms 圆整到 15.625ms 系统粗刻度
+        # （实测只跑 ~64 次/秒），画布平移帧率就被锁死在 60 帧左右上不去。
+        # 抽干周期跟随电脑显示器刷新率（QScreen.refreshRate()）：120Hz→8ms、165Hz→6ms、60Hz→17ms，
+        # 用户在 Windows 里改电脑刷新率后 1 秒内自动同步。
         self._drain = QTimer()
-        self._drain.setInterval(8)
-        self._drain.timeout.connect(self.pump.drain)
+        self._drain.setTimerType(Qt.PreciseTimer)
+        self._drain.setInterval(self._drain_interval_ms())
+        self._drain.timeout.connect(self._on_drain_tick)
+        self._last_drain_hz_check = time.time()
         self._drain.start()
 
         web = os.path.join(os.path.dirname(__file__), "web")
         port = int(os.environ.get("KRIBOARD_PORT", "8765"))
         self.bridge = Bridge(self.backend, self.pump, web, port=port)
         QTimer.singleShot(1200, self._boot)
+
+    def _pc_screen_hz(self):
+        try:
+            win = Krita.instance().activeWindow() if Krita is not None else None
+            qwin = win.qwindow() if win is not None else None
+            scr = qwin.screen() if qwin is not None else None
+            if scr is not None:
+                hz = float(scr.refreshRate())
+                if 20.0 <= hz <= 600.0:
+                    return hz
+        except Exception:  # noqa: BLE001
+            pass
+        return 0.0
+
+    def _drain_interval_ms(self):
+        hz = self._pc_screen_hz()
+        if hz > 0:
+            return max(2, int(round(1000.0 / hz)))
+        return 8
+
+    def _on_drain_tick(self):
+        if self.pump is not None:
+            self.pump.drain()
+        now = time.time()
+        if now - self._last_drain_hz_check >= 1.0:
+            self._last_drain_hz_check = now
+            want = self._drain_interval_ms()
+            if self._drain is not None and self._drain.interval() != want:
+                self._drain.setInterval(want)
 
     def _boot(self):
         try:

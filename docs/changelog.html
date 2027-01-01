@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>更新记录 · Kriboard</title>
-<meta name="description" content="Kriboard 版本更新记录：0.0.2-beta-enhance-1219、0.0.2-beta-enhance、0.0.2-beta 及其补丁、0.0.1-beta2、0.0.1-beta，以及升级时要注意的事。">
+<meta name="description" content="Kriboard 版本更新记录：0.2.0-fresh（最新阶段更新）、0.1.1-fresh-1231、0.1.0-fresh、0.0.2-beta-enhance-1219 及更早版本，以及升级时要注意的事。">
 <link rel="icon" href="assets/icon.jpg">
 
 <link rel="stylesheet" href="assets/site.css">
@@ -34,14 +34,15 @@
   <div class="heroinner">
     <div class="tag">Changelog</div>
     <h1 class="small">更新记录</h1>
-    <p class="lead">每个版本改了什么、为什么改。下载永远在首页，这里只负责记账。</p>
+    <p data-kbi="0" class="lead">每个版本改了什么、为什么改。下载永远在首页，这里只负责记账。</p>
   </div>
 </header>
 
 <div class="doc">
   <aside>
     <div class="t">版本</div>
-    <a href="#v011fresh1231">0.1.1-fresh-1231 · 最新正式版</a>
+    <a href="#v020fresh">0.2.0-fresh · 最新阶段更新</a>
+    <a href="#v011fresh1231">0.1.1-fresh-1231 修复版 12-31</a>
     <a href="#v010fresh">0.1.0-fresh 鲜行版 12-25</a>
     <a href="#v002enh1219">0.0.2-beta-enhance-1219 12-19</a>
     <a href="#v002enh">0.0.2-beta-enhance 12-18</a>
@@ -53,20 +54,45 @@
   </aside>
 
   <div class="prose">
-    <h2 id="v011fresh1231">0.1.1-fresh-1231（2026-12-31 · 最新正式版 · 修复更新）</h2>
+    <h2 id="v020fresh">0.2.0-fresh（2027-01-01 · 最新已发布版本 · 常规更新）</h2>
     <div class="logmeta">
-      <span class="vpill" style="border-color:rgba(95,211,141,.5);color:#8CE8B3">最新正式版 · 修复更新</span>
-      <span class="datepill">插件 0.1.1-fresh-1231 · 前端 20261231-152 · 安卓 0.1.1-fresh-1231 · v73 · 后端协议 0.4.2</span>
+      <span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF">最新已发布版本 · 常规更新 · 阶段更新</span>
+      <span class="datepill">插件 0.2.0-fresh · 前端 20270101-161 · 安卓 0.2.0-fresh · v74 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">本版是 <code>0.1.0-fresh</code>（鲜行版）上的补丁更新，版本号定为 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>）：既保留 <code>-fresh-1231</code> 后缀与「修复更新」性质，又让小版本号进一位到 <code>0.1.1</code>，使正在运行 <code>0.1.0-fresh</code> 的用户电脑上旧版更新检查脚本也能正确判定为更新并弹出提醒卡（已用 v0.1.0-fresh tag 中的旧 <code>updatecheck.py</code> 实测 <code>is_newer</code> 为 True；此前忽略过 0.1.0-fresh 的用户也不会被屏蔽）。</p>
+    <p data-kbi="1" style="margin-top:14px">按作者更新规划，<strong>本版是 1.0.0 正式版之前的低调阶段更新</strong>：性质为「常规更新」（蓝色标签），不发社媒宣发，供已经下载安装 <code>0.1.0-fresh</code> / <code>0.1.1-fresh-1231</code> 的用户通过面板内的软件内更新提醒或官网下载体验。版本号为干净的 <code>0.2.0-fresh</code>（tag <code>v0.2.0-fresh</code>，核心版本 <code>(0,2,0)</code> 高于 <code>0.1.1</code>），已用线上 <code>v0.1.0-fresh</code> 与 <code>v0.1.1-fresh-1231</code> 两版旧 <code>updatecheck.py</code> 实测：<code>is_newer</code> 对两批老用户均为 True，且正确判为 <code>regular</code>（常规更新）而非增强版金标。下一正式大版本计划为假期的 <code>1.0.0</code>（中间如有汇总也可能先出 <code>0.5.0-fresh</code>）。</p>
     <div class="lg" style="border-left:3px solid #FFB84D;background:rgba(255,184,77,.06);margin:12px 0">
-      <p style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>新版安卓包 <code>kriboard-0.1.1-fresh-1231.apk</code>（versionCode 73，versionName <code>0.1.1-fresh-1231</code>）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。电脑装完 zip 后请<b>完全退出 Krita 再启动一次</b>，后端平移合帧、历史去重与版本比较改动才会在内存里生效。iPhone / iPad 与鸿蒙用户直接用浏览器连地址即可（<a href="ios.html">iOS 纯图教程</a> / <a href="harmony.html">鸿蒙纯图教程</a>）。</span></p>
+      <p data-kbi="2" style="margin:0"><b>重要：安卓 APK（v74）与插件需同时升级。</b>新版安卓包 <code>kriboard-0.2.0-fresh.apk</code>（versionCode 74，versionName <code>0.2.0-fresh</code>）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。电脑装完 zip 后请<b>完全退出 Krita 再启动一次</b>：后端「模拟空格鼠标」与精确定时器、平移队列优化都在 Python 后端里，必须重启才会在内存生效（未重启前前端自动回退画布直滚、不报错）。iPhone / iPad 与鸿蒙用户继续直接用浏览器连地址即可。</p>
     </div>
     <ul style="line-height:1.8">
-      <li><strong>抓手平移跟手与弱网合帧优化</strong>：前端 <code>handModule</code> 改为单帧发一条 <code>canvas.pan {dx, dy}</code>（不再拆成 <code>brush.step pan.x/pan.y</code> 两包）；工具箱前端 <code>applySnapshot</code> 增加快照内容签名短路，12Hz 心跳不变时零 DOM 改动；后端 <code>server.py</code> 新增 <code>Bridge._pan_later</code> 把同一拍收到的位移累加合并成一次 <code>canvas_pan</code>（<code>pan.x/pan.y</code> 兼容路径同样并入），同时 <code>_toolkit_state</code> 改自适应缓存 TTL（交互热期 0.12s、空闲 0.45s）、周期广播在缓存未变时省略 toolkit 负载。既能减轻 Krita GUI 线程负载让画布重绘不再被饿死，也能把弱网抖动后瞬间涌来的位移流合并平滑掉。</li>
-      <li><strong>历史色彩去重与重用置顶</strong>：修复五合一右侧历史色带（以及色板模块历史页）里同一个颜色重复占格的问题。新增模块级纯函数 <code>_merge_hist(cur, old, limit=64)</code>，用 <code>_rgb_near</code>（容差 2）合并近似重复项、只保留第一次出现。再次选中某个旧颜色并画一笔时原生历史把它放在最前，去重后它出现在色带第 1 格（最上头），下面旧记录自动消失；仅光点色块只换前景色、不动顺序。落盘统一走 <code>_pal_hist_store</code> 去重且 <code>_hist_sync</code> 先算去重结果再比较幂等，绝不反复写 kritarc；只清理 Kriboard 历史记录，不改 Krita 原生 <code>KisColorHistory</code> 控件。</li>
-      <li><strong>版本比较规则补齐</strong>：<code>updatecheck.version_key</code> 对非 beta/enhance 后缀末尾的 <code>-(\d+)$</code> 返回 <code>(core, 4, N)</code>，使本机新版本今后能继续识别 <code>0.1.1-fresh-1232</code> 之类日期后缀补丁；<code>0.1.1-fresh-1231</code> 的 <code>classify</code> 为 <code>fix</code>（修复更新），<code>apply_ignore</code> 按精确版本号比对忽略项。</li>
-      <li><strong>APP 版本名桥接</strong>：<code>MainActivity.java</code> 新增 <code>KBNative.appVersionName()</code>，前端新增 <code>appVerLabel()</code>，设置页「版本与更新」APP 行与壁纸页运行环境显示真实 <code>versionName</code>（<code>0.1.1-fresh-1231 · v73</code>）与 <code>versionCode</code>，不再硬编码 <code>beta3</code>。</li>
+      <li data-kbi="3"><strong>简 / 繁 / 英三语与地区自动识别</strong>：面板与官网全站支持简体中文、繁體中文（台湾惯用词与 Krita 官方繁体术语）与 English；默认 <code>Auto</code> 按浏览器语言标签和时区识别地区（港台澳繁体环境归繁体、简体区域归简体、其余非中文地区归英文），也可在设置最上方「语言」一行手动切换并记忆。</li>
+      <li data-kbi="4"><strong>WebGL2 液态玻璃材质 + 四材质始终全完整</strong>：新增真正的光学折射液态玻璃（超圆角 SDF、内外双倒角折射、mip 渐进模糊、两趟嵌套玻璃、按压微膨胀弹簧与指尖小范围柔光），未手动选过材质时默认液态。按用户拍板<strong>彻底取消「省电 / 自动 / 完整」三档与自动省电降档</strong>，四种材质永远满血呈现特色；「简洁」材质重做 Mochi 扁平安卓风（旧简洁已在仓库备份）；修掉部分液态模块发黑与按压光圈过大的问题。</li>
+      <li data-kbi="5"><strong>真实录音固定音效</strong>：音效改为 Freesound 逐页核实 CC0 1.0 的真实机械开关、翘板开关、木块与卡林巴琴采样（打包 20 个 mp3 约 70KB，取自 14 段已核实源录音）；<strong>每个操作固定唯一音色与固定音高</strong>，去掉变体随机轮换与音高抖动，「拨星星」固定同一颗校准到 G4 的卡林巴录音，保留暖混响总线。</li>
+      <li data-kbi="6"><strong>设置页 Mochi 安卓风与滑条防误触</strong>：设置界面固定 Mochi 风格（不随主面板材质变），拉开卡片/按钮明暗对比，「应用」「四态全设」做成胶囊按钮，主题色「自定义」不再溢出卡片，预设长按进度条改纯白；滑条锁升级到原生 touchstart 拦截——手指上下滑设置页碰到滑条只滚页面、不改数值也不跳到触点，明确左右横滑才从原值增减，松手保存一次；大小滑条读数最多一位小数；图层「混合模式」等弹层 z-index 提到 65，不再压在图层面板下面。</li>
+      <li data-kbi="7"><strong>抓手双端提速与「模拟空格鼠标」新方案</strong>：发送泵跟电脑显示器刷新率走（后端 <code>QScreen.refreshRate()</code> 上报 <code>pcHz</code>、<code>Qt.PreciseTimer</code> 动态对齐抽干间隔，不再被 Windows 粗定时器圆整成 64Hz），灵敏度线性缩放取消 12px 硬截断；设置新增「电脑帧率」行。并新增默认平移方式<strong>「模拟空格鼠标」</strong>（模块名仍叫抓手，为后续「触控板」方向演进）：对焦 Krita 画布、按住电脑空格键、以系统级绝对坐标移动鼠标推画布，松手先松空格再还原鼠标原位，带 <code>sid</code> 会话隔离、极速轻点补松与 2.5 秒断线看门狗；设置「平移方式」一行可在「模拟空格鼠标 / 画布直滚」间随时切换。颜色球按最新拍板改为<strong>只留一条黑边</strong>（去掉内白圈、零发光、球内纯色）。</li>
+      <li data-kbi="8"><strong>开源项目与许可专页</strong>：设置「版本与更新」新增「开源项目与许可」入口，独立页面列出 yzrt、mochi-compose、Glasmio、MeiloX、HyperPods-X、外部光学参考与 Freesound 音效作者署名、许可证全文（GPL 库只借鉴思路不抄代码，Apache-2.0 库借参数附许可证），支持三语。</li>
+    </ul>
+    <div class="btnrow" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+      <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/Kriboard-in-PC-0.2.0-fresh.zip">下载插件 zip（676.0 KB）</a>
+      <a class="btn ghost" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.2.0-fresh/kriboard-0.2.0-fresh.apk">下载安卓 APK（124.8 KB · v74）</a>
+      <a class="btn ghost" href="https://github.com/ZMKK-rwithb/Kriboard/releases/tag/v0.2.0-fresh">GitHub Release 详情 →</a>
+      <a class="btn ghost" href="manual.html">用户手册</a>
+      <a class="btn ghost" href="developer.html">开发者文档</a>
+    </div>
+
+    <h2 id="v011fresh1231">0.1.1-fresh-1231（2026-12-31 · 修复更新）</h2>
+    <div class="logmeta">
+      <span class="vpill" style="border-color:rgba(95,211,141,.5);color:#8CE8B3">上一正式版 · 修复更新</span>
+      <span class="datepill">插件 0.1.1-fresh-1231 · 前端 20261231-152 · 安卓 0.1.1-fresh-1231 · v73 · 后端协议 0.4.2</span>
+    </div>
+    <p data-kbi="9" style="margin-top:14px">本版是 <code>0.1.0-fresh</code>（鲜行版）上的补丁更新，版本号定为 <code>0.1.1-fresh-1231</code>（tag <code>v0.1.1-fresh-1231</code>）：既保留 <code>-fresh-1231</code> 后缀与「修复更新」性质，又让小版本号进一位到 <code>0.1.1</code>，使正在运行 <code>0.1.0-fresh</code> 的用户电脑上旧版更新检查脚本也能正确判定为更新并弹出提醒卡（已用 v0.1.0-fresh tag 中的旧 <code>updatecheck.py</code> 实测 <code>is_newer</code> 为 True；此前忽略过 0.1.0-fresh 的用户也不会被屏蔽）。</p>
+    <div class="lg" style="border-left:3px solid #FFB84D;background:rgba(255,184,77,.06);margin:12px 0">
+      <p data-kbi="10" style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>新版安卓包 <code>kriboard-0.1.1-fresh-1231.apk</code>（versionCode 73，versionName <code>0.1.1-fresh-1231</code>）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。电脑装完 zip 后请<b>完全退出 Krita 再启动一次</b>，后端平移合帧、历史去重与版本比较改动才会在内存里生效。iPhone / iPad 与鸿蒙用户直接用浏览器连地址即可（<a href="ios.html">iOS 纯图教程</a> / <a href="harmony.html">鸿蒙纯图教程</a>）。</span></p>
+    </div>
+    <ul style="line-height:1.8">
+      <li data-kbi="11"><strong>抓手平移跟手与弱网合帧优化</strong>：前端 <code>handModule</code> 改为单帧发一条 <code>canvas.pan {dx, dy}</code>（不再拆成 <code>brush.step pan.x/pan.y</code> 两包）；工具箱前端 <code>applySnapshot</code> 增加快照内容签名短路，12Hz 心跳不变时零 DOM 改动；后端 <code>server.py</code> 新增 <code>Bridge._pan_later</code> 把同一拍收到的位移累加合并成一次 <code>canvas_pan</code>（<code>pan.x/pan.y</code> 兼容路径同样并入），同时 <code>_toolkit_state</code> 改自适应缓存 TTL（交互热期 0.12s、空闲 0.45s）、周期广播在缓存未变时省略 toolkit 负载。既能减轻 Krita GUI 线程负载让画布重绘不再被饿死，也能把弱网抖动后瞬间涌来的位移流合并平滑掉。</li>
+      <li data-kbi="12"><strong>历史色彩去重与重用置顶</strong>：修复五合一右侧历史色带（以及色板模块历史页）里同一个颜色重复占格的问题。新增模块级纯函数 <code>_merge_hist(cur, old, limit=64)</code>，用 <code>_rgb_near</code>（容差 2）合并近似重复项、只保留第一次出现。再次选中某个旧颜色并画一笔时原生历史把它放在最前，去重后它出现在色带第 1 格（最上头），下面旧记录自动消失；仅光点色块只换前景色、不动顺序。落盘统一走 <code>_pal_hist_store</code> 去重且 <code>_hist_sync</code> 先算去重结果再比较幂等，绝不反复写 kritarc；只清理 Kriboard 历史记录，不改 Krita 原生 <code>KisColorHistory</code> 控件。</li>
+      <li data-kbi="13"><strong>版本比较规则补齐</strong>：<code>updatecheck.version_key</code> 对非 beta/enhance 后缀末尾的 <code>-(\d+)$</code> 返回 <code>(core, 4, N)</code>，使本机新版本今后能继续识别 <code>0.1.1-fresh-1232</code> 之类日期后缀补丁；<code>0.1.1-fresh-1231</code> 的 <code>classify</code> 为 <code>fix</code>（修复更新），<code>apply_ignore</code> 按精确版本号比对忽略项。</li>
+      <li data-kbi="14"><strong>APP 版本名桥接</strong>：<code>MainActivity.java</code> 新增 <code>KBNative.appVersionName()</code>，前端新增 <code>appVerLabel()</code>，设置页「版本与更新」APP 行与壁纸页运行环境显示真实 <code>versionName</code>（<code>0.1.1-fresh-1231 · v73</code>）与 <code>versionCode</code>，不再硬编码 <code>beta3</code>。</li>
     </ul>
     <div class="btnrow" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
       <a class="btn primary" href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.1-fresh-1231/Kriboard-in-PC-0.1.1-fresh-1231.zip">下载插件 zip（373.8 KB）</a>
@@ -81,61 +107,61 @@
       <span class="vpill" style="border-color:rgba(74,158,255,.5);color:#8CC5FF">历史正式版 · 鲜行版</span>
       <span class="datepill">插件 0.1.0-fresh · 前端 20261225-150 · 安卓 0.1.0-fresh · v72 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">后缀 <code>-fresh</code> 的中文名定为<strong>「鲜行版」</strong>：五合一套件与工具箱+选项套件首次正式发布到 GitHub Releases。内置更新检查会把 0.1.0-fresh 识别为比旧版 1219 更新的版本并正常提醒（前端内嵌弹窗 <code>updatecheck.py</code> 版本比较键已实测验证）。</p>
+    <p data-kbi="15" style="margin-top:14px">后缀 <code>-fresh</code> 的中文名定为<strong>「鲜行版」</strong>：五合一套件与工具箱+选项套件首次正式发布到 GitHub Releases。内置更新检查会把 0.1.0-fresh 识别为比旧版 1219 更新的版本并正常提醒（前端内嵌弹窗 <code>updatecheck.py</code> 版本比较键已实测验证）。</p>
     <div class="lg" style="border-left:3px solid #FFB84D;background:rgba(255,184,77,.06);margin:12px 0">
-      <p style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>安卓端的四态外壳、方向设置与原生菜单提示在 APK 内，只换 zip 不换 APK 会导致原生壳与新版面板不同步。新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.0-fresh/kriboard-0.1.0-fresh.apk" style="color:#8CC5FF">kriboard-0.1.0-fresh.apk</a>，versionCode 72）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。iPhone / iPad 与鸿蒙用户无需安装任何包，直接用浏览器按<a href="ios.html">iOS 纯图教程</a>或<a href="harmony.html">鸿蒙纯图教程</a>连电脑地址即可。</span></p>
+      <p data-kbi="16" style="margin:0"><span class="zh"><b>重要：安卓 APK 与插件需同时升级。</b>安卓端的四态外壳、方向设置与原生菜单提示在 APK 内，只换 zip 不换 APK 会导致原生壳与新版面板不同步。新版 APK（<a href="https://gh-proxy.com/https://github.com/ZMKK-rwithb/Kriboard/releases/download/v0.1.0-fresh/kriboard-0.1.0-fresh.apk" style="color:#8CC5FF">kriboard-0.1.0-fresh.apk</a>，versionCode 72）证书签名与旧版完全一致，<b>可直接覆盖安装、不用卸载</b>。iPhone / iPad 与鸿蒙用户无需安装任何包，直接用浏览器按<a href="ios.html">iOS 纯图教程</a>或<a href="harmony.html">鸿蒙纯图教程</a>连电脑地址即可。</span></p>
     </div>
     <div class="loggrid">
       <div class="lg">
-        <h4>五合一套件（正式模块）</h4>
+        <h4 data-kbi="17">五合一套件（正式模块）</h4>
         <ul>
-          <li>颜色球四种形状（圆形/方块/三角/宽幅）× HSV / v-HSV / HSL / HSY' 四种模型，顶部量化拾色器与平头 S/O 滑条</li>
-          <li>大小与不透明度 9 格预设：<b>长按 2 秒</b>把当前参数写入该格并持久保存</li>
-          <li>下方 8 个快捷笔刷位（前 4 位大小、后 4 位不透明度），选中位置高亮</li>
-          <li>右侧 8 格快捷色带：切「历史色彩」或色板，长按 0.5 秒出当前色详情；色带色板可独立换成其它色板、列表支持上下滑动、长按抬起不误选</li>
-          <li>左下角「···」菜单含换色板、换页与详细设置入口</li>
+          <li data-kbi="18">颜色球四种形状（圆形/方块/三角/宽幅）× HSV / v-HSV / HSL / HSY' 四种模型，顶部量化拾色器与平头 S/O 滑条</li>
+          <li data-kbi="19">大小与不透明度 9 格预设：<b>长按 2 秒</b>把当前参数写入该格并持久保存</li>
+          <li data-kbi="20">下方 8 个快捷笔刷位（前 4 位大小、后 4 位不透明度），选中位置高亮</li>
+          <li data-kbi="21">右侧 8 格快捷色带：切「历史色彩」或色板，长按 0.5 秒出当前色详情；色带色板可独立换成其它色板、列表支持上下滑动、长按抬起不误选</li>
+          <li data-kbi="22">左下角「···」菜单含换色板、换页与详细设置入口</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>工具箱 + 工具选项套件（正式模块）</h4>
+        <h4 data-kbi="23">工具箱 + 工具选项套件（正式模块）</h4>
         <ul>
-          <li>左栏 Krita 原生工具网格、右栏当前工具原生选项</li>
-          <li>左栏「工具范围」支持<b>多选分组筛选</b>（带勾选框、工具数统计、全部/空集回全部），保存在模块设置里</li>
-          <li>多种列数与图标规格自适应；修复切工具时选项串页</li>
-          <li>选项滑条平头化并独立滑动（不与外层滚动抢手势）</li>
-          <li>选择形状工具的变形参考点修复为规整 <b>3×3 方阵</b>（40×40 方格、点位圆点图标、当前位置名显示、跨格互斥）</li>
+          <li data-kbi="24">左栏 Krita 原生工具网格、右栏当前工具原生选项</li>
+          <li data-kbi="25">左栏「工具范围」支持<b>多选分组筛选</b>（带勾选框、工具数统计、全部/空集回全部），保存在模块设置里</li>
+          <li data-kbi="26">多种列数与图标规格自适应；修复切工具时选项串页</li>
+          <li data-kbi="27">选项滑条平头化并独立滑动（不与外层滚动抢手势）</li>
+          <li data-kbi="28">选择形状工具的变形参考点修复为规整 <b>3×3 方阵</b>（40×40 方格、点位圆点图标、当前位置名显示、跨格互斥）</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>套件预设与编辑态</h4>
+        <h4 data-kbi="29">套件预设与编辑态</h4>
         <ul>
-          <li>新增内置预设<b>「开发者推荐-套件面板」</b>（旧「开发者推荐」完整保留），支持「应用」当前方向或<b>「四态全设」</b>一键铺好四个方向</li>
-          <li>编辑托盘紧凑化：横屏底部单行全显、工具箱排第 2 位，竖屏网格 + 说明卡；支持点选规格后点空位放下</li>
-          <li>右下角尺寸缩放彻底重写：移除 30px 隐形热区、固定左上锚点、拖动只显示预览框与 W×H 气泡、松手落最近放得下尺寸、撞邻居变红提示原因；轻点手柄直接弹规格面板</li>
+          <li data-kbi="30">新增内置预设<b>「开发者推荐-套件面板」</b>（旧「开发者推荐」完整保留），支持「应用」当前方向或<b>「四态全设」</b>一键铺好四个方向</li>
+          <li data-kbi="31">编辑托盘紧凑化：横屏底部单行全显、工具箱排第 2 位，竖屏网格 + 说明卡；支持点选规格后点空位放下</li>
+          <li data-kbi="32">右下角尺寸缩放彻底重写：移除 30px 隐形热区、固定左上锚点、拖动只显示预览框与 W×H 气泡、松手落最近放得下尺寸、撞邻居变红提示原因；轻点手柄直接弹规格面板</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>色彩、画布大小与参数</h4>
+        <h4 data-kbi="33">色彩、画布大小与参数</h4>
         <ul>
-          <li>历史色彩改读 Krita 原生历史色，画过才入史，跨模块与五合一实时同步</li>
-          <li>修复色彩模型（HSY' 等）换算精度</li>
-          <li>滑块可绑定「画面大小」参数连续调节画布缩放（5%–3200% 对数刻度，PC 滚轮缩放也同步回读）</li>
+          <li data-kbi="34">历史色彩改读 Krita 原生历史色，画过才入史，跨模块与五合一实时同步</li>
+          <li data-kbi="35">修复色彩模型（HSY' 等）换算精度</li>
+          <li data-kbi="36">滑块可绑定「画面大小」参数连续调节画布缩放（5%–3200% 对数刻度，PC 滚轮缩放也同步回读）</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>UI 重构与细节</h4>
+        <h4 data-kbi="37">UI 重构与细节</h4>
         <ul>
-          <li>模块设置弹层与工具箱设置面板改用连体分段控件、左标签右控件设置行、自适应规格网格，不再出现按钮一坨坨或第 4 个掉队居中</li>
-          <li>修复拟物等主题 CSS 优先级覆盖选中态导致「看不出选了哪个」的问题，四种主题选中态统一高亮</li>
-          <li>设置底部新增「官网」网址卡片（一键复制 / 打开官网）</li>
+          <li data-kbi="38">模块设置弹层与工具箱设置面板改用连体分段控件、左标签右控件设置行、自适应规格网格，不再出现按钮一坨坨或第 4 个掉队居中</li>
+          <li data-kbi="39">修复拟物等主题 CSS 优先级覆盖选中态导致「看不出选了哪个」的问题，四种主题选中态统一高亮</li>
+          <li data-kbi="40">设置底部新增「官网」网址卡片（一键复制 / 打开官网）</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>更新提醒、文档与设备教程</h4>
+        <h4 data-kbi="41">更新提醒、文档与设备教程</h4>
         <ul>
-          <li>内置<b>「忽略本次更新」</b>：忽略某版本后重新打开不再弹该版本，直到有更新版本发布才再次提醒，也可取消忽略（本地立即生效，重启后落盘同步）</li>
-          <li>官网拆出 iOS 与鸿蒙<b>两张完全独立</b>的零基础纯图快上手页（各自 7 步 9 张红圈标注示意图，无切换器、纯静态）；原长文保留为进阶参考页</li>
-          <li>文档拆为完全独立的<a href="manual.html">用户手册</a>与<a href="developer.html">开发者文档</a>，由 <code>tools/docgen/</code> 生成并经 <code>check_docs.py</code> 校验</li>
+          <li data-kbi="42">内置<b>「忽略本次更新」</b>：忽略某版本后重新打开不再弹该版本，直到有更新版本发布才再次提醒，也可取消忽略（本地立即生效，重启后落盘同步）</li>
+          <li data-kbi="43">官网拆出 iOS 与鸿蒙<b>两张完全独立</b>的零基础纯图快上手页（各自 7 步 9 张红圈标注示意图，无切换器、纯静态）；原长文保留为进阶参考页</li>
+          <li data-kbi="44">文档拆为完全独立的<a href="manual.html">用户手册</a>与<a href="developer.html">开发者文档</a>，由 <code>tools/docgen/</code> 生成并经 <code>check_docs.py</code> 校验</li>
         </ul>
       </div>
     </div>
@@ -152,41 +178,41 @@
       <span class="vpill">最新正式版 · 修复更新</span>
       <span class="datepill">插件 0.0.2-beta-enhance-1219 · 前端 20261219-134 · 安卓 beta3 · v71 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置，并修正安卓端视频壁纸选不到视频的问题。改动分布在插件前端与安卓外壳两侧，<b>插件与 APP 需同时升级</b>：视频壁纸依赖 v71 的视频选择逻辑，旧 APK（versionCode 70 及以下）点视频格会被拦住并提示安装 v71。</p>
+    <p data-kbi="45" style="margin-top:14px">本版为修复更新，在现有框架内补充防烧屏相关的壁纸与不透明度设置，并修正安卓端视频壁纸选不到视频的问题。改动分布在插件前端与安卓外壳两侧，<b>插件与 APP 需同时升级</b>：视频壁纸依赖 v71 的视频选择逻辑，旧 APK（versionCode 70 及以下）点视频格会被拦住并提示安装 v71。</p>
 
     <div class="loggrid">
       <div class="lg">
-        <h4>动态壁纸与视频壁纸</h4>
+        <h4 data-kbi="46">动态壁纸与视频壁纸</h4>
         <ul>
-          <li>设置 → 壁纸新增第二排<b>「动态壁纸 · 防烧屏」</b>：极光、余烬、潮汐三套；两团柔光在暗底上慢速漂移，屏幕大部分面积持续变化，减少固定高亮区域</li>
-          <li>同一排「视频」格可选一段本地视频作为壁纸：静音循环播放，上限 80 MB；保存在浏览器 IndexedDB 中，重开页面自动恢复</li>
-          <li>无法持久保存时在页面内提示「这次可用」；切回静态壁纸、无壁纸或页面隐藏时视频自动暂停并释放解码</li>
-          <li>视频格下方提供「改用文件选择器选视频」兜底入口；从主视频格选到图片时会提示改走该入口</li>
+          <li data-kbi="47">设置 → 壁纸新增第二排<b>「动态壁纸 · 防烧屏」</b>：极光、余烬、潮汐三套；两团柔光在暗底上慢速漂移，屏幕大部分面积持续变化，减少固定高亮区域</li>
+          <li data-kbi="48">同一排「视频」格可选一段本地视频作为壁纸：静音循环播放，上限 80 MB；保存在浏览器 IndexedDB 中，重开页面自动恢复</li>
+          <li data-kbi="49">无法持久保存时在页面内提示「这次可用」；切回静态壁纸、无壁纸或页面隐藏时视频自动暂停并释放解码</li>
+          <li data-kbi="50">视频格下方提供「改用文件选择器选视频」兜底入口；从主视频格选到图片时会提示改走该入口</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>面板不透明度</h4>
+        <h4 data-kbi="51">面板不透明度</h4>
         <ul>
-          <li>设置 → 壁纸下方新增「面板不透明度」：20%–100%，步进 5%，默认 100%；拖动即时生效，松手保存</li>
-          <li>只作用于顶栏、模块与编辑托盘；设置页、抽屉与弹层保持不透明</li>
-          <li>取色器、量化拾色器、色板的颜色本体默认保持 100% 实色，不随面板不透明度变淡；卡片底、描边、通道字母与读数仍跟随变化</li>
+          <li data-kbi="52">设置 → 壁纸下方新增「面板不透明度」：20%–100%，步进 5%，默认 100%；拖动即时生效，松手保存</li>
+          <li data-kbi="53">只作用于顶栏、模块与编辑托盘；设置页、抽屉与弹层保持不透明</li>
+          <li data-kbi="54">取色器、量化拾色器、色板的颜色本体默认保持 100% 实色，不随面板不透明度变淡；卡片底、描边、通道字母与读数仍跟随变化</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>颜色模块色彩不透明度</h4>
+        <h4 data-kbi="55">颜色模块色彩不透明度</h4>
         <ul>
-          <li>在「面板不透明度」下方单独一条「颜色模块色彩不透明度」：20%–100%，步进 5%，默认 100%</li>
-          <li>只调取色器、量化拾色器、色板三块里的颜色本体（色轮画布、色条轨道、已上色的色块），与「面板不透明度」互不干扰</li>
-          <li>滑条下方附黄色提示：颜色保持 100% 最准，调低会让壁纸底色透进颜色、取色偏色；仅在大块颜色静止烧屏顾虑时下调</li>
+          <li data-kbi="56">在「面板不透明度」下方单独一条「颜色模块色彩不透明度」：20%–100%，步进 5%，默认 100%</li>
+          <li data-kbi="57">只调取色器、量化拾色器、色板三块里的颜色本体（色轮画布、色条轨道、已上色的色块），与「面板不透明度」互不干扰</li>
+          <li data-kbi="58">滑条下方附黄色提示：颜色保持 100% 最准，调低会让壁纸底色透进颜色、取色偏色；仅在大块颜色静止烧屏顾虑时下调</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>安卓 beta3 · v71 与界面</h4>
+        <h4 data-kbi="59">安卓 beta3 · v71 与界面</h4>
         <ul>
-          <li>视频壁纸改走系统文档 / 文件管理界面（<code>ACTION_OPEN_DOCUMENT</code>，按 <code>video/*</code> 过滤），绕开 ColorOS 等把请求转交相册图片选择器的行为；无文档界面的机型退回旧请求</li>
-          <li>设置页顶部「设置」大标题字号增大（手机 16 → 20px，大屏 18 → 22px）</li>
-          <li>更新提醒卡的「发布页」改为「官网更新页」，指向官网更新公告（<code>zmkk-rwithb.github.io/Kriboard/#updates</code>），国内网络可直接打开</li>
-          <li>更新性质判定：版本号末尾带 <code>-数字</code> 的统一判为修复更新（含日期后缀，如 <code>0.0.2-beta-enhance-1219</code>）</li>
+          <li data-kbi="60">视频壁纸改走系统文档 / 文件管理界面（<code>ACTION_OPEN_DOCUMENT</code>，按 <code>video/*</code> 过滤），绕开 ColorOS 等把请求转交相册图片选择器的行为；无文档界面的机型退回旧请求</li>
+          <li data-kbi="61">设置页顶部「设置」大标题字号增大（手机 16 → 20px，大屏 18 → 22px）</li>
+          <li data-kbi="62">更新提醒卡的「发布页」改为「官网更新页」，指向官网更新公告（<code>zmkk-rwithb.github.io/Kriboard/#updates</code>），国内网络可直接打开</li>
+          <li data-kbi="63">更新性质判定：版本号末尾带 <code>-数字</code> 的统一判为修复更新（含日期后缀，如 <code>0.0.2-beta-enhance-1219</code>）</li>
         </ul>
       </div>
     </div>
@@ -196,50 +222,50 @@
       <span class="vpill">0.0.2-beta-enhance</span>
       <span class="datepill">插件 0.0.2-beta-enhance · 前端 20261218-126 · 安卓 69 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也不支持在「版本与更新」里显示 APP 版本，只升级插件会出现面板方向与可操作区域不一致。本版起内置<b>新版本提醒</b>。</p>
+    <p data-kbi="64" style="margin-top:14px">本版集中处理手机端与编辑态的可用性，改动分布在插件前端与安卓外壳两侧。<b>插件与 APP 需同时升级</b>：旧 APK（versionCode 67 / 68）不含本版的四态外壳与旋转兜底，也不支持在「版本与更新」里显示 APP 版本，只升级插件会出现面板方向与可操作区域不一致。本版起内置<b>新版本提醒</b>。</p>
 
     <div class="loggrid">
       <div class="lg">
-        <h4>四套独立布局</h4>
+        <h4 data-kbi="65">四套独立布局</h4>
         <ul>
-          <li>手机竖屏 <code>4×8</code>、手机横屏 <code>8×4</code>、平板横屏 <code>12×7</code>、平板竖屏 <code>7×12</code>，各自保存、互不覆盖</li>
-          <li>启动页依次确认设备与方向，两项未选全不能进入；设置页同样禁用关闭按钮并给出提示</li>
-          <li>安卓端按所选方向自动转屏；系统限制时设置页提供手动旋转</li>
+          <li data-kbi="66">手机竖屏 <code>4×8</code>、手机横屏 <code>8×4</code>、平板横屏 <code>12×7</code>、平板竖屏 <code>7×12</code>，各自保存、互不覆盖</li>
+          <li data-kbi="67">启动页依次确认设备与方向，两项未选全不能进入；设置页同样禁用关闭按钮并给出提示</li>
+          <li data-kbi="68">安卓端按所选方向自动转屏；系统限制时设置页提供手动旋转</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>手机横屏</h4>
+        <h4 data-kbi="69">手机横屏</h4>
         <ul>
-          <li>状态栏与顶部按钮改为左侧 44px 竖轨、文字竖排，横向空间还给面板</li>
-          <li>编辑态工具托盘由底部单行改为右侧两列竖排，不再压缩面板高度</li>
+          <li data-kbi="70">状态栏与顶部按钮改为左侧 44px 竖轨、文字竖排，横向空间还给面板</li>
+          <li data-kbi="71">编辑态工具托盘由底部单行改为右侧两列竖排，不再压缩面板高度</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>编辑态改尺寸</h4>
+        <h4 data-kbi="72">编辑态改尺寸</h4>
         <ul>
-          <li>每个模块只保留右下角<b>一个拉伸手柄</b>，可向任意方向拖：横向右边缘跟手，纵向按首次拖动方向锁定伸缩边，左上角始终为锚点</li>
-          <li>拖动中按目标规格<b>重新挂载内容</b>，网格、横竖滑条、按钮排列即时重排</li>
-          <li>尺寸只落在合法规格内；某方向无更大规格时取最接近的合法档（<code>2×1</code> 横滑条下拖变为 <code>1×2</code> 竖滑条）</li>
-          <li>放不下时外框与尺寸牌转警示色，松手回滚并保留原排版</li>
-          <li>取色器补充 <code>3×4</code>、<code>2×4</code>、<code>2×3</code> 竖版规格，共 9 种</li>
+          <li data-kbi="73">每个模块只保留右下角<b>一个拉伸手柄</b>，可向任意方向拖：横向右边缘跟手，纵向按首次拖动方向锁定伸缩边，左上角始终为锚点</li>
+          <li data-kbi="74">拖动中按目标规格<b>重新挂载内容</b>，网格、横竖滑条、按钮排列即时重排</li>
+          <li data-kbi="75">尺寸只落在合法规格内；某方向无更大规格时取最接近的合法档（<code>2×1</code> 横滑条下拖变为 <code>1×2</code> 竖滑条）</li>
+          <li data-kbi="76">放不下时外框与尺寸牌转警示色，松手回滚并保留原排版</li>
+          <li data-kbi="77">取色器补充 <code>3×4</code>、<code>2×4</code>、<code>2×3</code> 竖版规格，共 9 种</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>观感与修复</h4>
+        <h4 data-kbi="78">观感与修复</h4>
         <ul>
-          <li>拾色器、量化拾色器移除整块闪光特效</li>
-          <li>滑条与列表移除松手惯性：拖动跟手，抬手即停</li>
-          <li>模块重挂载时释放旧绘制上下文与尺寸监听；改尺寸回滚时尺寸牌同步恢复</li>
+          <li data-kbi="79">拾色器、量化拾色器移除整块闪光特效</li>
+          <li data-kbi="80">滑条与列表移除松手惯性：拖动跟手，抬手即停</li>
+          <li data-kbi="81">模块重挂载时释放旧绘制上下文与尺寸监听；改尺寸回滚时尺寸牌同步恢复</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>新版本提醒（本版起）</h4>
+        <h4 data-kbi="82">新版本提醒（本版起）</h4>
         <ul>
-          <li>插件检查 GitHub Release，发现比当前插件更新的版本时向移动端面板推送<b>提醒卡</b>：更新性质、新版本号、精简公告、本次发布的两份包，并提示插件与安卓 APP 要一起升级</li>
-          <li>性质按版本号判断：<code>enhance</code> 后缀为增强版，<code>0.0.2-1</code> 这类数字后缀为修复更新，其余为常规更新；Release 正文可写「更新性质：…」「精简公告：…」覆盖，未写公告时取正文首段</li>
-          <li>抓取走国内可达的加速节点（gh-proxy），并保留直连 API 与 Atom 两条退路；失败不影响面板使用</li>
-          <li>设置页新增<b>「版本与更新」</b>：插件版本、前端构建号、APP versionCode，可手动检查更新；同一版本在一次页面会话内只自动提醒一次</li>
-          <li>安卓端新增 <code>appVersionCode</code> 桥接；提醒卡里的「发布页」链接交给系统浏览器打开</li>
+          <li data-kbi="83">插件检查 GitHub Release，发现比当前插件更新的版本时向移动端面板推送<b>提醒卡</b>：更新性质、新版本号、精简公告、本次发布的两份包，并提示插件与安卓 APP 要一起升级</li>
+          <li data-kbi="84">性质按版本号判断：<code>enhance</code> 后缀为增强版，<code>0.0.2-1</code> 这类数字后缀为修复更新，其余为常规更新；Release 正文可写「更新性质：…」「精简公告：…」覆盖，未写公告时取正文首段</li>
+          <li data-kbi="85">抓取走国内可达的加速节点（gh-proxy），并保留直连 API 与 Atom 两条退路；失败不影响面板使用</li>
+          <li data-kbi="86">设置页新增<b>「版本与更新」</b>：插件版本、前端构建号、APP versionCode，可手动检查更新；同一版本在一次页面会话内只自动提醒一次</li>
+          <li data-kbi="87">安卓端新增 <code>appVersionCode</code> 桥接；提醒卡里的「发布页」链接交给系统浏览器打开</li>
         </ul>
       </div>
     </div>
@@ -249,18 +275,18 @@
       <span class="vpill">0.0.2-beta</span>
       <span class="datepill">插件 0.0.2-beta · 前端 20261216-124 · 手机端 beta1 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">只改插件后端的一个补丁：<b>「历史色彩」只记真正用过的颜色</b>。APK 与前端界面没有改动，覆盖安装插件、刷新手机页面即可。</p>
+    <p data-kbi="88" style="margin-top:14px">只改插件后端的一个补丁：<b>「历史色彩」只记真正用过的颜色</b>。APK 与前端界面没有改动，覆盖安装插件、刷新手机页面即可。</p>
 
     <div class="loggrid">
       <div class="lg">
-        <h4>历史色彩只记真正用过的颜色</h4>
+        <h4 data-kbi="89">历史色彩只记真正用过的颜色</h4>
         <ul>
-          <li><b>现象</b>：选了个颜色（色轮、色条、量化拾色器、点色板）还没画，它就进了「历史色彩」——选中不等于用过</li>
-          <li><b>现在</b>：和 Krita 多功能拾色器旁边那排<b>原生「历史色彩」</b>同源，<b>真画下一笔</b>之后才进历史，新的排最前</li>
-          <li>选色只改前景色，不算数；在电脑端 Krita 里换前景色也不算，画下去才算</li>
-          <li>旧版「选中就记」攒下的历史会自动清一次；之后跨会话保留、±2 去重、上限 64；在 Krita 点「清空历史色彩」这边跟着清</li>
-          <li>只改后端：覆盖安装插件、刷新手机页面即生效，<b>APK 不用重装</b></li>
-          <li><b>插件包重打</b>：zip 根目录直接是 <code>kriboard.desktop</code> + <code>kriboard/</code>（带目录项），可以用 Krita「工具 → 脚本 → 从文件导入 Python 插件…」导入整个 zip，不再提示找不到插件</li>
+          <li data-kbi="90"><b>现象</b>：选了个颜色（色轮、色条、量化拾色器、点色板）还没画，它就进了「历史色彩」——选中不等于用过</li>
+          <li data-kbi="91"><b>现在</b>：和 Krita 多功能拾色器旁边那排<b>原生「历史色彩」</b>同源，<b>真画下一笔</b>之后才进历史，新的排最前</li>
+          <li data-kbi="92">选色只改前景色，不算数；在电脑端 Krita 里换前景色也不算，画下去才算</li>
+          <li data-kbi="93">旧版「选中就记」攒下的历史会自动清一次；之后跨会话保留、±2 去重、上限 64；在 Krita 点「清空历史色彩」这边跟着清</li>
+          <li data-kbi="94">只改后端：覆盖安装插件、刷新手机页面即生效，<b>APK 不用重装</b></li>
+          <li data-kbi="95"><b>插件包重打</b>：zip 根目录直接是 <code>kriboard.desktop</code> + <code>kriboard/</code>（带目录项），可以用 Krita「工具 → 脚本 → 从文件导入 Python 插件…」导入整个 zip，不再提示找不到插件</li>
         </ul>
       </div>
     </div>
@@ -270,77 +296,77 @@
       <span class="vpill">0.0.2-beta</span>
       <span class="datepill">插件 0.0.2-beta · 前端 20261214-122 · 手机端 beta1 · 后端协议 0.4.2</span>
     </div>
-    <p style="margin-top:14px">这一版三件事：网页端变成正式入口，平板有了自己的布局和常驻图层面板，拖放引擎整个重写。</p>
+    <p data-kbi="96" style="margin-top:14px">这一版三件事：网页端变成正式入口，平板有了自己的布局和常驻图层面板，拖放引擎整个重写。</p>
 
     <div class="loggrid">
       <div class="lg">
-        <h4>平板布局</h4>
+        <h4 data-kbi="97">平板布局</h4>
         <ul>
-          <li>新增 <b>12×7 横屏布局</b>，与手机 4×8 各存一套，首次打开问一次用哪种设备</li>
-          <li>支持<b>强制横屏 / 翻转方向</b>，忽略系统竖屏锁</li>
-          <li>「开发者推荐」换成 13 模块铺满 84 格：左半是手（色轮、两个旋钮、两根竖滑块、竖色板、笔刷板、量化色条、动作条），右半整条 4×7 是图层板</li>
-          <li><b>模块组预设按设备分开</b>：手机存的预设只出现在手机、平板存的只出现在平板，互相看不到也套不上，标题会写明当前设备与网格</li>
+          <li data-kbi="98">新增 <b>12×7 横屏布局</b>，与手机 4×8 各存一套，首次打开问一次用哪种设备</li>
+          <li data-kbi="99">支持<b>强制横屏 / 翻转方向</b>，忽略系统竖屏锁</li>
+          <li data-kbi="100">「开发者推荐」换成 13 模块铺满 84 格：左半是手（色轮、两个旋钮、两根竖滑块、竖色板、笔刷板、量化色条、动作条），右半整条 4×7 是图层板</li>
+          <li data-kbi="101"><b>模块组预设按设备分开</b>：手机存的预设只出现在手机、平板存的只出现在平板，互相看不到也套不上，标题会写明当前设备与网格</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>图层面板</h4>
+        <h4 data-kbi="102">图层面板</h4>
         <ul>
-          <li>新增 <b>layerpanel 模块</b>：与抽屉同一个 <code>LayersPanel</code>，常驻不收起，规格 3×5 ~ 4×7，默认 4×7</li>
-          <li>多选后可<b>编组 / 合并 / 批量删除</b>；长按拖动排序、拖进组；双指捏合 = 合并</li>
-          <li>与 Krita 同一份数据：混合模式、不透明度、可见性、锁、α、继承透明度</li>
-          <li>抽屉仍在，需要大图或手机模式时照旧点顶栏「图层」；<b>手机 4×8 的托盘不提供图层面板</b>，最小规格 2×5 放进去等于把调色区挤没</li>
+          <li data-kbi="103">新增 <b>layerpanel 模块</b>：与抽屉同一个 <code>LayersPanel</code>，常驻不收起，规格 3×5 ~ 4×7，默认 4×7</li>
+          <li data-kbi="104">多选后可<b>编组 / 合并 / 批量删除</b>；长按拖动排序、拖进组；双指捏合 = 合并</li>
+          <li data-kbi="105">与 Krita 同一份数据：混合模式、不透明度、可见性、锁、α、继承透明度</li>
+          <li data-kbi="106">抽屉仍在，需要大图或手机模式时照旧点顶栏「图层」；<b>手机 4×8 的托盘不提供图层面板</b>，最小规格 2×5 放进去等于把调色区挤没</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>网页端（免安装）</h4>
+        <h4 data-kbi="107">网页端（免安装）</h4>
         <ul>
-          <li>手机 / 平板不装任何东西，浏览器打开 <code>192.168.x.x:8765</code> 即可，iOS 与鸿蒙适用</li>
-          <li><b>固定入口</b>：<code>index.html</code> 管版本号与横屏，<code>app.html</code> 是唯一权威面板；地址后不加文件名，刷新即最新，旧地址自动跳转</li>
-          <li>Krita 菜单新增<b>「Kriboard 网页端地址」</b>：可开关小窗口，大字地址、一键复制、四步说明，带端口与版本</li>
-          <li>顶栏新增<b>全屏按钮</b>（齿轮左边），设置里也有；iOS 上给「添加到主屏幕」的指路</li>
+          <li data-kbi="108">手机 / 平板不装任何东西，浏览器打开 <code>192.168.x.x:8765</code> 即可，iOS 与鸿蒙适用</li>
+          <li data-kbi="109"><b>固定入口</b>：<code>index.html</code> 管版本号与横屏，<code>app.html</code> 是唯一权威面板；地址后不加文件名，刷新即最新，旧地址自动跳转</li>
+          <li data-kbi="110">Krita 菜单新增<b>「Kriboard 网页端地址」</b>：可开关小窗口，大字地址、一键复制、四步说明，带端口与版本</li>
+          <li data-kbi="111">顶栏新增<b>全屏按钮</b>（齿轮左边），设置里也有；iOS 上给「添加到主屏幕」的指路</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>拖放重写</h4>
+        <h4 data-kbi="112">拖放重写</h4>
         <ul>
-          <li>放置引擎改成单一入口 <code>resolveDrop()</code>：先判定再放置，预览与落地调同一个函数；删掉原来五级兜底</li>
-          <li><b>落点被占就拒绝</b>：红框 + 一句「这一格被『旋钮』占着」，不再把模块挪到别处。全 84 格扫描：0 越界、0 重叠、0 落到手指下方</li>
-          <li>拖动时锁住面板滚动（<code>body.traydrag</code>），格子不会在手底下移位；抖动阈值 6px</li>
-          <li>修掉<b>拾色器不管拖到哪都掉到面板下方</b>：主题样式把模块从绝对定位踢回文档流，现在定位写死并在文件末尾加兜底</li>
+          <li data-kbi="113">放置引擎改成单一入口 <code>resolveDrop()</code>：先判定再放置，预览与落地调同一个函数；删掉原来五级兜底</li>
+          <li data-kbi="114"><b>落点被占就拒绝</b>：红框 + 一句「这一格被『旋钮』占着」，不再把模块挪到别处。全 84 格扫描：0 越界、0 重叠、0 落到手指下方</li>
+          <li data-kbi="115">拖动时锁住面板滚动（<code>body.traydrag</code>），格子不会在手底下移位；抖动阈值 6px</li>
+          <li data-kbi="116">修掉<b>拾色器不管拖到哪都掉到面板下方</b>：主题样式把模块从绝对定位踢回文档流，现在定位写死并在文件末尾加兜底</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>外观 / 音效</h4>
+        <h4 data-kbi="117">外观 / 音效</h4>
         <ul>
-          <li><b>液态玻璃重做</b>：透底 + 左上亮、右下淡的折射边，投影收浅；删除「铝」档，现在四档</li>
-          <li>界面布局整理：顶栏、外观四档排一行、滑块改成标签在上 / 数值右上 / 轨道在下</li>
-          <li>色相环等连续拖动改成<b>连续音</b>（停手静音），<code>AudioContext</code> 改低延迟，混响 0.11 → 0.05</li>
-          <li>新增<b>省电外观</b>：手指按下时采帧，持续掉帧自动关模糊与折射，帧率恢复再切回；三档 自动 / 省电 / 完整</li>
-          <li>关掉 Krita 不再一直响掉线音，只在真掉线那一下响</li>
+          <li data-kbi="118"><b>液态玻璃重做</b>：透底 + 左上亮、右下淡的折射边，投影收浅；删除「铝」档，现在四档</li>
+          <li data-kbi="119">界面布局整理：顶栏、外观四档排一行、滑块改成标签在上 / 数值右上 / 轨道在下</li>
+          <li data-kbi="120">色相环等连续拖动改成<b>连续音</b>（停手静音），<code>AudioContext</code> 改低延迟，混响 0.11 → 0.05</li>
+          <li data-kbi="121">新增<b>省电外观</b>：手指按下时采帧，持续掉帧自动关模糊与折射，帧率恢复再切回；三档 自动 / 省电 / 完整</li>
+          <li data-kbi="122">关掉 Krita 不再一直响掉线音，只在真掉线那一下响</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>颜色</h4>
+        <h4 data-kbi="123">颜色</h4>
         <ul>
-          <li>新增 <code>native_color.py</code>：按 Krita <code>KoColorConversions.cpp</code> 实现 HSV / HSL / HSI / HSY 互转</li>
-          <li><code>color.set</code> 支持 <code>model + vals</code>，直接走 Krita 原生 HSX 链路，不再由前端换算</li>
-          <li>量化拾色器与色轮读数与 Krita 取色器一致</li>
+          <li data-kbi="124">新增 <code>native_color.py</code>：按 Krita <code>KoColorConversions.cpp</code> 实现 HSV / HSL / HSI / HSY 互转</li>
+          <li data-kbi="125"><code>color.set</code> 支持 <code>model + vals</code>，直接走 Krita 原生 HSX 链路，不再由前端换算</li>
+          <li data-kbi="126">量化拾色器与色轮读数与 Krita 取色器一致</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>交互与设置</h4>
+        <h4 data-kbi="127">交互与设置</h4>
         <ul>
-          <li>平板设置页可纵向滚动（外壳旋转后原生滚动失效，改为旋转感知的指针接管 + 惯性）</li>
-          <li>顶栏常显版本号胶囊</li>
-          <li>诊断浮层默认关闭，长按版本号与设置里的入口移除（控制台 <code>KB.diag = true</code> 仍可开）</li>
+          <li data-kbi="128">平板设置页可纵向滚动（外壳旋转后原生滚动失效，改为旋转感知的指针接管 + 惯性）</li>
+          <li data-kbi="129">顶栏常显版本号胶囊</li>
+          <li data-kbi="130">诊断浮层默认关闭，长按版本号与设置里的入口移除（控制台 <code>KB.diag = true</code> 仍可开）</li>
         </ul>
       </div>
       <div class="lg">
-        <h4>其它</h4>
+        <h4 data-kbi="131">其它</h4>
         <ul>
-          <li>新增 <code>packaging/安装说明.txt</code>，随插件包分发</li>
-          <li>服务端存档 <code>~/.kriboard/layout.json</code> 时间戳归零：设备本地优先，服务器不再反盖用户布局</li>
-          <li>新增网页版连接指南（iOS / 鸿蒙），以及本官网的多页文档</li>
+          <li data-kbi="132">新增 <code>packaging/安装说明.txt</code>，随插件包分发</li>
+          <li data-kbi="133">服务端存档 <code>~/.kriboard/layout.json</code> 时间戳归零：设备本地优先，服务器不再反盖用户布局</li>
+          <li data-kbi="134">新增网页版连接指南（iOS / 鸿蒙），以及本官网的多页文档</li>
         </ul>
       </div>
     </div>
@@ -348,31 +374,31 @@
     <h2 id="v001b2">0.0.1-beta2</h2>
     <div class="logmeta"><span class="datepill">上一个版本</span></div>
     <ul>
-      <li>新增音效：九种控件各一种音色，可开关、可调音量</li>
-      <li>设置页新增「断开连接」，方便换 Wi‑Fi / USB / 蓝牙</li>
-      <li>启动时不再自动浮出地址提示</li>
-      <li>修复 USB 自动转发每 12 秒弹 adb 黑窗</li>
-      <li>外观改拟物、音效加响、旋钮改转圈拧、面板装不下可滚</li>
+      <li data-kbi="135">新增音效：九种控件各一种音色，可开关、可调音量</li>
+      <li data-kbi="136">设置页新增「断开连接」，方便换 Wi‑Fi / USB / 蓝牙</li>
+      <li data-kbi="137">启动时不再自动浮出地址提示</li>
+      <li data-kbi="138">修复 USB 自动转发每 12 秒弹 adb 黑窗</li>
+      <li data-kbi="139">外观改拟物、音效加响、旋钮改转圈拧、面板装不下可滚</li>
     </ul>
 
     <h2 id="v001b">0.0.1-beta</h2>
     <div class="logmeta"><span class="datepill">首次公开发布</span></div>
     <ul>
-      <li>4×8 模块网格、取色器、旋钮、滑块、图层抽屉、笔刷板</li>
-      <li>蓝牙 / 无线 / USB 有线三种连接</li>
-      <li>APK 壳与说明站</li>
+      <li data-kbi="140">4×8 模块网格、取色器、旋钮、滑块、图层抽屉、笔刷板</li>
+      <li data-kbi="141">蓝牙 / 无线 / USB 有线三种连接</li>
+      <li data-kbi="142">APK 壳与说明站</li>
     </ul>
 
     <h2 id="upgrade">升级注意</h2>
     <ul>
-      <li><b>必须完全退出 Krita 再启动</b>。0.0.2 新增了图层面板模块与地址窗口，不重启不会注册，菜单里也看不到。</li>
-      <li>覆盖安装即可，布局不受影响（存在浏览器本地与 <code>~/.kriboard/layout.json</code>）。</li>
-      <li>还停在旧版 16 模块那套布局的，首次打开会自动迁到新的 12×7 推荐布局。</li>
-      <li>菜单名从「Kriboard in PC 面板地址」改成了「<b>Kriboard 网页端地址</b>」。</li>
-      <li>手机端 APK 本版没重打：前端由插件现发，旧 APK 不用重装，刷新即新。</li>
+      <li data-kbi="143"><b>必须完全退出 Krita 再启动</b>。0.0.2 新增了图层面板模块与地址窗口，不重启不会注册，菜单里也看不到。</li>
+      <li data-kbi="144">覆盖安装即可，布局不受影响（存在浏览器本地与 <code>~/.kriboard/layout.json</code>）。</li>
+      <li data-kbi="145">还停在旧版 16 模块那套布局的，首次打开会自动迁到新的 12×7 推荐布局。</li>
+      <li data-kbi="146">菜单名从「Kriboard in PC 面板地址」改成了「<b>Kriboard 网页端地址</b>」。</li>
+      <li data-kbi="147">手机端 APK 本版没重打：前端由插件现发，旧 APK 不用重装，刷新即新。</li>
     </ul>
 
-    <p style="margin-top:30px"><a href="index.html" style="color:var(--accent2)">← 回首页下载</a>　<a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:var(--accent2)">→ 仓库里的原始 CHANGELOG</a></p>
+    <p data-kbi="148" style="margin-top:30px"><a href="index.html" style="color:var(--accent2)">← 回首页下载</a>　<a href="https://github.com/ZMKK-rwithb/Kriboard/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:var(--accent2)">→ 仓库里的原始 CHANGELOG</a></p>
   </div>
 </div>
 
@@ -386,9 +412,10 @@
     <a href="changelog.html">更新记录</a>
     <a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub</a>
   </div>
-  <p>当前正式版：0.0.2-beta-enhance-1219 · 0.1.0 本地开发中 · 公共领域（Unlicense）</p>
+  <p data-kbi="149">当前正式版：0.0.2-beta-enhance-1219 · 0.1.0 本地开发中 · 公共领域（Unlicense）</p>
 </footer>
 
+<script src="assets/i18n_changelog.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

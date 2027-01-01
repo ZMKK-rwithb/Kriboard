@@ -25,9 +25,17 @@ sys.path.insert(0, os.path.join(ROOT, "krita"))
 class _FakeQTimer:
     def __init__(self, *_a, **_k):
         self.timeout = _SIGNAL()
+        self._ms = 0
+        self._tt = 0
 
     def setInterval(self, _ms):
-        pass
+        self._ms = int(_ms)
+
+    def interval(self):
+        return self._ms
+
+    def setTimerType(self, t):
+        self._tt = t
 
     def start(self):
         pass

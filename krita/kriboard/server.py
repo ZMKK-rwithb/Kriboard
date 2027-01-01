@@ -200,8 +200,14 @@ class Pump:
         return box.get("ret")
 
     def drain(self):
-        """必须在主线程周期调用。"""
-        for _ in range(256):
+        """必须在主线程周期调用。
+
+        只处理本轮抽干开始前已经在队列里的任务（按进入时的长度封顶）：
+        绝不在同一个 drain 循环里接着消费「执行过程中刚塞进来的新任务」——否则
+        高频回调一旦自续排回队列，drain 就不退出，Qt 绘制事件一直被饿住。
+        """
+        limit = min(256, self._q.qsize())
+        for _ in range(limit):
             try:
                 fn, waiter = self._q.get_nowait()
             except queue.Empty:
@@ -458,6 +464,7 @@ class Bridge:
             "mock": bool(getattr(self.backend, "mock", False)),
             "port": self.port,
             "plugin": self.plugin_version,
+            "features": {"sim_hand": bool(getattr(self.backend, "SIM_HAND_OK", False))},
             "modes": modes,
             "params": params,
             "registry": MODULE_REGISTRY,
@@ -563,6 +570,16 @@ class Bridge:
 
     # -- 指令分发 --------------------------------------------------
 
+    def _sim_hand_op(self, a):
+        b, p = self.backend, self.pump
+        phase = a.get("phase")
+        sid = a.get("sid")
+        if phase == "start":
+            return p.submit(lambda: b.sim_hand("start", sid=sid), wait=True, timeout=1.5)
+        if phase == "end":
+            return p.submit(lambda: b.sim_hand("end", sid=sid), wait=False)
+        return b.sim_hand("move", a.get("dx"), a.get("dy"), sid=sid)
+
     def _build_ops(self):
         b, p = self.backend, self.pump
 
@@ -607,6 +624,8 @@ class Bridge:
             "color.set": color_set,
             # 抓手：整块拖动 → 画布滚动条。高频、不等回值；x/y 同帧合并，多次网络帧也按拍子合批
             "canvas.pan": lambda a: self._pan_later(a.get("dx"), a.get("dy")),
+            # 抓手「模拟空格+鼠标」：start 同步在主线程对焦画布并按下 Space，后续 move 在同一条 TCP 上按序直接调用 Win32 鼠标移动
+            "canvas.sim_hand": lambda a: self._sim_hand_op(a),
             "canvas.paninfo": lambda a: p.submit(b._pan_info, wait=True),
             "layer.select": lambda a: later(lambda: b.layer_select(a.get("id"))),
             "layer.opacity": layer_set(lambda a: {"opacity": a.get("v")}),
@@ -657,13 +676,22 @@ class Bridge:
             self._pan_sched = True
 
         def run():
-            with self._pan_lock:
-                sx, sy = self._pan_dx, self._pan_dy
-                self._pan_dx = 0
-                self._pan_dy = 0
-                self._pan_sched = False
-            if sx or sy:
-                b.canvas_pan(sx, sy)
+            # _pan_sched 在执行 canvas_pan 期间一直保持 True：这期间到达的位移只累加、
+            # 不再往队列塞新 run，保证一次只落一小步并尽快返回，让 Qt 每拍都能真正重绘画布。
+            try:
+                with self._pan_lock:
+                    sx, sy = self._pan_dx, self._pan_dy
+                    self._pan_dx = 0
+                    self._pan_dy = 0
+                if sx or sy:
+                    b.canvas_pan(sx, sy)
+            finally:
+                with self._pan_lock:
+                    more = bool(self._pan_dx or self._pan_dy)
+                    self._pan_sched = more
+                if more:
+                    # 执行期间刚攒下的余量留到下一次定时器拍子再抽（drain 入口快照不会当拍接力）
+                    self.pump.submit(run)
 
         self.pump.submit(run)
 

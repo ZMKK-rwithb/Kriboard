@@ -34,7 +34,7 @@ def extract_ws_ops():
     raise RuntimeError("未找到 _build_ops 的 return 字典")
 
 
-# 35 个 op 的中文说明与 args 载荷说明（中文描述允许带 <code> 标签）
+# 36 个 op 的中文说明与 args 载荷说明（中文描述允许带 <code> 标签）
 OP_CN = {
     "state.get": ("—", "同步拉取完整状态快照 <code>b.snapshot()</code>（含 toolkit），返回真实状态字典"),
     "layers.get": ("—", "同步获取图层树 <code>b.layers()</code>，返回 <code>{revision, list, active}</code>"),
@@ -46,7 +46,8 @@ OP_CN = {
     "params.get": ("—", "同步获取参数元数据列表 <code>b.params()</code>（<code>[{id, label, min, max, scale, unit}]</code>）"),
     "brush.step": ("<code>k</code>, <code>d</code>（默认 0）", "步进调节 <code>b.brush_step(k, d)</code>；借道高频已注册 op，<code>k</code> 为 <code>pan.x</code>/<code>pan.y</code> 时平移画布滚动条（免加新 op 免重启）"),
     "color.set": ("<code>model</code>+<code>vals</code> 或 <code>rgb</code>", "<strong>双通道</strong>：<code>model ∈ HSV/HSL/HSI/HSY</code> 且 <code>vals</code> 为 list → 同步 <code>b.color_set_hsx</code> 并回读真实色；否则异步 <code>later</code> 调 <code>b.color_set(rgb)</code>"),
-    "canvas.pan": ("<code>dx</code>, <code>dy</code>", "抓手平移画布：Bridge 先经 <code>_pan_later</code> 把同一拍内的多条 dx/dy 累加合批，再统一调一次 <code>b.canvas_pan(sx, sy)</code>（操作当前 MDI 子窗口的两条滚动条）"),
+    "canvas.pan": ("<code>dx</code>, <code>dy</code>", "抓手「画布直滚」平移：Bridge 先经 <code>_pan_later</code> 把同一拍内的多条 dx/dy 累加合批，再统一调一次 <code>b.canvas_pan(sx, sy)</code>（操作当前 MDI 子窗口的两条滚动条）"),
+    "canvas.sim_hand": ("<code>phase</code>（start/move/end）, <code>dx</code>, <code>dy</code>, <code>sid</code>", "抓手「模拟空格鼠标」平移（由 <code>_sim_hand_op</code> 分发）：<code>start</code> 同步进 GUI 主线程（pump wait=True, timeout=1.5s）对焦当前画布、移光标到画布中心、按住 VK_SPACE，返回 <code>{ok, sim, center, space_sent}</code>；<code>move</code> 在收包线程直调 <code>b.sim_hand('move', dx, dy, sid=…)</code> 发系统级绝对坐标鼠标位移；<code>end</code> 入 GUI 线程松开空格并还原光标原位。<code>sid</code> 会话号不一致的旧 move/end 一律忽略"),
     "canvas.paninfo": ("—", "同步获取画布滚动条诊断信息 <code>b._pan_info</code>（调试平移用）"),
     "layer.select": ("<code>id</code>", "选中图层 <code>b.layer_select(id)</code>（id 推荐 UUID，兼容 path）"),
     "layer.opacity": ("<code>id</code>, <code>v</code>", "设置图层不透明度（内部走 <code>layer_set</code> 写 <code>opacity</code>）"),
@@ -76,7 +77,7 @@ OP_CN = {
 
 def build_ops_rows():
     raw = extract_ws_ops()
-    assert len(raw) == 35, "预期 _build_ops 有 35 个键，AST 实际提取到 %d 个" % len(raw)
+    assert len(raw) == 36, "预期 _build_ops 有 36 个键，AST 实际提取到 %d 个" % len(raw)
     out = []
     for i, (key, mode, expr) in enumerate(raw, 1):
         assert key in OP_CN, "OP_CN 缺少指令中文说明: " + key
@@ -114,7 +115,7 @@ def build():
         "intro": P(
             "这一章是给想自己写客户端、写脚本连 Kriboard，或者排查「我发了包电脑怎么没反应」的人看的完整协议字典。"
             "传输层只有一个端口（默认 <code>8765</code>）：普通 HTTP 请求走静态文件和 <code>/layout</code> 备份，"
-            "带 WebSocket 升级的 <code>/ws</code> 路径走双向 JSON 消息。下面 35 个 <code>_build_ops</code> 指令不是手抄的，"
+            "带 WebSocket 升级的 <code>/ws</code> 路径走双向 JSON 消息。下面 36 个 <code>_build_ops</code> 指令不是手抄的，"
             "而是构建文档时用 Python <code>ast</code> 模块现场解析 <code>server.py</code> 字典生成的——以后源码加 op，重跑构建表自动更新，"
             "<code>check_docs.py</code> 也会拿同一份 AST 键集合逐 key 核对文档和 <code>PROTOCOL.md</code>，漏一个就报错。"
         ),
@@ -157,8 +158,8 @@ def build():
             },
             {
                 "id": "d-proto-ops",
-                "title": "全部 37 个客户端指令对照表（35 个 _build_ops + ping / hello）",
-                "kw": ["37 个指令", "35 个 op", "sys.layers", "color.set", "brush.step", "action.trigger", "AST"],
+                "title": "全部 38 个客户端指令对照表（36 个 _build_ops + ping / hello）",
+                "kw": ["38 个指令", "36 个 op", "sys.layers", "color.set", "brush.step", "action.trigger", "AST"],
                 "body": (
                     P("下表由 <code>tools/docgen/dev_part2.py</code> 在每次运行 <code>build_docs.py</code> 时读取 <code>server.py</code> 现场生成。"
                       "前 33 行来自 <code>_build_ops</code> 字典的 key 与源码表达式，第 34、35 行是框架层单独截获处理的 <code>ping</code> 和 <code>hello</code>（所以你在 <code>_build_ops</code> 里找不到它们）。")

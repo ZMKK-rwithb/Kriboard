@@ -243,6 +243,83 @@ def _rgb(qcolor):
 
 # ---------------------------------------------------------------- 抽象基类
 
+import ctypes
+from ctypes import wintypes
+
+
+class _SIM_MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG), ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _SIM_KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD), ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _SIM_INPUT_UNION(ctypes.Union):
+    _fields_ = [("mi", _SIM_MOUSEINPUT), ("ki", _SIM_KEYBDINPUT)]
+
+
+class _SIM_INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _SIM_INPUT_UNION)]
+
+
+def _win_sim_mouse_to(x, y):
+    """把系统光标精确移动到屏幕像素 (x, y)（MOUSEEVENTF_ABSOLUTE，绕开 Windows「提高指针精确度」加减速曲线）。"""
+    if sys.platform != "win32":
+        return 0
+    try:
+        u32 = ctypes.windll.user32
+        # 虚拟屏范围（兼容多显示器负坐标）
+        vx = int(u32.GetSystemMetrics(76))   # SM_XVIRTUALSCREEN
+        vy = int(u32.GetSystemMetrics(77))   # SM_YVIRTUALSCREEN
+        vw = int(u32.GetSystemMetrics(78))   # SM_CXVIRTUALSCREEN
+        vh = int(u32.GetSystemMetrics(79))   # SM_CYVIRTUALSCREEN
+        if vw <= 1 or vh <= 1:
+            return 0
+        nx = int(round((int(x) - vx) * 65535.0 / (vw - 1)))
+        ny = int(round((int(y) - vy) * 65535.0 / (vh - 1)))
+        nx = max(0, min(65535, nx))
+        ny = max(0, min(65535, ny))
+        inp = _SIM_INPUT()
+        inp.type = 0  # INPUT_MOUSE
+        inp.u.mi.dx = nx
+        inp.u.mi.dy = ny
+        # MOUSEEVENTF_MOVE(0x1) | MOUSEEVENTF_ABSOLUTE(0x8000) | MOUSEEVENTF_VIRTUALDESK(0x4000)
+        inp.u.mi.dwFlags = 0x0001 | 0x8000 | 0x4000
+        inp.u.mi.time = 0
+        inp.u.mi.dwExtraInfo = 0
+        arr = (_SIM_INPUT * 1)(inp)
+        return int(u32.SendInput(1, arr, ctypes.sizeof(_SIM_INPUT)))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _win_sim_key_space(down):
+    """通过 Windows 系统级输入队列按下/抬起 VK_SPACE（Krita 原生按住空格临时抓手）。"""
+    if sys.platform != "win32":
+        return False
+    inp = _SIM_INPUT()
+    inp.type = 1  # INPUT_KEYBOARD
+    inp.u.ki.wVk = 0x20  # VK_SPACE
+    inp.u.ki.wScan = 0
+    inp.u.ki.dwFlags = 0 if down else 0x0002  # 0 = key down, KEYEVENTF_KEYUP = 2
+    inp.u.ki.time = 0
+    inp.u.ki.dwExtraInfo = 0
+    arr = (_SIM_INPUT * 1)(inp)
+    try:
+        return int(ctypes.windll.user32.SendInput(1, arr, ctypes.sizeof(_SIM_INPUT))) == 1
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class BaseBackend:
     mock = False
 
@@ -418,6 +495,8 @@ def _topt_clean_text(val, strip_colon=False):
 
 
 class MockBackend(BaseBackend):
+    SIM_HAND_OK = True
+
     mock = True
 
     def __init__(self):
@@ -484,6 +563,7 @@ class MockBackend(BaseBackend):
             "pal": self._pal(),
             "preset": getattr(self, "_preset_cur", None) or "b) Basic-1",
             "toolkit": self._mock_toolkit_state(),
+            "pcHz": 120,
         }
 
     def _pal(self):
@@ -1132,6 +1212,15 @@ class MockBackend(BaseBackend):
         cur.insert(0, list(rgb))
         self._pal_hist = cur[:64]
 
+    def sim_hand(self, phase, dx=0, dy=0, sid=None):
+        if not hasattr(self, "_sim_log"):
+            self._sim_log = []
+        self._sim_log.append((str(phase), float(dx or 0), float(dy or 0), sid))
+        self._sim_held = (phase == "start")
+        if phase == "end":
+            self._sim_held = False
+        return {"ok": True, "sim": True, "phase": phase}
+
     def canvas_pan(self, dx, dy):
         self._pan = [self._pan[0] + int(dx or 0), self._pan[1] + int(dy or 0)]
         return True
@@ -1292,6 +1381,8 @@ class MockBackend(BaseBackend):
 # ---------------------------------------------------------------- Krita
 
 class KritaBackend(BaseBackend):
+    SIM_HAND_OK = (sys.platform == "win32")
+
     mock = False
 
     def __init__(self):
@@ -1868,6 +1959,141 @@ class KritaBackend(BaseBackend):
         except Exception as exc:  # noqa: BLE001
             out["canvas_err"] = "%s: %s" % (type(exc).__name__, exc)
         return out
+
+    # ---- 抓手「模拟空格 + 鼠标」方案（Windows 原生输入队列，聚焦画布 + Space + 光标移动） ----
+    # 安全底线：松手立即松 Space 并还原鼠标原位；若网络中断/切后台超过 2.5 秒未收到移动，snapshot 看门狗自动松开。
+
+    def _sim_os_mouse_to(self, x, y):
+        return _win_sim_mouse_to(x, y)
+
+    def _sim_os_space(self, down):
+        return _win_sim_key_space(down)
+
+    def _sim_cursor_pos(self):
+        if sys.platform == "win32":
+            pt = wintypes.POINT()
+            if ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+                return (int(pt.x), int(pt.y))
+        from PyQt5.QtGui import QCursor
+        p = QCursor.pos()
+        return (int(p.x()), int(p.y()))
+
+    def _sim_set_cursor(self, x, y):
+        if sys.platform == "win32" and ctypes.windll.user32.SetCursorPos(int(x), int(y)):
+            return
+        from PyQt5.QtGui import QCursor
+        QCursor.setPos(int(x), int(y))
+
+    def _sim_focus_canvas(self):
+        """激活 Krita 主窗口并把键盘焦点交给画布控件，返回画布中心全局屏幕坐标 (x, y)。"""
+        from PyQt5.QtCore import Qt
+        win = Krita.instance().activeWindow() if Krita is not None else None
+        mw = win.qwindow() if win is not None else None
+        if mw is not None:
+            try:
+                mw.activateWindow()
+                mw.raise_()
+            except Exception:  # noqa: BLE001
+                pass
+        cw = None
+        v = self._view()
+        if v is not None:
+            try:
+                cw = v.qwidget()
+            except Exception:  # noqa: BLE001
+                cw = None
+        if cw is None:
+            qwin, sub = self._pan_target()
+            cw = sub or qwin
+        if cw is not None:
+            try:
+                cw.setFocus(Qt.OtherFocusReason)
+            except Exception:  # noqa: BLE001
+                pass
+            r = cw.rect()
+            # 画布内缩 15% 的安全点，避开画布边框与角落控件
+            pt = cw.mapToGlobal(cw.rect().center())
+            return (int(pt.x()), int(pt.y()))
+        if mw is not None:
+            r = mw.rect()
+            pt = mw.mapToGlobal(r.center())
+            return (int(pt.x()), int(pt.y()))
+        p = self._sim_cursor_pos()
+        return p
+
+    def _sim_restore_cursor(self):
+        orig = getattr(self, "_sim_orig_pos", None)
+        if orig is not None:
+            try:
+                self._sim_set_cursor(orig[0], orig[1])
+            except Exception:  # noqa: BLE001
+                pass
+            self._sim_orig_pos = None
+
+    def _sim_hand_start(self):
+        # 若上一轮异常残留还按着空格，先干净松开再重新开始
+        if getattr(self, "_sim_space_held", False):
+            self._sim_os_space(False)
+            self._sim_space_held = False
+        try:
+            self._sim_orig_pos = self._sim_cursor_pos()
+        except Exception:  # noqa: BLE001
+            self._sim_orig_pos = None
+        cx, cy = self._sim_focus_canvas()
+        self._sim_set_cursor(cx, cy)
+        self._sim_cx = float(cx)
+        self._sim_cy = float(cy)
+        self._sim_acc_x = 0.0
+        self._sim_acc_y = 0.0
+        ok = bool(self._sim_os_space(True))
+        self._sim_space_held = True
+        self._sim_last_ts = time.time()
+        return {"ok": True, "sim": True, "center": [cx, cy], "space_sent": ok}
+
+    def _sim_watchdog(self):
+        if getattr(self, "_sim_space_held", False) and (time.time() - getattr(self, "_sim_last_ts", 0.0)) > 2.5:
+            self.sim_hand("end")
+
+    def sim_hand(self, phase, dx=0, dy=0, sid=None):
+        """抓手模拟空格+鼠标统一入口：start（主线程对焦+按空格）、move（任意线程直发鼠标位移）、end（松开+还原光标）。
+        sid 是前端递增会话号：旧会话迟到的 move/end 一律忽略，不会误松新一次拖动的空格。
+        """
+        if phase == "start":
+            self._sim_sid = sid
+            return self._sim_hand_start()
+        if sid is not None and sid != getattr(self, "_sim_sid", None):
+            return False
+        if phase == "move":
+            if not getattr(self, "_sim_space_held", False):
+                return False
+            try:
+                fdx = float(dx or 0)
+                fdy = float(dy or 0)
+            except (TypeError, ValueError):
+                return False
+            ax = float(getattr(self, "_sim_acc_x", 0.0)) + fdx
+            ay = float(getattr(self, "_sim_acc_y", 0.0)) + fdy
+            ix = int(round(ax))
+            iy = int(round(ay))
+            ax -= ix
+            ay -= iy
+            self._sim_acc_x = ax
+            self._sim_acc_y = ay
+            if ix or iy:
+                self._sim_cx = float(getattr(self, "_sim_cx", 0.0)) + ix
+                self._sim_cy = float(getattr(self, "_sim_cy", 0.0)) + iy
+                self._sim_os_mouse_to(self._sim_cx, self._sim_cy)
+            self._sim_last_ts = time.time()
+            return True
+        if phase == "end":
+            if getattr(self, "_sim_space_held", False):
+                self._sim_os_space(False)
+            self._sim_space_held = False
+            self._sim_acc_x = 0.0
+            self._sim_acc_y = 0.0
+            self._sim_restore_cursor()
+            return True
+        return False
 
     def canvas_pan(self, dx, dy):
         """平移视图，单位是画布控件的屏幕像素。
@@ -2695,6 +2921,7 @@ class KritaBackend(BaseBackend):
         return BRUSH_SIZE_MAX
 
     def snapshot(self):
+        self._sim_watchdog()
         v = self._view()
         doc = self._doc()
         # 没开文档时别去读笔刷值，读到的是 0，会把手机上的旋钮拽到底
@@ -2781,7 +3008,29 @@ class KritaBackend(BaseBackend):
             "pal": self._pal(),
             "preset": self._cur_preset_name(v),
             "toolkit": self._toolkit_state_safe(),
+            "pcHz": self._pc_refresh_rate(),
         }
+
+    def _pc_refresh_rate(self):
+        """电脑显示器刷新率（Hz，如 120 / 144 / 165）：取当前画布所在窗口的 QScreen。
+        前端抓手按它决定每秒发送多少包平移数据，电脑改帧率这里也会跟着变。
+        2 秒缓存一次，避免每次快照都做窗口句柄查询。"""
+        now = time.time()
+        cache = getattr(self, "_pc_hz_cache", None)
+        if cache and now - cache[0] < 2.0:
+            return cache[1]
+        hz = 0
+        try:
+            qwin = self._pan_target()[0]
+            scr = qwin.screen() if qwin is not None else None
+            if scr is not None:
+                val = float(scr.refreshRate())
+                if 20.0 <= val <= 600.0:
+                    hz = int(round(val))
+        except Exception:  # noqa: BLE001
+            hz = 0
+        self._pc_hz_cache = (now, hz)
+        return hz
 
     def _toolkit_state_safe(self):
         """工具箱反射会遍历上百个 Qt 原生控件，切工具或工具箱 docker 重建的瞬间

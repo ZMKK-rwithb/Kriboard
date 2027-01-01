@@ -7,7 +7,7 @@
   function h(tag, cls, text) {
     var el = document.createElement(tag);
     if (cls) el.className = cls;
-    if (text != null) el.textContent = text;
+    if (text != null) el.textContent = (window.KB && window.KB.t && typeof text === 'string') ? window.KB.t(text) : text;
     return el;
   }
 
@@ -35,8 +35,12 @@
   // 笔刷大小沿用 Kriboard 的操控精度：20 以下保留小数，20 及以上取整。
   function round2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
   function normParam(pid, v) {
-    var n = round2(v);
-    return shortOf(pid) === 'size' && n >= 20 ? Math.round(n) : n;
+    // 笔刷大小滑块/旋钮最多保留一位小数（20 及以上取整），其余连续参数照旧两位
+    if (shortOf(pid) === 'size') {
+      var sv = Math.max(0, Number(v) || 0);
+      return sv >= 20 ? Math.round(sv) : Math.round(sv * 10) / 10;
+    }
+    return round2(v);
   }
   function fmtNum(pid, v) { return String(normParam(pid, v)); }
 
@@ -484,21 +488,123 @@
     pad.appendChild(gly); pad.appendChild(tip);
     el.appendChild(pad);
 
-    var accX = 0, accY = 0, lastAt = 0, timer = null;
+    // 以「电脑显示器帧率」为准的平移发送泵：120Hz 就每秒发 120 次，165Hz 就每秒发 165 次。
+    // 为什么不用 rAF 或手机帧率：Krita 画布画在电脑显示器上，OpenGL 重绘节拍跟着电脑刷新率走；
+    // 手机 rAF 是手机屏幕帧率（可能只有 60Hz），跟不上电脑 120/165Hz。
+    // 实现上用 performance.now() 死线补偿 setTimeout（消抖不漂移），均值严格为 targetHandHz()。
+    function targetHandHz() {
+      var pref = (window.KB && KB.getHandPcPref) ? KB.getHandPcPref() : 'auto';
+      if (pref !== 'auto') {
+        var p = parseInt(pref, 10);
+        if (p >= 30 && p <= 240) return p;
+      }
+      var pc = Number(window.KB && KB.pcHz) || 0;
+      if (pc >= 30 && pc <= 300) return pc;   // 新后端从 QScreen.refreshRate() 上报的真实电脑刷新率
+      return 120;                              // 旧后端尚未上报 pcHz 时的电脑默认帧率（当前电脑 120Hz）
+    }
 
-    function fire() {
-      if (timer) { clearTimeout(timer); timer = null; }
-      // 向零取整：负方向别用 floor，否则会往反方向多跳一格
-      var ix = accX >= 0 ? Math.floor(accX) : Math.ceil(accX);
-      var iy = accY >= 0 ? Math.floor(accY) : Math.ceil(accY);
+    var accX = 0, accY = 0, pumpOn = false, pumpTimer = null, nextAt = 0, lastFireMs = 0, shownHz = 0;
+
+    function scalePx(acc, dtMs) {
+      var dtS = Math.max(0.001, dtMs / 1000);
+      var halfRate = 2700 * Math.max(1, sens);   // 低于每秒 2700*sens 像素 100% 线性不打折
+      var rate = Math.abs(acc) / dtS;
+      if (rate <= halfRate) return acc;
+      var outRate = halfRate + halfRate * Math.tanh((rate - halfRate) / halfRate);
+      var outPx = outRate * dtS;
+      return (acc < 0 ? -1 : 1) * Math.min(Math.abs(acc), outPx);
+    }
+
+    function useSimNow() {
+      var mode = (window.KB && KB.getHandPanMode) ? KB.getHandPanMode() : 'scroll';
+      return mode === 'sim' && !!(window.KB && KB.features && KB.features.sim_hand);
+    }
+
+    function endSimIfNeeded() {
+      var tok = simToken;
+      if (tok) {
+        if (simModeRun && simReady) {
+          try { ctx.link.send('canvas.sim_hand', { phase: 'end', sid: tok.sid }); } catch (e) { /* 忽略 */ }
+          tok.ended = true;
+        } else {
+          tok.cancelled = true;   // start 还在途中：等 start 完成回调里立即补发 end
+        }
+      }
+      simToken = null;
+      simReady = false;
+      simModeRun = false;
+    }
+
+    var simModeRun = false, simReady = false, simToken = null, simSeqCounter = 0;
+
+    function fire(dtMs) {
+      if (simModeRun && !simReady) return;   // 等 start 在主线程对焦画布+按住空格完成后再发位移（TCP 有序，但这里等确认更稳）
+      var ix = Math.round(scalePx(accX, dtMs)), iy = Math.round(scalePx(accY, dtMs));
+      var rx = accX - ix, ry = accY - iy;
+      accX = (Math.abs(rx) < 1) ? rx : (rx > 0 ? 0.5 : -0.5);
+      accY = (Math.abs(ry) < 1) ? ry : (ry > 0 ? 0.5 : -0.5);
       if (!ix && !iy) return;
-      accX -= ix; accY -= iy;          // 不足一像素的余量必须留着
-      lastAt = Date.now();
-      // 走 canvas.pan 一条消息把 x/y 一起发（1219 起 server.py 就有这个 op），
-      // 后端直接调 canvas_pan(dx, dy)，比拆成 pan.x / pan.y 两条 brush.step
-      // 少一半网络帧和排队的 setValue，斜向推也不会先动 X 再动 Y。
-      // 旧后端同样支持 canvas.pan，前端热刷新后立即生效，不用重启 Krita。
-      ctx.link.send('canvas.pan', { dx: ix, dy: iy });
+      if (simModeRun) ctx.link.send('canvas.sim_hand', { phase: 'move', sid: (simToken && simToken.sid), dx: ix, dy: iy });
+      else ctx.link.send('canvas.pan', { dx: ix, dy: iy });
+    }
+
+    function pumpTick() {
+      pumpTimer = null;
+      if (!pumpOn) return;
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      var hz = targetHandHz();
+      if (hz !== shownHz) { shownHz = hz; try { pad.setAttribute('data-hz', String(Math.round(hz))); } catch (e) {} }
+      var dtMs = now - lastFireMs;
+      if (dtMs <= 0) dtMs = 1;
+      fire(dtMs);
+      lastFireMs = now;
+
+      var period = 1000 / hz;
+      // 均匀节拍不扎堆：晚醒时不把多个包塞进几毫秒里连发（那在合并器下只会变成大跳），
+      // 而是把下一拍保持在平滑间隔上继续走，保证一帧一小步。
+      nextAt += period;
+      if (nextAt < now - period * 0.4) nextAt = now + period * 0.6;
+      var delay = Math.max(1, nextAt - now);
+      pumpTimer = setTimeout(pumpTick, delay);
+    }
+
+    function startPump() {
+      if (pumpOn) return;
+      pumpOn = true;
+      simModeRun = useSimNow();
+      simReady = false;
+      simToken = null;
+      if (simModeRun) {
+        var tok = { cancelled: false, ended: false, sid: ++simSeqCounter };
+        simToken = tok;
+        ctx.link.cmd('canvas.sim_hand', { phase: 'start', sid: tok.sid }, 1800).then(function (res) {
+          if (res === false || (res && res.ok === false)) {
+            if (simToken === tok) { simModeRun = false; simReady = false; }
+            return;
+          }
+          if (tok.cancelled || tok.ended || simToken !== tok || !pumpOn) {
+            // 本次拖动已经结束或被打断：若还没发过 end 就立刻补发松开空格
+            if (!tok.ended) {
+              tok.ended = true;
+              try { ctx.link.send('canvas.sim_hand', { phase: 'end', sid: tok.sid }); } catch (e) { /* 忽略 */ }
+            }
+            return;
+          }
+          simReady = true;
+        }, function () {
+          // 后端不支持或超时：若已标记需要补 end 但从未成功 start，则无需发 end；静默退回画布直滚
+          if (simToken === tok) { simModeRun = false; simReady = false; }
+        });
+      }
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      lastFireMs = now;
+      nextAt = now;
+      pumpTimer = setTimeout(pumpTick, 0);
+    }
+
+    function stopPump() {
+      pumpOn = false;
+      if (pumpTimer != null) { clearTimeout(pumpTimer); pumpTimer = null; }
     }
 
     var dragging = false, pid = null;
@@ -507,9 +613,7 @@
     function feed(dx, dy) {
       accX += dx * sens;
       accY += dy * sens;
-      var now = Date.now();
-      if (now - lastAt >= 8) fire();
-      else if (!timer) timer = setTimeout(fire, 8 - (now - lastAt));
+      startPump();
     }
 
     function move(x, y, id) {
@@ -534,9 +638,12 @@
       window.removeEventListener('pointercancel', winUp, true);
       if (!dragging) return;
       dragging = false; pid = null;
+      stopPump();
       pad.classList.remove('live');
       gly.style.transform = '';
-      fire();                          // 最后不到 8ms 的那点位移补发掉
+      fire(1000 / targetHandHz());     // 补发最后一小段余量后立即停手
+      accX = 0; accY = 0;
+      endSimIfNeeded();
       if (KB.buzz) KB.buzz(6);
       if (KB.sfx) KB.sfx.play('hand');
     }
@@ -555,6 +662,9 @@
       pid = e.pointerId;
       lastX = e.clientX; lastY = e.clientY;
       sumX = 0; sumY = 0;
+      stopPump();
+      accX = 0; accY = 0;
+      startPump();
       pad.classList.add('live');
       // 先拆再挂，保证 window 上永远只有一份监听
       window.removeEventListener('pointermove', winMove, true);
@@ -567,7 +677,7 @@
     });
 
     return {
-      setSens: function (v) { sens = Number(v) || 1; },
+      setSens: function (v) { sens = Math.max(0.5, Number(v) || 2); opt.sens = sens; },
       update: function () {},
     };
   }

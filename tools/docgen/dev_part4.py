@@ -106,7 +106,7 @@ def build():
                         ["<code>kriboard.layout.v4</code>", "四态布局主键 <code>{v:4, modes:{...}}</code>", "当前活跃布局；历史 <code>layout.v1/v2/v3</code> 仅迁移读取"],
                         ["<code>kriboard.device.v2</code>", "当前选中的四态键：<code>'phoneP' | 'phoneL' | 'tabletL' | 'tabletP'</code>", "旧 <code>kriboard.device.v1</code>（<code>'phone'/'tablet'</code>）自动迁移为 <code>phoneP</code> / <code>tabletL</code>"],
                         ["<code>kriboard.presets.v3</code>", "用户自建「模块组预设」列表，<strong>按四态分开存</strong>（每态独立一份）", "旧 <code>presets.v1 / v2</code> 为历史键；A 状态存的预设不会串到 B 状态"],
-                        ["<code>kriboard.theme.v2</code>", "材质主题：<code>'instr'</code>（拟物）/ <code>'plain'</code>（简洁）/ <code>'glass'</code>（磨砂）/ <code>'liquid'</code>（液态）", "默认 <code>instr</code>；旧「铝」材质已删除"],
+                        ["<code>kriboard.theme.v2</code>", "材质主题：<code>'instr'</code>（拟物）/ <code>'plain'</code>（简洁）/ <code>'glass'</code>（磨砂）/ <code>'liquid'</code>（液态）", "自 0.2.0-fresh 起未手动选过时默认 <code>liquid</code>；旧「铝」材质已删除"],
                         ["<code>kriboard.hue.v1</code>", "主题强调色（预设色名或自定义色相值）", "默认 <code>'blue'</code>"],
                         ["<code>kriboard.wall.v1</code>", "壁纸配置与自选静态图片 dataURL", "自选图压到宽 1440px、JPEG 质量 0.86，约 200~400KB"],
                         ["<code>kriboard.uiop.v1</code>", "面板不透明度（20–100）", "默认 100；设为 100 时移除属性走默认样式"],
@@ -197,10 +197,10 @@ def build():
                     + T(["结果", "动画与视觉反馈", "音效 / 震动 / 文案"], [
                         ["<strong>放置成功</strong>（<code>r.ok</code> 且 <code>board.dropAt(type, r.x, r.y, r.w, r.h)</code> 返回成功）",
                          "① 新落定的模块加 <code>.just-landed</code> 播 <strong>560ms</strong> 落地弹性动画；② 同时跑 <strong><code>flyingGhost</code> 200ms</strong> 幽灵块飞入落点动画：插值缓动用<strong>三次方缓出 <code>ease(p) = 1 - (1-p)^3</code></strong>（起步快、减速稳落位），边飞边从手指尺寸缩到目标格真实宽高、旋转角度回正 0°、透明度淡出——像模块被「吸」进槽里",
-                         "toast 报精确落点：「&lt;模块名称&gt; 落在第 X 列 第 Y 行 · W×H」；<code>KB.buzz(14)</code> 震 14ms + 播 <code>sfx.play('drop')</code> 键帽落格声"],
+                         "toast 报精确落点：「&lt;模块名称&gt; 落在第 X 列 第 Y 行 · W×H」；<code>KB.buzz(14)</code> 震 14ms + 播 <code>sfx.play('drop')</code> 木块落格声"],
                         ["<strong>放置失败</strong>（空间不足 / 非法位置松手）",
                          "① 跟手幽灵块加 <code>.reject</code> 播 <strong>280ms</strong> 消散动画；② 托盘里的原卡片加 <code>.reject</code> 播 <strong>400ms</strong> 抖动动画（告诉你「就是它没放进去」）",
-                         "toast 显示 <code>whyText(r)</code> 翻译成人话的具体原因；播 <code>sfx.play('error')</code>（150Hz+157Hz 微失谐低沉闷嗡声）"],
+                         "toast 显示 <code>whyText(r)</code> 翻译成人话的具体原因；播 <code>sfx.play('error')</code>（两声低闷木块轻叩声）"],
                     ])
                     + CO("danger", "放置失败的两条「绝不」铁律与 pointercancel 规矩",
                          UL([
@@ -688,8 +688,8 @@ normSize(val) = (val < 20) ? (Math.round(val * 100) / 100)   // < 20：保留两
                          "自由拉伸会拖出「2×2 的横滑条」怪胎规格。而旧版「右下角 30×30 隐形热区 + 往上推从顶边长的四向手柄」被用户痛批反人类——2026-12-24（构建 20261225-150）重写为：只认看得见的 24px 手柄（44px 命中圈）、固定左上锚点、拖动只出 ghost 预览与大号气泡、碰撞红框写明原因、松手落到最近放得下的 lastGood、轻点直接开规格面板（<code>kriboard-module-free-resize</code>）"],
                         ["5", "<strong>滑条不加松手阻尼惯性</strong>：手指拖着跟手，抬手立刻停住",
                          "浏览器列表滑动有惯性是为了浏览文本，但参数滑条和面板控件加惯性会导致「手都停了，数值还在往前滑」，调精确值要反复刹车。用户明确要求不要画蛇添足的松手滑行惯性（<code>kriboard-no-added-slide-inertia</code>）"],
-                        ["6", "<strong>面板不透明度与颜色不透明度必须解耦</strong>：面板透明度只淡卡片底/顶栏/描边/读数，颜色本体默认 100% 实色；色彩透明度单独一条滑条配醒目短黄字警告",
-                         "如果把取色器整块设 opacity，壁纸底色会透上来——你看着色轮上选的是这个绿，其实混了底下红色壁纸的色，画到画布上发现颜色不对！所以颜色本体默认绝不透明；但大块鲜艳静止颜色久停有 OLED 烧屏风险，因此另设一条 20–100（默认 100）的「颜色模块色彩不透明度」（<code>kriboard.ciop.v1</code>）并写醒目黄字讲清后果。<br><strong>文案规矩（<code>kriboard-warning-copy-short</code>）</strong>：警告只写一两句通俗短话点明原因和后果（如「调低会让颜色变淡偏色，准确取色请保持 100%」），不要写三大段免责法律长文，没人看"],
+                        ["6", "<strong>面板不透明度与颜色不透明度必须解耦</strong>：面板透明度只淡卡片底/顶栏/描边/读数，颜色本体默认 100% 实色；色彩透明度单独一条滑条（增强版起界面精简掉提示框，只留滑条）",
+                         "如果把取色器整块设 opacity，壁纸底色会透上来——你看着色轮上选的是这个绿，其实混了底下红色壁纸的色，画到画布上发现颜色不对！所以颜色本体默认绝不透明；但大块鲜艳静止颜色久停有 OLED 烧屏风险，因此另设一条 20–100（默认 100）的「颜色模块色彩不透明度」（<code>kriboard.ciop.v1</code>）；增强版起按用户「相信用户智力、删光提示词」的要求删去界面黄框与长说明，防偏色道理集中写在用户手册 7.3。<br><strong>文案规矩（<code>kriboard-warning-copy-short</code>）</strong>：警告只写一两句通俗短话点明原因和后果（如「调低会让颜色变淡偏色，准确取色请保持 100%」），不要写三大段免责法律长文，没人看"],
                         ["7", "<strong>手机横屏 phoneL 状态栏走左侧 44px 竖轨，编辑托盘贴右侧两列</strong>",
                          "手机横屏最缺的是<strong>高度</strong>（本来就只有 4 行格子），如果顶栏横贯屏幕顶部、托盘再横在底部占两行，真正留给放模块的高度只剩一半，格子直接挤成薄片。左侧 44px 竖轨竖排文字、右侧两列竖排托盘把纵向空间完整留给画布模块（<code>kriboard-phone-landscape-rail</code>）"],
                         ["8", "<strong>方向翻转：原生转屏优先，手动翻转兜底，绝不锁死让用户干瞪眼</strong>",

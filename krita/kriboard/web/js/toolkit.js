@@ -64,7 +64,7 @@
   function H(tag, cls, text) {
     var el = document.createElement(tag);
     if (cls) el.className = cls;
-    if (text !== undefined && text !== null) el.textContent = String(text);
+    if (text !== undefined && text !== null) el.textContent = (window.KB && window.KB.t) ? window.KB.t(String(text)) : String(text);
     return el;
   }
 

@@ -31,7 +31,7 @@ def build_developer_args():
         ("d-proto-paramset", "param.set 字典"),
         ("d-backend", "后端踩坑实录"),
         ("d-frontend", "前端交互工程"),
-        ("d-audio", "音效合成"),
+        ("d-audio", "真实音效"),
         ("d-android", "APK 打包"),
         ("d-maintain", "维护与发版"),
     ]
@@ -59,7 +59,7 @@ def build_developer_args():
         '<div class="foot-meta">'
         '<p><strong>Kriboard 开发者文档</strong> · 面向开发者与二次创作者 · 对应源码主线：线上正式插件 '
         '<code>0.1.1-fresh-1231</code>（鲜行版 1231 修复更新，2026-12-31 正式发布）· 当前线上前端构建 <code>20261231-152</code>。'
-        '0.1.0 主线自 0.1.0-fresh（2026-12-25）起已发布，当前线上正式版已更新为 0.1.1-fresh-1231。</p>'
+        '0.1.0 主线自 0.1.0-fresh（2026-12-25）起已发布；本文同时收录 2027-01-01 已发布的 0.2.0-fresh（构建 20270101-161，1.0.0 正式版前的低调阶段更新）的三语 i18n、设置精简、WebGL2 液态玻璃材质、真实录音音效、抓手模拟空格鼠标与开源许可专页等实现，官网下载已对应 0.2.0-fresh。</p>'
         '<p>开源许可：Unlicense（公共领域；Krita 宿主 API 边界见正文说明） · 仓库：'
         '<a href="https://github.com/ZMKK-rwithb/Kriboard" target="_blank" rel="noopener">GitHub - ZMKK-rwithb/Kriboard</a>'
         ' · 普通用户请看 <a href="manual.html">使用手册（用户版）</a></p>'

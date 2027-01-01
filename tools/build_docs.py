@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from docgen.page import render  # noqa: E402
+from site_i18n_build import inject_doc_i18n, write_mobile_static_variants, update_static_i18n_page, ensure_index_static_tri_lang  # noqa: E402
 
 # 兼容旧站内锚点：旧版 manual.html 曾是 10 个一级平铺锚点（index.html 等页面可能用得到），
 # 在页面顶部放隐藏锚点别名，保证旧链接跳转不丢位置。
@@ -53,6 +54,7 @@ def write_manual():
         __import__("json").dumps(LEGACY_ANCHOR_MAP, ensure_ascii=False).replace("</", "<\\/"),
     )
     html_text = html_text.replace("</body>", map_js + "</body>", 1)
+    html_text = inject_doc_i18n(html_text, "manual")
 
     nlinks = check_internal_links(html_text, "manual.html")
     out = os.path.join(ROOT, "docs", "manual.html")
@@ -64,13 +66,23 @@ def write_manual():
 def write_mobile_guides():
     from docgen.start_page import build_ios_page_html, build_harmony_page_html
 
-    for label, fn in (("ios.html", build_ios_page_html), ("harmony.html", build_harmony_page_html)):
-        text = fn()
+    out_map = write_mobile_static_variants(build_ios_page_html(), build_harmony_page_html())
+    for label in sorted(out_map):
+        text = out_map[label]
+        # 纯静态图解页铁律：零 JS、零设备切换器（语言间只有纯 <a> 链接）
+        assert "<script" not in text.lower(), f"{label} must have zero <script>"
         nlinks = check_internal_links(text, label)
         out = os.path.join(ROOT, "docs", label)
         io.open(out, "w", encoding="utf-8", newline="\n").write(text)
         print("wrote %s: %.1f KB, internal_hrefs=%d"
               % (out, os.path.getsize(out) / 1024.0, nlinks))
+
+
+def write_static_site_i18n():
+    for fn in ("changelog.html", "ios-detail.html", "harmony-detail.html"):
+        update_static_i18n_page(fn)
+        print("injected i18n into docs/%s" % fn)
+    ensure_index_static_tri_lang()
 
 
 def write_developer():
@@ -81,6 +93,7 @@ def write_developer():
         return False
     args = build_developer_args()
     html_text, ids, index_items = render(*args)
+    html_text = inject_doc_i18n(html_text, "developer")
     nlinks = check_internal_links(html_text, "developer.html")
     out = os.path.join(ROOT, "docs", "developer.html")
     io.open(out, "w", encoding="utf-8", newline="\n").write(html_text)
@@ -95,3 +108,4 @@ if __name__ == "__main__":
     if not only_manual:
         write_developer()
         write_mobile_guides()
+        write_static_site_i18n()

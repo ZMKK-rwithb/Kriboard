@@ -1,0 +1,404 @@
+{
+  "开": {
+    "en": "On"
+  },
+  "关": {
+    "en": "Off"
+  },
+  "蓝": {
+    "en": "Blue"
+  },
+  "青": {
+    "en": "Cyan"
+  },
+  "紫": {
+    "en": "Purple"
+  },
+  "绿": {
+    "en": "Green"
+  },
+  "橙": {
+    "en": "Orange"
+  },
+  "玫": {
+    "en": "Pink"
+  },
+  "钢": {
+    "en": "Steel"
+  },
+  "自定义": {
+    "en": "Custom"
+  },
+  "自选": {
+    "en": "Custom"
+  },
+  "拟物": {
+    "en": "Skeuo"
+  },
+  "简洁": {
+    "en": "Plain"
+  },
+  "磨砂": {
+    "en": "Glass"
+  },
+  "液态": {
+    "en": "Liquid"
+  },
+  "晨雾": {
+    "en": "Mist"
+  },
+  "暮山": {
+    "en": "Dusk"
+  },
+  "苔原": {
+    "en": "Moss"
+  },
+  "墨": {
+    "en": "Ink"
+  },
+  "琥珀": {
+    "en": "Amber"
+  },
+  "岩": {
+    "en": "Slate"
+  },
+  "极光": {
+    "en": "Aurora"
+  },
+  "余烬": {
+    "en": "Ember"
+  },
+  "潮汐": {
+    "en": "Tide"
+  },
+  "无": {
+    "en": "None"
+  },
+  "视频": {
+    "en": "Video"
+  },
+  "跟随设备": {
+    "en": "Follow Device"
+  },
+  "顺时针 90°": {
+    "en": "Rotate 90° CW"
+  },
+  "逆时针 90°": {
+    "en": "Rotate 90° CCW"
+  },
+  "手机": {
+    "en": "Phone"
+  },
+  "平板": {
+    "en": "Tablet"
+  },
+  "竖屏": {
+    "en": "Portrait"
+  },
+  "横屏": {
+    "en": "Landscape"
+  },
+  "手机竖屏": {
+    "en": "Phone Portrait"
+  },
+  "手机横屏": {
+    "en": "Phone Landscape"
+  },
+  "平板横屏": {
+    "en": "Tablet Landscape"
+  },
+  "平板竖屏": {
+    "en": "Tablet Portrait"
+  },
+  "笔刷大小": {
+    "en": "Brush Size",
+    "tw": "筆刷大小"
+  },
+  "不透明度": {
+    "en": "Opacity",
+    "tw": "不透明度"
+  },
+  "流量": {
+    "en": "Flow",
+    "tw": "流量"
+  },
+  "笔刷旋转": {
+    "en": "Brush Rotation",
+    "tw": "筆刷旋轉"
+  },
+  "画布旋转": {
+    "en": "Canvas Rotation",
+    "tw": "畫布旋轉"
+  },
+  "画面大小": {
+    "en": "Canvas Zoom",
+    "tw": "畫面大小"
+  },
+  "语言": {
+    "en": "Language",
+    "tw": "語言"
+  },
+  "自动": {
+    "en": "Auto"
+  },
+  "用文件选择器选视频": {
+    "en": "Use File Picker for Video",
+    "tw": "用檔案選擇器選影片"
+  },
+  "暂时没查到更新（网络不通）": {
+    "en": "Couldn't check for updates (offline)",
+    "tw": "暫時無法檢查更新（網路不通）"
+  },
+  "选到的是图片：请点下方「用文件选择器选视频」": {
+    "en": "That picked an image — use \"Use File Picker for Video\" below",
+    "tw": "選到的是圖片：請點下方「用檔案選擇器選影片」"
+  },
+  "视频壁纸需新版 APK（当前 v": {
+    "en": "Video wallpaper needs a newer APK (v",
+    "tw": "影片桌布需新版 APK（目前 v"
+  },
+  "需升级 APK 到 v71 以上（当前 v": {
+    "en": "APK v71+ required (current v",
+    "tw": "需升級 APK 到 v71 以上（目前 v"
+  },
+  "把手": {
+    "en": "Handle",
+    "tw": "把手"
+  },
+  "五合一": {
+    "en": "Five-in-One",
+    "tw": "五合一"
+  },
+  "工具箱+选项": {
+    "en": "Toolbox + Options",
+    "tw": "工具箱+選項"
+  },
+  "工具箱": {
+    "en": "Toolbox",
+    "tw": "工具箱"
+  },
+  "抓手": {
+    "en": "Pan",
+    "tw": "抓手"
+  },
+  "动作条": {
+    "en": "Actions",
+    "tw": "動作條"
+  },
+  "滑块": {
+    "en": "Slider",
+    "tw": "滑桿"
+  },
+  "旋钮": {
+    "en": "Knob",
+    "tw": "旋鈕"
+  },
+  "取色器": {
+    "en": "Color Wheel",
+    "tw": "取色器"
+  },
+  "量化拾色器": {
+    "en": "Color Bars",
+    "tw": "色彩列"
+  },
+  "色板": {
+    "en": "Palette",
+    "tw": "色板"
+  },
+  "笔刷板": {
+    "en": "Brush Board",
+    "tw": "筆刷板"
+  },
+  "图层条": {
+    "en": "Layer Strip",
+    "tw": "圖層條"
+  },
+  "图层面板": {
+    "en": "Layers",
+    "tw": "圖層面板"
+  },
+  "图层": {
+    "en": "Layers",
+    "tw": "圖層"
+  },
+  "笔刷不透明度": {
+    "en": "Brush Opacity",
+    "tw": "筆刷不透明度"
+  },
+  "自动复制失败，请长按网址复制": {
+    "en": "Auto-copy failed — long-press the URL to copy",
+    "tw": "自動複製失敗，請長按網址複製"
+  },
+  "把当前这套恢复成标准布局？": {
+    "en": "Reset this layout to standard?",
+    "tw": "將目前這套恢復成標準佈局？"
+  },
+  "还差一步：先选方向": {
+    "en": "Pick portrait or landscape first",
+    "tw": "請先選擇橫屏或直向"
+  },
+  "拖动音效：抬手响": {
+    "en": "Drag Sound: on release",
+    "tw": "拖動音效：放開時響"
+  },
+  "」选横屏或竖屏": {
+    "en": " pick orientation",
+    "tw": "」選方向"
+  },
+  "色彩不透明度 ": {
+    "en": "Color Opacity ",
+    "tw": "色彩不透明度 "
+  },
+  "已忽略本次更新": {
+    "en": "Update ignored",
+    "tw": "已忽略此版本"
+  },
+  "已取消忽略": {
+    "en": "Unignored",
+    "tw": "已取消忽略"
+  },
+  "已复制网址": {
+    "en": "URL copied",
+    "tw": "已複製網址"
+  },
+  "动态壁纸": {
+    "en": "Live Wallpaper",
+    "tw": "動態桌布"
+  },
+  "已存：": {
+    "en": "Saved: ",
+    "tw": "已存："
+  },
+  "简体": {
+    "en": "简体中文",
+    "tw": "簡體"
+  },
+  "繁體": {
+    "en": "繁體中文",
+    "tw": "繁體"
+  },
+  "发现新版本": {
+    "en": "New version available",
+    "tw": "發現新版本"
+  },
+  "新版本提醒（已忽略自动提醒）": {
+    "en": "New version (auto-reminder muted)",
+    "tw": "新版本提醒（已忽略自動提醒）"
+  },
+  "软件本体许可": {
+    "en": "App License",
+    "tw": "軟體本體授權"
+  },
+  "本软件本体基于 Unlicense 释入公有领域，可自由使用、修改与分发。": {
+    "en": "Kriboard itself is released into the public domain under the Unlicense. Free to use, modify and redistribute.",
+    "tw": "本軟體本體基於 Unlicense 釋入公有領域，可自由使用、修改與分發。"
+  },
+  "项目主页": {
+    "en": "Project page",
+    "tw": "專案頁面"
+  },
+  "查看许可证": {
+    "en": "View license",
+    "tw": "查看授權"
+  },
+  "收起": {
+    "en": "Collapse",
+    "tw": "收起"
+  },
+  "界面与液态玻璃参考": {
+    "en": "UI & Liquid Glass References",
+    "tw": "介面與液態玻璃參考"
+  },
+  "纯 CSS 液态玻璃质感与按压回弹的视觉灵感来源。因 GPL-2.0 许可传染性，未直接复制其代码。": {
+    "en": "Visual inspiration for pure-CSS liquid glass texture and springy press feedback. Its code is not copied due to GPL-2.0 copyleft.",
+    "tw": "純 CSS 液態玻璃質感與按壓回彈的視覺靈感來源。因 GPL-2.0 授權傳染性，未直接複製其程式碼。"
+  },
+  "iOS 液态玻璃圆角与控件尺寸令牌、Clear-to-Tinted 清透度与分组卡片层次参考。": {
+    "en": "Reference for iOS liquid glass corner radii and control size tokens, Clear-to-Tinted diffusion and grouped card hierarchy.",
+    "tw": "iOS 液態玻璃圓角與控制項尺寸令牌、Clear-to-Tinted 清透度與分組卡片層次參考。"
+  },
+  "WebGL 液态玻璃光学模型原型（超圆角 SDF、双倒角折射、渐进模糊、按压光晕），经原作者许可由 mochi-compose 移植收录；Kriboard 针对自身界面架构重新实现。": {
+    "en": "Prototype of the WebGL liquid glass optics model (superellipse SDF, dual-bevel refraction, progressive blur, press glow), ported with permission by mochi-compose; Kriboard re-implements it for its own DOM architecture.",
+    "tw": "WebGL 液態玻璃光學模型原型（超圓角 SDF、雙倒角折射、漸進模糊、按壓光暈），經原作者授權由 mochi-compose 移植收錄；Kriboard 針對自身介面架構重新實作。"
+  },
+  "iOS 风格玻璃浮层与音乐播放交互的视觉参考，未复制其代码。": {
+    "en": "Visual reference for iOS-style glass overlays and music controls. No code copied.",
+    "tw": "iOS 風格玻璃浮層與音樂播放互動的視覺參考，未複製其程式碼。"
+  },
+  "双风格控制面板与胶囊分段控制的交互灵感参考，未复制其代码。": {
+    "en": "Interaction inspiration for dual-style control panels and capsule segmented controls. No code copied.",
+    "tw": "雙風格控制面板與膠囊分段控制的互動靈感參考，未複製其程式碼。"
+  },
+  "音效素材与来源": {
+    "en": "Sound Sources",
+    "tw": "音效素材與來源"
+  },
+  "全部按键、开关、旋钮与拨琴音效均来自 Freesound 社区的真实录音，源素材均为 CC0 1.0 公有领域授权（已逐条核实），可自由使用与分发。": {
+    "en": "All button, switch, knob and pluck sounds come from real recordings by the Freesound community. Every source is CC0 1.0 Public Domain (verified individually) and free to use and redistribute.",
+    "tw": "全部按鍵、開關、旋鈕與撥琴音效均來自 Freesound 社群的真實錄音，源素材均為 CC0 1.0 公有領域授權（已逐條核實），可自由使用與分發。"
+  },
+  "许可证全文": {
+    "en": "Full license text",
+    "tw": "授權條款全文"
+  },
+  "录制者名单": {
+    "en": "Recording credits",
+    "tw": "錄製者名單"
+  },
+  "正在加载…": {
+    "en": "Loading…",
+    "tw": "正在載入…"
+  },
+  "离线包内文件：": {
+    "en": "Bundled file: ",
+    "tw": "離線包內檔案："
+  },
+  "调研过但未采用：sounddictionary.info（条款禁止二次配布音效文件，且界面音效多为电子合成音）、平松音效站 / Adobe Audition DLC / YouTube 音频库（当前网络或登录限制未获取）。": {
+    "en": "Checked but not used: sounddictionary.info (terms forbid redistributing sound files; mostly electronic synth sounds), Taira Komori / Adobe Audition DLC / YouTube Audio Library (unreachable or login required).",
+    "tw": "調研過但未採用：sounddictionary.info（條款禁止二次散布音效檔案，且介面音效多為電子合成音）、平松音效站 / Adobe Audition DLC / YouTube 音效庫（目前網路或登入限制未取得）。"
+  },
+  "开源项目与许可": {
+    "en": "Open Source & Licenses",
+    "tw": "開源專案與授權條款"
+  },
+  "返回": {
+    "en": "Back",
+    "tw": "返回"
+  },
+  "液态玻璃": {
+    "en": "Liquid Glass",
+    "tw": "液態玻璃"
+  },
+  "清透": {
+    "en": "Clear",
+    "tw": "清透"
+  },
+  "均衡": {
+    "en": "Balanced",
+    "tw": "均衡"
+  },
+  "授权说明": {
+    "en": "License notes",
+    "tw": "授權說明"
+  },
+  "设置页固定采用其 Mochi 安卓风格设计规范（深色 TonalSpot 色板、连续圆角、分组卡片与 tonal 控件）；液态玻璃按压弹簧参数与配方思路亦参考自它。": {
+    "en": "The Settings page uses a fixed Mochi Android design style (dark TonalSpot palette, smooth corners, grouped cards and tonal controls); liquid glass press spring parameters and recipe ideas also come from it.",
+    "tw": "設定頁固定採用其 Mochi 安卓風格設計規範（深色 TonalSpot 色板、連續圓角、分組卡片與 tonal 控制項）；液態玻璃按壓彈簧參數與配方思路亦參考自它。"
+  },
+  "电脑帧率": {
+    "en": "PC refresh rate",
+    "tw": "電腦幀率"
+  },
+  "平移方式": {
+    "en": "Pan mode",
+    "tw": "平移方式"
+  },
+  "模拟空格鼠标": {
+    "en": "Space + mouse",
+    "tw": "模擬空格滑鼠"
+  },
+  "画布直滚": {
+    "en": "Scrollbar pan",
+    "tw": "畫布直滾"
+  }
+}

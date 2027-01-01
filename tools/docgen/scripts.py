@@ -377,25 +377,44 @@ DOC_JS = r"""
     }
   });
 
-  /* 代码块一键复制 + 外链新窗口 */
-  document.querySelectorAll('pre').forEach(function (pre) {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'copy-code';
-    btn.textContent = '复制';
-    btn.addEventListener('click', function () {
-      var code = pre.querySelector('code');
-      var txt = code ? code.textContent : pre.textContent;
-      function done() {
-        btn.textContent = '已复制 ✓';
-        setTimeout(function () { btn.textContent = '复制'; }, 1600);
+  /* 代码块一键复制 + 外链新窗口（幂等挂载，供三语切换后补回按钮） */
+  function copyLabel(key) {
+    var m = (window.KB_PAGE_TEXT_I18N && window.KB_PAGE_TEXT_I18N[window.KB_SITE_I18N ? window.KB_SITE_I18N.getLang() : 'zh']) || {};
+    return m[key] || key;
+  }
+  function ensureCopyBtns() {
+    document.querySelectorAll('pre').forEach(function (pre) {
+      var btn = pre.querySelector(':scope > button.copy-code');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-code';
+        pre.appendChild(btn);
       }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
-      } else fallbackCopy(txt, done);
+      if (!btn.dataset.busy) btn.textContent = copyLabel('复制');
+      if (!btn._boundCopy) {
+        btn._boundCopy = true;
+        btn.addEventListener('click', function () {
+          var code = pre.querySelector('code');
+          var clone = btn.cloneNode(true);
+          var txt = code ? code.textContent : pre.textContent;
+          function done() {
+            btn.dataset.busy = '1';
+            btn.textContent = copyLabel('已复制 ✓');
+            setTimeout(function () {
+              btn.dataset.busy = '';
+              btn.textContent = copyLabel('复制');
+            }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
+          } else fallbackCopy(txt, done);
+        });
+      }
     });
-    pre.appendChild(btn);
-  });
+  }
+  window.KB_DOC_ENSURE_COPY = ensureCopyBtns;
+  ensureCopyBtns();
   function fallbackCopy(txt, done) {
     var ta = document.createElement('textarea');
     ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';

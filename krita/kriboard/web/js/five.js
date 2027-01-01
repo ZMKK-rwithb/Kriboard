@@ -31,7 +31,7 @@
   function mkEl(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
+    if (text != null) e.textContent = (window.KB && window.KB.t && typeof text === 'string') ? window.KB.t(text) : text;
     return e;
   }
 
@@ -1256,7 +1256,8 @@
     }
     function normSize(val) {
       val = clamp(Number(val) || sizeMin, sizeMin, sizeMax);
-      return val < 20 ? round2(val) : Math.round(val);
+      // 大小最多保留一位小数（不出现 4.24 这种两位小数，用户反馈看着强迫症）
+      return val < 20 ? Math.round(val * 10) / 10 : Math.round(val);
     }
     function normOp(val) { return Math.round(clamp(Number(val) || 0, 0, 100)); }
     function fmtSize(val) {
@@ -1381,12 +1382,16 @@
       void node.offsetWidth;
       node.classList.add('bump');
     }
+    function setTxtIf(el, s) { if (el.textContent !== s) el.textContent = s; }
+    function setStyIf(el, k, v) { if (el.style[k] !== v) el.style[k] = v; }
+    function setDisIf(el, b) { if (el.disabled !== b) el.disabled = b; }
+
     function syncPresets() {
       ['size', 'opacity'].forEach(function (kind) {
         var cells = kind === 'size' ? pSize.cells : pOp.cells;
         cells.forEach(function (o, i) {
           var val = presetVal(kind, i);
-          o.label.textContent = kind === 'size' ? fmtPresetSize(val) : Math.round(normOp(val)) + '%';
+          setTxtIf(o.label, kind === 'size' ? fmtPresetSize(val) : Math.round(normOp(val)) + '%');
           var cur = kind === 'size'
             ? Math.abs(uiSize - normSize(val)) < 1e-6
             : Math.round(uiOpacity) === normOp(val);
@@ -1396,16 +1401,16 @@
     }
     function syncValueUI() {
       var tS = sizeToT(uiSize), tO = clamp01(uiOpacity / 100);
-      rSize.fill.style.height = (tS * 100).toFixed(2) + '%';
-      rSize.knob.style.bottom = (tS * 100).toFixed(2) + '%';
-      rOp.fill.style.height = (tO * 100).toFixed(2) + '%';
-      rOp.knob.style.bottom = (tO * 100).toFixed(2) + '%';
-      rSize.val.textContent = fmtSize(uiSize);
-      rOp.val.textContent = Math.round(uiOpacity) + '%';
-      pSize.plus.disabled = uiSize >= sizeMax - 1e-6;
-      pSize.minus.disabled = uiSize <= sizeMin + 1e-6;
-      pOp.plus.disabled = uiOpacity >= 100;
-      pOp.minus.disabled = uiOpacity <= 0;
+      setStyIf(rSize.fill, 'height', (tS * 100).toFixed(2) + '%');
+      setStyIf(rSize.knob, 'bottom', (tS * 100).toFixed(2) + '%');
+      setStyIf(rOp.fill, 'height', (tO * 100).toFixed(2) + '%');
+      setStyIf(rOp.knob, 'bottom', (tO * 100).toFixed(2) + '%');
+      setTxtIf(rSize.val, fmtSize(uiSize));
+      setTxtIf(rOp.val, Math.round(uiOpacity) + '%');
+      setDisIf(pSize.plus, uiSize >= sizeMax - 1e-6);
+      setDisIf(pSize.minus, uiSize <= sizeMin + 1e-6);
+      setDisIf(pOp.plus, uiOpacity >= 100);
+      setDisIf(pOp.minus, uiOpacity <= 0);
       syncPresets();
     }
     function stepSize(dir) {

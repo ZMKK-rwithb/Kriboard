@@ -48,11 +48,16 @@ nav{
   font-family:inherit;letter-spacing:.3px;transition:all .2s;
 }
 .langbtn:hover{border-color:var(--accent);color:var(--accent2)}
-@media(max-width:820px){.navlinks a:not(.keep){display:none}}
+.langsw{display:inline-flex;gap:2px;margin-left:10px;border:1px solid var(--line2);background:var(--card);border-radius:99px;padding:2px;flex:none}
+.langsw button{border:0;background:transparent;color:var(--muted);font-size:12px;padding:4px 10px;border-radius:99px;cursor:pointer;font-family:inherit;transition:all .2s;line-height:1.4;white-space:nowrap}
+.langsw button.on{background:var(--accent);color:#fff}
+.langsw button:hover:not(.on){color:var(--accent2)}
+@media(max-width:820px){.navlinks a:not(.keep){display:none}.langsw button{padding:4px 8px}}
 
-/* ---------- 语言可见性 ---------- */
-html[data-lang="zh"] .en{display:none!important}
-html[data-lang="en"] .zh{display:none!important}
+/* ---------- 语言可见性（zh 简体 / tw 繁體 / en English） ---------- */
+html[data-lang="zh"] .en, html[data-lang="zh"] .tw{display:none!important}
+html[data-lang="tw"] .en, html[data-lang="tw"] .zh{display:none!important}
+html[data-lang="en"] .zh, html[data-lang="en"] .tw{display:none!important}
 
 /* ---------- Hero ---------- */
 .hero{position:relative;padding:80px 22px 58px;text-align:center;overflow:hidden}
